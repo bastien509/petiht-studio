@@ -142,5 +142,5 @@ Fix plan (design §11): a media backend with previews and a cache for Petiht ite
 - **Gallery redesign:** picture-first 4:5 cards, title and source on the picture, type badge, filter counts from one list, Previous/Next in the preview. Fixed: the "No picture yet" text overlapped the play mark on videos without a poster.
 - **Tests added:** `tests/test_story.py` (analyze, generate fields, price, cast and tag checks, Pro-only, deletes, media-by-URL host rule): 10 passed. Browser test: header and logo, the chosen photo opens large, Story video (photo, Petiht's people, tag buttons, Make explains what is missing), Telenovela (series list, cast photos, episodes, watch, written episode lines and word budget).
 - **Found while testing:** the browser test reused a photo whose temporary folder had been deleted, so its blob could not be read; the Story check now has its own folder. Haiti red was used for a series icon (a source test caught it; red stays for Make only).
-- **Results:** `pytest tests -q -m "not browser"`: **181 passed, 1 deselected**; `node ui/test/layout.test.mjs`: **passed**.
+- **Results:** `pytest tests -q -m "not browser"`: **181 passed, 1 deselected**; `node ui/test/layout.test.mjs`: **passed, 61 checks**.
 - **Not verified yet:** the new build inside Kiro Crew (needs Sync), Story video against the live Petiht with a Pro account.
