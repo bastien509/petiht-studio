@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>petiht-studio layout harness</title>
+    <style>
+      /* A dark dashboard shell with a bounded page area (a flex column), like Kiro Crew's. */
+      html, body { margin: 0; height: 100%; background: #0b0d10; color: #e5e7eb; font: 16px/1.5 system-ui, sans-serif; }
+      #shell { height: 600px; display: flex; flex-direction: column; }
+    </style>
+  </head>
+  <body>
+    <div id="shell"><div id="app" style="display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0"></div></div>
+    <script type="module" src="./harness.tsx"></script>
+  </body>
+</html>

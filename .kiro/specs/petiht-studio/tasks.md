@@ -4,7 +4,7 @@ Tick a task only when its tests pass. Record each in `docs/kiro-journal.md`.
 
 - [x] 1. Project skeleton
   - [x] 1.1 `app.json`, `.gitignore`, `LICENSE`, `assets/icon.png` (tools/make_icon.py), `.venv` with pytest, `tests/conftest.py`
-  - [ ] 1.2 Manifest test (fields, files exist, mask, MCP server entry) _(R1.1, R1.4)_
+  - [x] 1.2 Manifest test (fields, files exist, mask, MCP server entry) _(R1.1, R1.4)_
 - [x] 2. Petiht client and fake Petiht server
   - [x] 2.1 `studio/petiht.py`: signed headers, JSON GET/POST, multipart upload, download with host allowlist and size cap, error mapping, scrub, base URL check _(R5, R3.5, R10.5)_
   - [x] 2.2 `tests/fake_petiht.py` that checks the headers and records requests _(R13.1)_
@@ -29,11 +29,11 @@ Tick a task only when its tests pass. Record each in `docs/kiro-journal.md`.
 - [x] 8. MCP server
   - [x] 8.1 `backend/mcp_server.py` with the five tools _(R11)_
   - [x] 8.2 Tests over a subprocess: list tools, paid tool refused without and with a wrong `confirm_price`, job runs with the right one, creation listed _(R11)_
-- [ ] 9. Page
-  - [ ] 9.1 `ui/` setup like Dokiman Desk, SDK types, API client, i18n en/ht/fr _(R1.2, R12.5)_
-  - [ ] 9.2 Page: header, command bar, chips, panels, price confirm, jobs, gallery, settings _(R6.1, R7, R8, R9, R10, R12)_
-  - [ ] 9.3 Build `ui/dist/index.mjs`, typecheck
-  - [ ] 9.4 Tests: bundle imports, no purple, no arbitrary Tailwind values, i18n keys match, real-browser layout test _(R12, R13.2)_
+- [x] 9. Page
+  - [x] 9.1 `ui/` setup like Dokiman Desk, SDK types, API client, i18n en/ht/fr _(R1.2, R12.5)_
+  - [x] 9.2 Page: header, command bar, chips, panels, price confirm, jobs, gallery, settings _(R6.1, R7, R8, R9, R10, R12)_
+  - [x] 9.3 Build `ui/dist/index.mjs`, typecheck
+  - [x] 9.4 Tests: bundle imports, no purple, no arbitrary Tailwind values, i18n keys match, real-browser layout test _(R12, R13.2)_
 - [ ] 10. Finish
   - [ ] 10.1 `tools/smoke_run.py` on Kiro Crew's Python against the fake Petiht
   - [ ] 10.2 README (incl. MCP tools, security notes, weekly content plan, how it was built), `docs/img/` placeholders

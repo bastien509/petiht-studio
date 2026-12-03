@@ -42,8 +42,12 @@ def pixel(x: float, y: float) -> tuple[int, int, int, int]:
         return (*YELLOW, 255)
     if inside_sparkle(x, y, 190, 66, 28):
         return (*YELLOW, 255)
-    if math.hypot(x - 194, y - 196) <= 14:
+    d = math.hypot(x - 194, y - 196)
+    if d <= 13:
         return (*RED, 255)
+    if d <= 18:
+        # A yellow ring keeps red from touching blue: their anti-aliased blend is purple.
+        return (*YELLOW, 255)
     return (*BLUE, 255)
 
 

@@ -1,0 +1,258 @@
+/**
+ * Client for the Petiht Studio backend, over the host's permission-scoped client
+ * (`useAppApi()`), confined to `/apps/petiht-studio/api` (app.json permissions).
+ * The gateway forwards those calls to the backend as `/api/*` and signs each one.
+ * The page never calls Petiht itself: media comes from the backend as bytes.
+ */
+import type { AppApi } from '@kirocrew/app-sdk'
+
+export const API_BASE = '/apps/petiht-studio/api'
+
+export type Tool = 'restore' | 'video' | 'telenovela' | 'skills' | 'brandkit'
+export type Lang = 'en' | 'ht' | 'fr'
+
+export interface Status {
+  configured: boolean
+  signedIn: boolean
+  username: string | null
+  baseUrl: string
+  language: Lang
+  twoFactorPending: { method: string } | null
+  twoFactor?: { method: string; message: string }
+}
+
+export interface RouteResult {
+  tool: Tool | null
+  hints: { duration?: number; resolution?: string; aspect?: string }
+  matched: string[]
+}
+
+export interface Photo {
+  photoId: string
+  name: string
+  size: number
+  type: string
+}
+
+export interface Quote {
+  tool: string
+  credits: number
+  usd: number | null
+  count: number
+  source: string
+  maxWords?: number
+  balance?: number | null
+}
+
+export interface BatchItem {
+  photoId: string
+  name: string
+  state: string
+  error?: { code: string; message: string }
+}
+
+export interface Job {
+  id: string
+  tool: string
+  state: string
+  step: string
+  createdAt: string
+  updatedAt: string
+  price: { credits: number; usd: number | null; count?: number } | null
+  charged: number | null
+  error: { code: string; message: string; extra?: Record<string, unknown> } | null
+  creationIds: string[]
+  result: Record<string, unknown> | null
+  batch: { total: number; done: number; failed: number; items: BatchItem[] } | null
+  warnings: string[] | null
+  owner: string
+  spec: Record<string, unknown>
+  active: boolean
+}
+
+export interface Creation {
+  id: string
+  kind: 'photo' | 'video' | 'episode'
+  tool: string | null
+  title: string
+  prompt: string
+  createdAt: string
+  remoteUrl: string | null
+  hasLocal: boolean
+  size: number | null
+  mediaType: string | null
+  source: string
+  origin: 'local' | 'petiht'
+}
+
+export interface BrandKit {
+  name: string
+  slogan: string
+  style: string
+  colors: string[]
+  hasLogo: boolean
+}
+
+export interface SkillInput {
+  key: string
+  type: 'image' | 'text' | 'choice' | 'date'
+  required: boolean
+  max?: number
+  options?: string[]
+  option_labels?: Record<string, string>
+  label?: string
+  default?: string
+}
+
+export interface Skill {
+  slug: string
+  title: string
+  subtitle: string
+  cost_credits: number
+  inputs: SkillInput[]
+}
+
+export interface Series {
+  id: number
+  title: string
+  setting: string
+  episode_count?: number
+  character_count?: number
+}
+
+export interface Character {
+  id: number
+  name: string
+  tag: string
+  photo_url: string
+  description: string
+  voice: string
+  personality: string
+}
+
+export interface Episode {
+  id: number
+  series_id: number
+  number: number
+  status: string
+  idea: string
+  title: string
+  scene: string
+  lines: { tag: string; line: string }[]
+  video_url: string
+  error_message: string
+}
+
+export class StudioError extends Error {
+  readonly code: string
+  readonly extra: Record<string, unknown>
+  constructor(code: string, message: string, extra: Record<string, unknown> = {}) {
+    super(message)
+    this.code = code
+    this.extra = extra
+  }
+}
+
+/** The backend's `{error, code, extra}` from a refusal, whatever shape the host gives it in. */
+export function toStudioError(e: unknown): StudioError {
+  if (e instanceof StudioError) return e
+  const body = (e as { body?: unknown })?.body
+  if (typeof body === 'string') {
+    try {
+      const parsed = JSON.parse(body) as { error?: string; code?: string; extra?: Record<string, unknown> }
+      return new StudioError(parsed.code ?? 'ERROR', parsed.error ?? body.slice(0, 200), parsed.extra ?? {})
+    } catch {
+      return new StudioError('ERROR', body.slice(0, 200))
+    }
+  }
+  if (e instanceof TypeError) return new StudioError('BACKEND_UNREACHABLE', e.message)
+  return new StudioError('ERROR', e instanceof Error ? e.message : String(e))
+}
+
+function fileToBase64(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result).split(',', 2)[1] ?? '')
+    r.onerror = () => reject(r.error)
+    r.readAsDataURL(file)
+  })
+}
+
+export function studioApi(api: AppApi) {
+  const post = async <T,>(path: string, body: unknown): Promise<T> => {
+    try {
+      return await api.request<T>(`${API_BASE}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    } catch (e) {
+      throw toStudioError(e)
+    }
+  }
+  const get = async <T,>(path: string): Promise<T> => {
+    try {
+      return await api.get<T>(`${API_BASE}${path}`)
+    } catch (e) {
+      throw toStudioError(e)
+    }
+  }
+  const blobUrl = async (path: string): Promise<string> => {
+    try {
+      const res = api.raw ? await api.raw(`${API_BASE}${path}`) : await fetch(`${API_BASE}${path}`, { credentials: 'same-origin' })
+      if (!res.ok) throw new StudioError('NOT_FOUND', `HTTP ${res.status}`)
+      return URL.createObjectURL(await res.blob())
+    } catch (e) {
+      throw toStudioError(e)
+    }
+  }
+  return {
+    status: () => get<Status>('/status'),
+    saveSettings: (s: { baseUrl?: string; apiKey?: string; apiSecret?: string; language?: Lang }) => post<Status>('/settings', s),
+    forgetKeys: () => post<Status>('/settings/forget-keys', {}),
+    signIn: (usernameEmail: string, password: string) => post<Status>('/signin', { usernameEmail, password }),
+    twoFactor: (code: string) => post<Status>('/signin/two-factor', { code }),
+    signOut: () => post<Status>('/signout', {}),
+    credits: () => get<{ videoCredits: number | null; username: string | null }>('/credits'),
+    route: (text: string) => post<RouteResult>('/route', { text }),
+    addPhoto: async (file: File) => post<Photo>('/photos', { name: file.name, dataBase64: await fileToBase64(file) }),
+    quote: (tool: string, options: Record<string, unknown> = {}, count = 1) => post<Quote>('/quote', { tool, options, count }),
+    startJob: (tool: string, spec: Record<string, unknown>, confirmPrice: number | null) =>
+      post<{ job: Job }>('/jobs', { tool, spec, confirmPrice }),
+    job: (id: string) => get<{ job: Job }>(`/jobs/${encodeURIComponent(id)}`),
+    jobs: () => get<{ jobs: Job[] }>('/jobs'),
+    creations: (filter: string) => get<{ items: Creation[]; remoteError: string | null }>(`/creations?filter=${encodeURIComponent(filter)}`),
+    mediaUrl: (id: string) => blobUrl(`/creations/${encodeURIComponent(id)}/file`),
+    keepCopy: (id: string) => post<{ item: Creation }>(`/creations/${encodeURIComponent(id)}/download`, {}),
+    deleteLocal: (id: string) => post<{ item: Creation }>(`/creations/${encodeURIComponent(id)}/delete-local`, {}),
+    openFolder: (id?: string) => post<{ opened: boolean }>('/creations/open-folder', id ? { id } : {}),
+    brandkit: () => get<{ brandkit: BrandKit; suffix: string }>('/brandkit'),
+    saveBrandkit: (b: Partial<BrandKit> & { logoPhotoId?: string; removeLogo?: boolean }) =>
+      post<{ brandkit: BrandKit; suffix: string }>('/brandkit', b),
+    logoUrl: () => blobUrl('/brandkit/logo'),
+    skills: () => get<{ skills: Skill[]; balance: number | null }>('/skills'),
+    tnConfig: () => get<{ durations: number[]; default_duration: number; max_speech_words_by_duration: Record<string, number> }>(
+      '/telenovela/config',
+    ),
+    tnSeries: () => get<{ series: Series[] }>('/telenovela/series'),
+    tnSeriesGet: (id: number) => post<{ series: Series; characters: Character[]; episodes: Episode[] }>('/telenovela/series-get', { id }),
+    tnSeriesSave: (title: string, setting: string) => post<{ series: Series }>('/telenovela/series-save', { title, setting }),
+    tnCharacterSave: (c: { seriesId: number; name: string; photoUrl: string; description: string; voice: string; personality: string }) =>
+      post<{ character: Character }>('/telenovela/character-save', c),
+    tnEpisodeNew: (seriesId: number) => post<{ episode: Episode }>('/telenovela/episode-new', { seriesId }),
+    tnEpisodeSave: (e: { id: number; idea?: string; scene?: string; lines?: Episode['lines'] }) =>
+      post<{ episode: Episode }>('/telenovela/episode-save', e),
+  }
+}
+
+export type StudioApi = ReturnType<typeof studioApi>
+
+/** Wait for a job to finish, calling onUpdate on each poll. */
+export async function waitJob(studio: StudioApi, id: string, onUpdate?: (j: Job) => void, everyMs = 1500): Promise<Job> {
+  for (;;) {
+    const { job } = await studio.job(id)
+    onUpdate?.(job)
+    if (!job.active) return job
+    await new Promise((r) => setTimeout(r, everyMs))
+  }
+}
