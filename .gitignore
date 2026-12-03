@@ -1,0 +1,7 @@
+# Runtime data: settings, the masked credentials/ folder, jobs, creations. Never commit.
+data/
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+ui/test/.harness/

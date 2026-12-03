@@ -1,0 +1,49 @@
+{
+  "name": "petiht-studio",
+  "version": "0.1.0",
+  "displayName": "Petiht Studio",
+  "description": "Petiht's creative AI tools inside Kiro Crew: restore old family photos, turn a photo into a short Kreyòl video, make Telenovela Kreyòl episodes with a saved cast, and run Petiht Skills, with your existing Petiht account and credits. One command bar understands Kreyòl, French and English. Petiht prices and charges every generation; the app shows Petiht's price and asks before spending. A Brand kit keeps a shop's videos and photos on brand, batch restore handles a whole folder of old photos, and MCP tools let your Kiro Crew agents make content, never spending credits without an explicit confirmed price.",
+  "author": "Petit Sebastien",
+  "license": "MIT",
+  "minKiroCrewVersion": "0.14.1",
+  "iconPath": "assets/icon.png",
+  "tags": ["haiti", "kreyol", "creative", "video", "photo-restoration", "petiht"],
+  "highlights": [
+    "Restore, Video kreyol, Telenovela Kreyòl and Skills from your Petiht account",
+    "One command bar in Kreyòl, French and English picks the right tool",
+    "Petiht's own price is shown before every paid generation; nothing is retried or charged by surprise",
+    "API key, secret and sign-in token stay in a masked folder; your password is never stored",
+    "Batch restore of a whole folder of family photos, one price, one confirmation",
+    "MCP tools for Kiro Crew agents, with a required confirm_price on paid tools"
+  ],
+  "defaultEnabled": false,
+  "platform": {
+    "os": ["macos", "linux", "windows"]
+  },
+  "permissions": {
+    "api": ["/apps/petiht-studio/api"],
+    "network": true
+  },
+  "backend": {
+    "entryPoint": "backend/server.py",
+    "port": "auto",
+    "healthCheck": "/health"
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/petiht-studio",
+        "label": "Petiht Studio",
+        "icon": "Sparkles"
+      }
+    ]
+  },
+  "credentialMasks": ["credentials/"],
+  "mcpServers": {
+    "petiht-studio": {
+      "command": "python",
+      "args": ["backend/mcp_server.py"]
+    }
+  }
+}

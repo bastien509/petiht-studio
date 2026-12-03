@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run backend tests on save",
+      "trigger": "PostFileSave",
+      "description": "When a backend Python file is saved, run the backend pytest suite and report the result.",
+      "matcher": "(^|[\\\\/])backend[\\\\/].*\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "A backend file of Petiht Studio was just saved. Run the backend tests now from the app folder: `.venv/Scripts/python -m pytest tests -q -m \"not browser\"`. Report the pass/fail counts. If a test fails, fix the cause before moving on, and note the failure in docs/kiro-journal.md. Never point a test at the live Petiht API."
+      }
+    }
+  ]
+}

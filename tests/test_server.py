@@ -1,0 +1,169 @@
+"""R2, R3.3: the HTTP backend over a real loopback socket, with gateway-style signatures."""
+import base64
+import hashlib
+import hmac
+import json
+import logging
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+
+import pytest
+
+import server
+from conftest import API_KEY, API_SECRET, PASSWORD, USERNAME
+from studio.service import Studio
+from test_jobs import JPEG
+
+PROXY_SECRET = "test-proxy-secret"
+
+
+def sign_v1(method, target, body=b"", secret=PROXY_SECRET, ts=None):
+    ts = str(int(time.time()) if ts is None else ts)
+    msg = f"{ts}:{method}:{target}:{hashlib.sha256(body).hexdigest()}"
+    return f"{ts}:{hmac.new(secret.encode(), msg.encode(), hashlib.sha256).hexdigest()}"
+
+
+@pytest.fixture()
+def app(tmp_path, monkeypatch, fake):
+    monkeypatch.setenv("KIROCREW_PROXY_SECRET", PROXY_SECRET)
+    monkeypatch.setenv("PETIHT_STUDIO_NO_OPEN", "1")
+    st = Studio(tmp_path / "data", poll_scale=0.0)
+    httpd = server.Server(("127.0.0.1", 0), server.make_handler(st))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}", st
+    httpd.shutdown()
+    httpd.server_close()
+    st.close()
+
+
+def call(base, method, path, body=None, signed=True, secret=PROXY_SECRET, raw_answer=False):
+    raw = json.dumps(body).encode() if body is not None else b""
+    req = urllib.request.Request(base + path, data=raw if method == "POST" else None, method=method)
+    req.add_header("Content-Type", "application/json")
+    if signed:
+        req.add_header("X-KiroCrew-Proxy", sign_v1(method, path, raw, secret))
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data = r.read()
+            return r.status, (data if raw_answer else json.loads(data)), r.headers
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read()), e.headers
+
+
+def concrete(rx):
+    return (rx.replace("(?P<id>[a-z0-9][a-z0-9_-]{5,63})", "cr-0123456789abcdef")
+              .replace("(?P<action>series-get|series-save|character-save|episode-new|episode-save)", "series-get"))
+
+
+def test_health_is_the_only_unsigned_route(app):
+    base, _ = app
+    status, h, _ = call(base, "GET", "/health", signed=False)
+    assert status == 200 and h["app"] == "petiht-studio"
+    assert server.UNSIGNED == {"/health"}
+
+
+@pytest.mark.parametrize("method,rx", [(m, rx) for m, rx, _, _ in server.ROUTES if rx != "/health"])
+def test_every_other_route_needs_the_gateway_signature(app, fake, method, rx):
+    base, _ = app
+    path = concrete(rx)
+    body = {} if method == "POST" else None
+    before = len(fake.requests)
+    assert call(base, method, path, body, signed=False)[0] == 401
+    assert call(base, method, path, body, secret="wrong")[0] == 401
+    raw = json.dumps(body).encode() if body is not None else b""
+    stale = urllib.request.Request(base + path, data=raw if method == "POST" else None, method=method,
+                                   headers={"X-KiroCrew-Proxy": sign_v1(method, path, raw, ts=int(time.time()) - 120)})
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(stale, timeout=10)
+    assert e.value.code == 401
+    assert len(fake.requests) == before  # refused before any work
+
+
+def test_signature_covers_the_body(app):
+    base, _ = app
+    other = json.dumps({"text": "a different body"}).encode()
+    req = urllib.request.Request(base + "/api/route", data=json.dumps({"text": "video"}).encode(), method="POST",
+                                 headers={"X-KiroCrew-Proxy": sign_v1("POST", "/api/route", other), "Content-Type": "application/json"})
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(req, timeout=10)
+    assert e.value.code == 401
+
+
+def test_full_flow_and_no_secret_ever_leaves(app, fake, caplog):
+    caplog.set_level(logging.DEBUG)
+    base, st = app
+    seen = []
+
+    def c(method, path, body=None, **kw):
+        out = call(base, method, path, body, **kw)
+        seen.append(json.dumps(out[1]) if not isinstance(out[1], bytes) else "")
+        return out
+
+    s, out, _ = c("GET", "/api/status")
+    assert s == 200 and out["configured"] is False
+    s, out, _ = c("GET", "/api/credits")
+    assert (s, out["code"]) == (409, "NOT_CONFIGURED")
+    s, out, _ = c("POST", "/api/settings", {"baseUrl": fake.base_url, "apiKey": API_KEY, "apiSecret": API_SECRET})
+    assert s == 200 and out["configured"] is True and out["signedIn"] is False
+    s, out, _ = c("POST", "/api/signin", {"usernameEmail": USERNAME, "password": "nope"})
+    assert (s, out["code"]) == (502, "PETIHT_ERROR") and out["error"] == "The password you entered is incorrect"
+    s, out, _ = c("POST", "/api/signin", {"usernameEmail": USERNAME, "password": PASSWORD})
+    assert s == 200 and out["signedIn"] and out["username"] == USERNAME
+    assert c("GET", "/api/credits")[1]["videoCredits"] == 500.0
+    assert c("POST", "/api/route", {"text": "restore grandma's photo"})[1]["tool"] == "restore"
+    photo = c("POST", "/api/photos", {"name": "grann.jpg", "dataBase64": base64.b64encode(JPEG).decode()})[1]
+    q = c("POST", "/api/quote", {"tool": "restore"})[1]
+    assert q["credits"] == 21.0 and q["usd"] == 0.21
+    s, out, _ = c("POST", "/api/jobs", {"tool": "restore", "spec": {"photoId": photo["photoId"]}})
+    assert (s, out["code"]) == (409, "CONFIRM_PRICE_REQUIRED") and out["extra"]["price"] == 21.0
+    s, out, _ = c("POST", "/api/jobs", {"tool": "restore", "spec": {"photoId": photo["photoId"]}, "confirmPrice": 21})
+    assert s == 200
+    jid = out["job"]["id"]
+    for _ in range(200):
+        j = c("GET", f"/api/jobs/{jid}")[1]["job"]
+        if not j["active"]:
+            break
+        time.sleep(0.02)
+    assert j["state"] == "done"
+    items = c("GET", "/api/creations?filter=photos")[1]["items"]
+    assert items and items[0]["hasLocal"]
+    s, media, h = c("GET", f"/api/creations/{items[0]['id']}/file", raw_answer=True)
+    assert s == 200 and h["Content-Type"] == "image/png" and media.startswith(b"\x89PNG")
+    assert c("POST", "/api/creations/open-folder", {})[1] == {"opened": True}
+    assert c("POST", f"/api/creations/{items[0]['id']}/delete-local", {})[1]["item"]["hasLocal"] is False
+    assert c("POST", "/api/brandkit", {"name": "Boutik", "colors": ["#D21034"]})[1]["suffix"].startswith("Brand: Boutik.")
+    assert c("GET", "/api/skills")[1]["skills"][0]["slug"] == "studio-portrait"
+    assert len(c("GET", "/api/skills")[1]["skills"]) == 1  # the skill with an unsupported input type is hidden
+    assert "costs_by_duration" in c("GET", "/api/telenovela/config")[1]
+    s, out, _ = c("POST", "/api/telenovela/series-save", {"title": "Lakay"})
+    assert out["series"]["title"] == "Lakay"
+    assert c("POST", "/api/signout", {})[1]["signedIn"] is False
+
+    token_values = [t for t in fake.tokens] + [r.headers.get("x-auth-token", "") for r in fake.requests]
+    secrets_ = [API_KEY, API_SECRET, PASSWORD] + [t for t in token_values if t]
+    logs = "\n".join(r.getMessage() for r in caplog.records)
+    for s_ in secrets_:
+        assert all(s_ not in text for text in seen), "a secret reached the page"
+        assert s_ not in logs, "a secret reached the logs"
+    for p in (st.store.root / "jobs").glob("*.json"):
+        text = p.read_text(encoding="utf-8")
+        assert all(s_ not in text for s_ in secrets_)
+
+
+def test_body_caps_and_bad_json(app):
+    base, _ = app
+    big = {"text": "x" * (server.MAX_JSON + 10)}
+    assert call(base, "POST", "/api/route", big)[0] == 413
+    assert call(base, "POST", "/api/route", ["not", "an", "object"])[1]["code"] == "BAD_REQUEST"
+    assert call(base, "GET", "/api/nothing")[0] == 404
+    assert call(base, "GET", "/api/jobs/job-doesnotexist00")[1]["code"] == "NOT_FOUND"
+
+
+def test_route_table_paths_are_api_only():
+    for m, rx, _, _ in server.ROUTES:
+        assert m in ("GET", "POST")
+        assert rx == "/health" or rx.startswith("/api/"), rx
+        assert not re.search(r"\.\.", rx)

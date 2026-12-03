@@ -1,0 +1,27 @@
+---
+inclusion: always
+---
+# Product: Petiht Studio
+
+Petiht Studio is a Kiro Crew app that brings Petiht's creative AI tools (petiht.com, a Haitian social and AI-creation platform) into the Kiro Crew dashboard.
+
+## Who it is for
+Small creators, shops and families in Haiti and the diaspora who already use the Petiht phone app to restore old family photos, turn a photo into a short video, and make short Kreyòl telenovela episodes. They use their existing Petiht account and credits.
+
+## What it does
+- One command bar, "What do you want to make?". Keyword routing in Kreyòl, French and English picks a tool (no AI). The user sees which tool was picked and can change it.
+- Tools: Restore (photo restoration), Video (photo + prompt to a short "Video kreyol"), Telenovela (series with a saved cast), Skills (Petiht's saved one-tap recipes), Brand kit (local only).
+- Gallery: local copies plus the Petiht gallery, newest first, filters All / Photos / Videos / Episodes.
+- Batch restore of a folder of photos: total Petiht price first, one confirmation, keeps going when one photo fails.
+- MCP tools so Kiro Crew agents can work with Petiht. Paid tools need `confirm_price` equal to the price Petiht returned.
+- Languages: English (default), Kreyòl, French.
+
+## Product rules
+- Credits belong to Petiht. Petiht prices and charges every generation. The app shows the price Petiht returned before the user confirms, never computes a price, never retries a paid call by itself.
+- Errors are in plain words: not enough credits, signed out, Petiht unreachable, price changed.
+- Design "B · Gallery with one command bar" in Kiro Crew's dark dashboard. Haiti red `#D21034` only for the Make button, yellow `#F5C518` for icons, chips and the credits badge (dark text), Haiti blue `#00209F` for accents on light parts. No purple anywhere.
+- Accessible: a label on every control, keyboard usable, visible focus, contrast at least 4.5:1.
+
+## Out of scope
+- Changing Petiht itself (its source is read-only reference).
+- Buying credits, posting to the Petiht feed, Petiht social features.

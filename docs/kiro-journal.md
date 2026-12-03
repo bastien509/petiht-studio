@@ -1,0 +1,48 @@
+# Petiht Studio · build journal
+
+One entry per step: what was done, what failed, test results. Only things that were actually run are reported as run.
+(TASK.md names this file `docs/kiro-crew-journal.md`; the owner's instructions for this build name it `docs/kiro-journal.md`, which is the one kept.)
+
+## Step 0 · Reading (Kiro IDE, Kiro agent)
+- Read TASK.md, the Dokiman Desk reference app (manifest, server, UI build, tests, smoke run), and the Petiht source (read-only): `includes/functions.php` `valid_api_request`, Flutter `sendAPIRequest`/`getSecureHeaders`, `apis/php/modules/auth`, `class-user.php` `sign_in` / `two_factor_authentication`, `quick_post.php`, `goat_studio.php` (upload, status, charge), `petiht_pro.php`, `telenovela.php`, `skills.php`, `wallet/controller.php`, and the matching Flutter screens.
+- Findings that shaped the design:
+  - Petiht has no `ai/petiht-pro/config`. Video kreyol prices are computed on the server by `video_credits_omni_flash_i2v_cost_vc(duration, resolution)`, and `ai/telenovela/config` returns that same function's table (`costs_by_duration`). The Flutter Video kreyol screen computes the price locally; this app takes it from Petiht instead.
+  - `ai/quick-post/generate` accepts `price_seen` and refuses a raised price (`price_changed`). Video and Skills have no such check, so the backend re-reads the price right before the paid call.
+  - `ai/skills/catalog` is empty without an `x-app-build` header.
+  - Sign-in accepts `device_type: D` (Desktop). Two-factor answers `data: {2FA: true, user_id, method}`; `auth/two_factor_authentication` takes `two_factor_key` and `user_id` and answers like sign-in (`token`, `user`).
+  - Kiro Crew 0.14.1: `agentTools` are first-party only, so the app ships an `mcpServers` stdio entry. The gateway proxy cuts a request after 30 s, so long work runs as background jobs.
+- Checked tools: Kiro Crew's bundled Python is 3.12.16 (has `requests`, no pytest); Node 22.13.1; Chrome and Edge present.
+
+## Step 1 · Steering, spec, hook
+- Wrote `.kiro/steering/` product.md, tech.md, structure.md, security.md (the eight hard rules).
+- Wrote `.kiro/specs/petiht-studio/` requirements.md (EARS, R1-R13), design.md, tasks.md.
+- Added the agent hook `.kiro/hooks/backend-tests-on-save.json` (PostFileSave on `backend/**.py`: run the backend tests).
+- Scaffolded once with `kirocrew app init --backend --ui` into a temporary folder inside this app to compare with Dokiman Desk; nothing new, removed it.
+
+## Step 2 · Skeleton and Petiht client
+- `app.json`, LICENSE, .gitignore, `tools/make_icon.py` → `assets/icon.png` (256 px, Haiti blue, yellow sparkles, red dot; viewed, correct). Manifest validated with Kiro Crew's own `AppManifest.from_dict(...).validate()`: no errors.
+- `.venv` (Python 3.12.10) with pytest 9.2.0.
+- Wrote `backend/studio/petiht.py`.
+- **Failed:** the save hook ran `pytest tests -q -m "not browser"` right after `petiht.py` was saved: ImportError, `tests/conftest.py` imports `fake_petiht`, which did not exist yet. Expected at this point; the fake server is the next task.
+
+## Step 3 · Fake Petiht, store, account, router, pricing, jobs, gallery (tasks 2-6)
+- `tests/fake_petiht.py`: a local HTTP Petiht that checks `x-api-key`, `x-timestamp` (±300 s), `x-signature` and `x-auth-token` exactly like `valid_api_request` / `isUserAuthenticated`, records every request, and mirrors the response shapes of the modules read in step 0. Knobs: prices, balance, polls until done, failing generations, two-factor, dropped answers.
+- `backend/studio/`: store.py, account.py, router.py, pricing.py, creations.py, brandkit.py, telenovela.py, jobs.py, service.py.
+- The save hook ran after every backend save. Until `server.py`, `mcp_server.py` and the UI bundle exist, three manifest tests fail by design (`test_mcp_server_entry`, `test_referenced_files_exist`, `test_bundle_imports_only_host_modules`); every hook run up to jobs.py: 26 passed, 3 failed (those three).
+- **Failed, fixed (real bug found by a test):** `test_skill_run` showed that `data/upload` was sent without the `type=photos, handle=publisher, multiple, name, guid` fields the Flutter `uploadImage` sends; the fake refuses that, as Petiht would. Added the fields.
+- **Failed, fixed (Windows):** `test_price_change_after_confirmation_stops_before_the_paid_call` hung: `os.replace` of a job file raised `PermissionError [WinError 5]` while the test thread was reading the same file, and the crash handler's own save failed the same way, so the job stayed "uploading". Fix: `write_json` tries the replace again for up to ~1 s on PermissionError (local file only), and the crash handler no longer lets a failed save escape.
+- **Failed, fixed (test data):** `test_restore_word_limit_counts_the_brand_kit` did not raise: the slogan is capped at 120 characters, so the 45-word slogan became 40 words and the total stayed under 50. Rewrote the test so 9 + 40 words pass without the Brand kit and fail with it.
+- Result: `pytest tests -q -m "not browser"`: **84 passed, 3 failed** (the three waiting manifest tests); then `tests/test_creations.py`: **7 passed**. Tasks 2-6 ticked.
+
+## Step 4 · HTTP server (task 7)
+- `backend/server.py`: one route table (27 routes), the Dokiman Desk gateway check (host `verify_proxy_request` + v2 replay cache, documented v1 fallback), body caps (64 KiB JSON, 16 MiB for photos), binary media answers. 401 is reserved for the gateway signature; app refusals use 409/402/422/502/504, because the dashboard SDK treats some 401s as its own session ending.
+- **Failed:** the hook run after saving `server.py` timed out at 240 s. A verbose run under `timeout 150` showed every test finished in 36 s (4 failed, 90 passed) but the process never exited. Two causes:
+  1. `ThreadPoolExecutor` worker threads are joined at interpreter exit; a job still waiting on a stopped fake Petiht kept pytest alive. Replaced the pool by daemon threads behind a semaphore (job state is on disk; `resume_all()` picks polling back up).
+  2. Two job tests failed with "That job is not here": on Windows, reading a job file while another thread replaces it raises PermissionError, which `read_json` treated as "missing". `read_json` now tries again briefly on PermissionError.
+- After the fix: `pytest tests -q -m "not browser"`: **92 passed, 2 failed** (waiting for `mcp_server.py` and the UI bundle), exits normally in 36 s.
+- `tests/test_server.py`: **31 passed**: `/health` is the only unsigned route; each of the other 26 routes answers 401 without a signature, with a wrong secret and with a stale one, and Petiht receives nothing; the signature covers the body; the full flow over HTTP (settings, failed and good sign-in, credits, routing, photo, quote, refused unconfirmed job, confirmed job to done, gallery, media bytes, open folder, delete local copy, brand kit, skills, telenovela, sign-out) never puts the key, secret, password or token in a page answer, a log record or a job file. Task 7 ticked.
+
+## Step 5 · MCP server (task 8)
+- `backend/mcp_server.py`: stdio JSON-RPC 2.0, five tools. It shares `studio` and the data folder with the backend instead of calling the backend's routes, because those accept only gateway-signed requests and this process has no gateway secret. Jobs record an owner (`server` or `mcp`); a job the other process left mid-poll for more than 5 minutes is taken over, polling only.
+- `tests/test_mcp.py` runs the server as a subprocess like Kiro Crew does: tools listed; credits; both paid tools without `confirm_price` return Petiht's price and Petiht receives no upload and no generate; a wrong `confirm_price` returns `PRICE_CHANGED` with Petiht's price and spends nothing; the confirmed restore runs to `done`, the file is in `data/creations/`, `petiht_list_creations` lists it and the dashboard side sees it (`source: mcp`); not set up → a message pointing to the dashboard; bad paths, non-images, unknown tools and methods refused; the key, secret and password never appear on its stderr.
+- `pytest tests -q -m "not browser"`: **131 passed, 1 failed** (`test_bundle_imports_only_host_modules`, the UI is task 9), 72 s. Task 8 ticked.

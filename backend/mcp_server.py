@@ -1,0 +1,283 @@
+"""Petiht Studio MCP server: Petiht tools for Kiro Crew agents (R11).
+
+Declared in app.json ``mcpServers`` as ``python backend/mcp_server.py``; Kiro Crew runs
+it with its own interpreter, from the app's install folder. Protocol: JSON-RPC 2.0, one
+message per line on stdin/stdout (MCP stdio transport). Logs go to stderr only.
+
+It uses the same ``studio`` package and the same data folder as the dashboard backend,
+so the page's gallery shows what agents make. It does not go through the backend's HTTP
+routes: those accept only gateway-signed requests (hard rule 7), and this process has no
+gateway secret. Where Kiro Crew's sandbox hides the masked ``credentials/`` folder from
+agent processes, the tools say so and point to the dashboard.
+
+Paid tools (``petiht_restore_photo``, ``petiht_make_video``) never spend credits unless
+``confirm_price`` equals the price Petiht returns at that moment. Without it they only
+report Petiht's price.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from studio.petiht import PetihtError  # noqa: E402
+from studio.service import Studio  # noqa: E402
+
+VERSION = "0.1.0"
+PROTOCOL = "2024-11-05"
+MAX_PHOTO = 10 * 1024 * 1024
+log = logging.getLogger("petiht-studio.mcp")
+
+NOT_REACHABLE = (
+    "Petiht Studio is not set up, or its saved Petiht keys are not readable from this agent. "
+    "Open Petiht Studio in the Kiro Crew dashboard, Settings, to add the API key and secret and sign in."
+)
+
+CONFIRM_DOC = (
+    "Paid: Petiht charges credits. Call first WITHOUT confirm_price: nothing is spent and the answer gives "
+    "Petiht's price. Tell the user the price and ask. Only if they agree, call again with the same arguments "
+    "and confirm_price set to exactly that price. If Petiht's price changed, nothing is spent and the new price "
+    "is returned. Never guess a price."
+)
+
+TOOLS = [
+    {
+        "name": "petiht_credits",
+        "description": "The signed-in Petiht account's video credits balance and username.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "petiht_restore_photo",
+        "description": "Restore an old or damaged photo with Petiht (like the Restore tool). " + CONFIRM_DOC
+        + " Returns a job_id; follow it with petiht_job_status.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "photo_path": {"type": "string", "description": "Path of a JPG, PNG, GIF or WebP photo on this computer, at most 10 MB."},
+                "prompt": {"type": "string", "description": "Optional extra request, 50 words at most (Brand kit included)."},
+                "aspect_ratio": {"type": "string", "enum": ["3:4", "4:3"], "description": "3:4 portrait (default) or 4:3 landscape."},
+                "use_brand_kit": {"type": "boolean", "description": "Add the saved Brand kit text to the request."},
+                "confirm_price": {"type": "number", "description": "The price in credits Petiht returned, after the user agreed."},
+            },
+            "required": ["photo_path"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "petiht_make_video",
+        "description": "Make a short Kreyòl video with Petiht (Video kreyol), from a prompt and an optional photo. "
+        + CONFIRM_DOC + " Returns a job_id; follow it with petiht_job_status.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string", "description": "What happens in the video."},
+                "photo_path": {"type": "string", "description": "Optional JPG, PNG or WebP photo to animate."},
+                "duration": {"type": "integer", "enum": [5, 8, 10, 15], "description": "Seconds. Default 10."},
+                "aspect_ratio": {"type": "string", "enum": ["9:16", "16:9", "1:1"], "description": "Default 9:16."},
+                "resolution": {"type": "string", "enum": ["360p", "720p", "1080p"], "description": "Default 360p."},
+                "use_brand_kit": {"type": "boolean", "description": "Add the saved Brand kit text to the prompt."},
+                "confirm_price": {"type": "number", "description": "The price in credits Petiht returned, after the user agreed."},
+            },
+            "required": ["prompt"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "petiht_job_status",
+        "description": "State of a Petiht Studio job (queued, uploading, generating, polling, downloading, done, failed, unknown), "
+        "and the local files when it is done.",
+        "inputSchema": {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"], "additionalProperties": False},
+    },
+    {
+        "name": "petiht_list_creations",
+        "description": "The user's creations, newest first: local copies plus the Petiht gallery.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "filter": {"type": "string", "enum": ["all", "photos", "videos", "episodes"]},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+            },
+            "additionalProperties": False,
+        },
+    },
+]
+
+
+def data_dir() -> Path:
+    override = os.environ.get("PETIHT_STUDIO_DATA")
+    return Path(override) if override else Path(__file__).resolve().parent.parent / "data"
+
+
+class Tools:
+    def __init__(self, studio: Studio) -> None:
+        self.st = studio
+
+    def _photo(self, path_value: Any) -> str:
+        if not isinstance(path_value, str) or not path_value.strip():
+            raise PetihtError("BAD_REQUEST", "photo_path must be a file path.")
+        p = Path(path_value.strip()).expanduser()
+        if not p.is_file():
+            raise PetihtError("BAD_REQUEST", f"There is no file at {p}.")
+        if p.stat().st_size > MAX_PHOTO:
+            raise PetihtError("BAD_IMAGE", "The photo is larger than 10 MB, Petiht's limit.")
+        return self.st.store.save_photo(p.name, p.read_bytes())["photoId"]
+
+    def _check_photo(self, path_value: Any) -> None:
+        from studio.petiht import sniff_image
+
+        if not isinstance(path_value, str) or not path_value.strip():
+            raise PetihtError("BAD_REQUEST", "photo_path must be a file path.")
+        p = Path(path_value.strip()).expanduser()
+        if not p.is_file():
+            raise PetihtError("BAD_REQUEST", f"There is no file at {p}.")
+        if p.stat().st_size > MAX_PHOTO:
+            raise PetihtError("BAD_IMAGE", "The photo is larger than 10 MB, Petiht's limit.")
+        with open(p, "rb") as f:
+            if not sniff_image(f.read(16)):
+                raise PetihtError("BAD_IMAGE", "This file is not a JPG, PNG, GIF or WebP photo.")
+
+    def _quote_only(self, tool: str, options: dict[str, Any], label: str) -> dict[str, Any]:
+        q = self.st.quote(tool, options)
+        usd = f" (${q['usd']:.2f})" if q.get("usd") is not None else ""
+        return {
+            "started": False,
+            "price_credits": q["credits"],
+            "price_usd": q.get("usd"),
+            "price_source": f"Petiht {q['source']}",
+            "message": f"Petiht's price for {label} is {q['credits']:g} credits{usd}. Nothing was spent.",
+            "how_to_confirm": f"Ask the user. If they agree, call again with the same arguments and confirm_price={q['credits']:g}.",
+        }
+
+    def petiht_credits(self, a: dict[str, Any]) -> dict[str, Any]:
+        return self.st.credits()
+
+    def petiht_restore_photo(self, a: dict[str, Any]) -> dict[str, Any]:
+        if a.get("confirm_price") is None:
+            self._check_photo(a.get("photo_path"))
+            return self._quote_only("restore", {}, "this photo restoration")
+        pid = self._photo(a.get("photo_path"))
+        spec = {"photoId": pid, "prompt": a.get("prompt") or "", "aspect": a.get("aspect_ratio") or "3:4",
+                "useBrandKit": a.get("use_brand_kit") is True}
+        job = self.st.jobs.start("restore", spec, a.get("confirm_price"))
+        return {"started": True, "job_id": job["id"], "price_credits": job["price"]["credits"],
+                "message": "Petiht is restoring the photo. Check it with petiht_job_status."}
+
+    def petiht_make_video(self, a: dict[str, Any]) -> dict[str, Any]:
+        opts = {"duration": a.get("duration", 10), "resolution": a.get("resolution", "360p")}
+        if a.get("confirm_price") is None:
+            if a.get("photo_path"):
+                self._check_photo(a.get("photo_path"))
+            return self._quote_only("video", opts, f"a {opts['duration']} s {opts['resolution']} video")
+        pid = self._photo(a["photo_path"]) if a.get("photo_path") else None
+        spec = {"photoId": pid, "prompt": a.get("prompt") or "", "aspect": a.get("aspect_ratio") or "9:16",
+                "useBrandKit": a.get("use_brand_kit") is True, **opts}
+        job = self.st.jobs.start("video", spec, a.get("confirm_price"))
+        return {"started": True, "job_id": job["id"], "price_credits": job["price"]["credits"],
+                "message": "Petiht is making the video. Check it with petiht_job_status."}
+
+    def petiht_job_status(self, a: dict[str, Any]) -> dict[str, Any]:
+        job = self.st.jobs.get(str(a.get("job_id") or ""))
+        files = []
+        for cid in job.get("creationIds") or []:
+            try:
+                files.append(str(self.st.creations.file_path(cid)))
+            except PetihtError:
+                pass
+        out = {k: job.get(k) for k in ("id", "tool", "state", "step", "price", "error", "batch", "createdAt", "updatedAt")}
+        out["files"] = files
+        return out
+
+    def petiht_list_creations(self, a: dict[str, Any]) -> dict[str, Any]:
+        limit = a.get("limit", 20)
+        limit = limit if isinstance(limit, int) and 1 <= limit <= 100 else 20
+        data = self.st.creations.list(a.get("filter") or "all")
+        items = []
+        for i in data["items"][:limit]:
+            path = None
+            if i["origin"] == "local" and i["hasLocal"]:
+                try:
+                    path = str(self.st.creations.file_path(i["id"]))
+                except PetihtError:
+                    path = None
+            items.append({"id": i["id"], "kind": i["kind"], "title": i["title"], "createdAt": i["createdAt"],
+                          "file": path, "petiht_url": i["remoteUrl"], "origin": i["origin"]})
+        return {"items": items, "petiht_gallery_error": data["remoteError"]}
+
+
+def handle(tools: Tools, msg: dict[str, Any]) -> dict[str, Any] | None:
+    mid = msg.get("id")
+    method = msg.get("method")
+    params = msg.get("params") or {}
+    if mid is None:
+        return None  # a notification (notifications/initialized, cancelled, ...)
+    if method == "initialize":
+        return _ok(mid, {
+            "protocolVersion": params.get("protocolVersion") or PROTOCOL,
+            "capabilities": {"tools": {"listChanged": False}},
+            "serverInfo": {"name": "petiht-studio", "version": VERSION},
+            "instructions": "Petiht tools. Paid tools need confirm_price equal to the price Petiht returns; ask the user first.",
+        })
+    if method == "ping":
+        return _ok(mid, {})
+    if method == "tools/list":
+        return _ok(mid, {"tools": TOOLS})
+    if method == "tools/call":
+        name = params.get("name")
+        args = params.get("arguments") or {}
+        if name not in {t["name"] for t in TOOLS} or not isinstance(args, dict):
+            return _err(mid, -32602, f"unknown tool {name!r}")
+        try:
+            result = getattr(tools, name)(args)
+            return _ok(mid, {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}], "isError": False})
+        except PetihtError as e:
+            tools.st.on_error(e)
+            body = e.to_dict()
+            if e.code in ("NOT_CONFIGURED",):
+                body["message"] = NOT_REACHABLE
+            if e.code == "CONFIRM_PRICE_REQUIRED":
+                body["how_to_confirm"] = "Ask the user, then call again with confirm_price set to the price above."
+            return _ok(mid, {"content": [{"type": "text", "text": json.dumps(body, ensure_ascii=False)}], "isError": True})
+        except Exception:  # noqa: BLE001
+            log.exception("tool %s failed", name)
+            return _ok(mid, {"content": [{"type": "text", "text": json.dumps({"code": "INTERNAL", "message": "Petiht Studio had a problem."})}], "isError": True})
+    return _err(mid, -32601, f"method not found: {method}")
+
+
+def _ok(mid: Any, result: Any) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+
+def _err(mid: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": code, "message": message}}
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    scale = float(os.environ.get("PETIHT_STUDIO_POLL_SCALE", "1"))
+    studio = Studio(data_dir(), owner="mcp", poll_scale=scale, workers=1)
+    tools = Tools(studio)
+    out = sys.stdout
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            out.write(json.dumps(_err(None, -32700, "parse error")) + "\n")
+            out.flush()
+            continue
+        reply = handle(tools, msg) if isinstance(msg, dict) else _err(None, -32600, "invalid request")
+        if reply is not None:
+            out.write(json.dumps(reply, ensure_ascii=False) + "\n")
+            out.flush()
+    studio.close()
+
+
+if __name__ == "__main__":
+    main()
