@@ -5,7 +5,7 @@
  * in pytest (tests/test_router.py).
  */
 import { createRoot } from 'react-dom/client'
-import { StudioError, type Creation, type Draft, type Job, type Plan, type PlanItem, type PlanQuote, type Schedule, type ScheduleInput, type ScheduleRun, type StudioApi } from '../src/api'
+import { StudioError, type Archive, type ArchiveItem, type Creation, type Draft, type Job, type Plan, type PlanItem, type PlanQuote, type Schedule, type ScheduleInput, type ScheduleRun, type StudioApi } from '../src/api'
 import StudioPage from '../src/StudioPage'
 
 // Stand-in pictures (sky, sun, hills) for media in the harness; each item gets its own sky.
@@ -156,6 +156,57 @@ const scheduleApi = {
   deleteSchedule: async (id: string) => (srec.del!.push(id), (schedules = schedules.filter((s) => s.id !== id)), { id, deleted: true }),
 }
 
+// Family Archive: the page uploads the chosen files, makes an archive, confirms ONE total;
+// window.__arch records every call. After the start, the next poll shows 2 restored and 1 failed.
+const arec = ((window as unknown as { __arch: Record<string, unknown[]> }).__arch = { add: [], create: [], start: [], group: [], retry: [], memory: [], share: [] } as Record<string, unknown[]>)
+const counts = (items: ArchiveItem[]) => ({
+  waiting: items.filter((i) => i.state === 'waiting').length, working: items.filter((i) => i.state === 'working').length,
+  done: items.filter((i) => i.state === 'done').length, failed: items.filter((i) => i.state === 'failed').length,
+  unknown: items.filter((i) => i.state === 'unknown').length, total: items.length,
+})
+const withAlbums = (a: Archive): Archive => ({
+  ...a, counts: counts(a.items),
+  albums: a.groupBy === 'folder' ? [{ name: a.name, items: a.items.map((i) => i.n) }]
+    : [{ name: '1962', items: [0, 1] }, { name: '', items: a.items.slice(2).map((i) => i.n) }],
+})
+let arch: Archive | null = null
+let polls = 0
+const archiveApi = {
+  archives: async () => ({ archives: arch ? [{ id: arch.id, name: arch.name, status: arch.status, createdAt: '', counts: arch.counts }] : [] }),
+  addPhoto: async (file: File) => (arec.add!.push(file.name), { photoId: `ph-${String(arec.add!.length).padStart(16, '0')}`, name: file.name, size: file.size, type: 'png' }),
+  createArchive: async (b: { name: string; groupBy: 'folder' | 'date'; items: { photoId: string; relPath: string }[] }) => {
+    arec.create!.push(b)
+    arch = withAlbums({
+      id: 'ar-0000000000000001', name: b.name, groupBy: b.groupBy, status: 'new', unit: null, confirmedTotal: null, reason: null, createdAt: '', memory: null, share: null,
+      items: b.items.map((it, n) => ({ n, name: it.relPath.split('/').pop()!, relPath: it.relPath, folder: b.name, year: n < 2 ? 1962 : null, aspect: '4:3', state: 'waiting', creationId: null, error: null })),
+      counts: { waiting: 0, working: 0, done: 0, failed: 0, unknown: 0, total: 0 }, albums: [],
+    })
+    return { archive: arch }
+  },
+  archive: async () => {
+    if (arch && arch.status === 'running' && ++polls >= 1) {
+      arch = withAlbums({ ...arch, status: 'partly-done', items: arch.items.map((i, n) => (n === 0 ? { ...i, state: 'done', creationId: 'cr-0000000000000000' }
+        : n === 1 ? { ...i, state: 'done', creationId: 'cr-0000000000000004' } : { ...i, state: 'failed', error: { code: 'GENERATION_FAILED', message: '' } })) })
+    }
+    return { archive: arch! }
+  },
+  groupArchive: async (_id: string, groupBy: 'folder' | 'date') => (arec.group!.push(groupBy), (arch = withAlbums({ ...arch!, groupBy })), { archive: arch }),
+  quoteArchive: async () => ({ count: arch!.counts.waiting, unit: 21, total: 21 * arch!.counts.waiting, label: '' }),
+  startArchive: async (id: string, confirmTotal: number) => (arec.start!.push({ id, confirmTotal }), (arch = withAlbums({ ...arch!, status: 'running', confirmedTotal: confirmTotal })), { archive: arch }),
+  stopArchive: never,
+  retryQuoteArchive: async () => ({ count: arch!.counts.failed, unit: 21, total: 21 * arch!.counts.failed, label: '' }),
+  retryArchive: async (id: string, confirmTotal: number) => (arec.retry!.push({ id, confirmTotal }), { archive: arch! }),
+  deleteArchive: never,
+  beforeUrl: async (_id: string, n: number) => picture(n + 3, 900, 675),
+  memoryQuote: async () => ({ credits: 57, usd: null, source: 'fake' }),
+  makeMemory: async (id: string, items: number[], confirmPrice: number) => (arec.memory!.push({ id, items, confirmPrice }), { job: job({ id: 'job-memory', tool: 'memory', state: 'polling', price: { credits: 57, usd: null } }) }),
+  shareArchive: async (id: string, b: { title: string; items: { n: number; caption: string }[] }) => {
+    arec.share!.push({ id, ...b })
+    return { share: { savedAt: '', count: b.items.length, title: b.title, artifact: { slug: 'petiht-album-0000000000000001', name: b.title }, artifactError: null } }
+  },
+  shareFileUrl: async () => 'data:text/html,<p>album</p>',
+}
+
 const route = async (text: string) => {
   const s = text.toLowerCase()
   if (/^every monday/.test(s)) return { tool: 'schedules', hints: { days: ['mon'], time: '08:00' }, matched: [] } as Awaited<ReturnType<StudioApi['route']>>
@@ -208,6 +259,7 @@ const fake = {
   tnSeriesSave: never, tnSeriesDelete: never, tnCharacterSave: never, tnCharacterDelete: never,
   ...contentCrew,
   ...scheduleApi,
+  ...archiveApi,
 } as unknown as StudioApi
 
 // pollMs 900: the active job makes the page poll; the test checks the gallery does not reload with it.

@@ -9,10 +9,12 @@ from typing import Any
 
 from . import pricing, telenovela
 from .account import Account
+from .archive import Archives
 from .brandkit import BrandKit
 from .content import Plans
 from .creations import Creations
 from .drafts import Drafts
+from .gateway import Gateway
 from .jobs import JobManager
 from .media import Media
 from .petiht import PetihtClient, PetihtError, sniff_image
@@ -24,8 +26,10 @@ log = logging.getLogger("petiht-studio")
 
 
 class Studio:
-    def __init__(self, data_dir: Path, *, owner: str = "server", poll_scale: float = 1.0, max_polls: int = 120, workers: int = 2) -> None:
+    def __init__(self, data_dir: Path, *, owner: str = "server", poll_scale: float = 1.0, max_polls: int = 120, workers: int = 2,
+                 gateway: Gateway | None = None) -> None:
         self.store = DataStore(data_dir)
+        self.gateway = gateway or Gateway()
         self.account = Account(self.store, self.client)
         self.brandkit = BrandKit(self.store)
         self.creations = Creations(self.store, self.client)
@@ -36,6 +40,7 @@ class Studio:
         self.drafts = Drafts(self.store, self.creations, self.client)
         self.plans = Plans(self.store, self.client, self.jobs, self.drafts, self.brandkit)
         self.schedules = Schedules(self.store, self.client, self.jobs, self.drafts, self.brandkit)
+        self.archives = Archives(self.store, self.client, self.jobs, self.creations)
 
     def close(self) -> None:
         self.jobs.close()

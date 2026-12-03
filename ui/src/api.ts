@@ -238,6 +238,42 @@ export interface Schedule extends ScheduleInput {
   lastRun: ScheduleRun | null
 }
 
+/** Family Archive */
+export interface ArchiveItem {
+  n: number
+  name: string
+  relPath: string
+  folder: string
+  year: number | null
+  aspect: string
+  state: 'waiting' | 'working' | 'done' | 'failed' | 'unknown'
+  creationId: string | null
+  error: { code: string; message: string } | null
+}
+
+export interface Archive {
+  id: string
+  name: string
+  groupBy: 'folder' | 'date'
+  status: 'new' | 'running' | 'stopping' | 'stopped' | 'price-changed' | 'done' | 'partly-done'
+  unit: number | null
+  confirmedTotal: number | null
+  reason: { code: string; message: string } | null
+  createdAt: string
+  items: ArchiveItem[]
+  counts: { waiting: number; working: number; done: number; failed: number; unknown: number; total: number }
+  albums: { name: string; items: number[] }[]
+  memory: { jobId: string; items: number[] } | null
+  share: { savedAt: string; count: number; title: string; artifact: { slug: string; name: string } | null; artifactError: { code: string; message: string } | null } | null
+}
+
+export interface ArchiveQuote {
+  count: number
+  unit: number
+  total: number
+  label: string
+}
+
 export class StudioError extends Error {
   readonly code: string
   readonly extra: Record<string, unknown>
@@ -355,6 +391,24 @@ export function studioApi(api: AppApi) {
     previewDraft: (id: string) => post<{ draft: Draft }>(`/drafts/${encodeURIComponent(id)}/preview`, {}),
     postDraft: (id: string) => post<{ draft: Draft }>(`/drafts/${encodeURIComponent(id)}/post`, { confirm: true }),
     deleteDraft: (id: string) => post<{ id: string; deleted: boolean }>(`/drafts/${encodeURIComponent(id)}/delete`, {}),
+    // Family Archive
+    archives: () => get<{ archives: { id: string; name: string; status: string; createdAt: string; counts: Archive['counts'] }[] }>('/archives'),
+    archive: (id: string) => get<{ archive: Archive }>(`/archives/${encodeURIComponent(id)}`),
+    createArchive: (b: { name: string; groupBy: 'folder' | 'date'; items: { photoId: string; relPath: string; lastModified: number; aspect?: string }[] }) =>
+      post<{ archive: Archive }>('/archives', b),
+    groupArchive: (id: string, groupBy: 'folder' | 'date') => post<{ archive: Archive }>(`/archives/${encodeURIComponent(id)}/group`, { groupBy }),
+    quoteArchive: (id: string) => post<ArchiveQuote>(`/archives/${encodeURIComponent(id)}/quote`, {}),
+    startArchive: (id: string, confirmTotal: number) => post<{ archive: Archive }>(`/archives/${encodeURIComponent(id)}/start`, { confirmTotal }),
+    stopArchive: (id: string) => post<{ archive: Archive }>(`/archives/${encodeURIComponent(id)}/stop`, {}),
+    retryQuoteArchive: (id: string) => post<ArchiveQuote>(`/archives/${encodeURIComponent(id)}/retry/quote`, {}),
+    retryArchive: (id: string, confirmTotal: number) => post<{ archive: Archive }>(`/archives/${encodeURIComponent(id)}/retry`, { confirmTotal }),
+    deleteArchive: (id: string) => post<{ id: string; deleted: boolean }>(`/archives/${encodeURIComponent(id)}/delete`, {}),
+    beforeUrl: (id: string, n: number, signal?: AbortSignal) => blobUrl(`/archives/${encodeURIComponent(id)}/items/${n}/before`, signal),
+    memoryQuote: (id: string, items: number[]) => post<{ credits: number; usd: number | null; source: string }>(`/archives/${encodeURIComponent(id)}/memory/quote`, { items }),
+    makeMemory: (id: string, items: number[], confirmPrice: number) => post<{ job: Job }>(`/archives/${encodeURIComponent(id)}/memory`, { items, confirmPrice }),
+    shareArchive: (id: string, b: { title: string; intro: string; items: { n: number; caption: string }[] }) =>
+      post<{ share: NonNullable<Archive['share']> }>(`/archives/${encodeURIComponent(id)}/share`, b),
+    shareFileUrl: (id: string) => blobUrl(`/archives/${encodeURIComponent(id)}/share/file`),
     // Scheduled drops
     schedules: () => get<{ schedules: Schedule[]; lastCheck: string | null; spentLabel: string }>('/schedules'),
     quoteSchedule: (schedule: Partial<ScheduleInput>) => post<{ credits: number; usd: number | null; source: string }>('/schedules/quote', { schedule }),

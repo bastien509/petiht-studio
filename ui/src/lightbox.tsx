@@ -19,6 +19,7 @@ export function Lightbox({
   error,
   actions,
   footer,
+  stage,
   position,
   onPrev,
   onNext,
@@ -32,6 +33,8 @@ export function Lightbox({
   error?: ReactNode
   actions?: ReactNode
   footer?: ReactNode
+  /** Custom content for the stage instead of the media (the archive's before/after slider). */
+  stage?: ReactNode
   /** "3 / 12", shown next to the title when browsing a list. */
   position?: string
   onPrev?: () => void
@@ -94,7 +97,9 @@ export function Lightbox({
           </div>
         </div>
         <div className="ps-lb-stage">
-          {src ? (
+          {stage ? (
+            stage
+          ) : src ? (
             video ? (
               <video src={src} controls autoPlay playsInline className="ps-lb-media" aria-label={title} data-testid="lightbox-video" />
             ) : (

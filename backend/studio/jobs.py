@@ -13,6 +13,7 @@ Job tools:
   restore        ai/goat/upload -> ai/quick-post/generate (price_seen) -> ai/goat/status
   batch_restore  the restore steps for each photo in order, keeps going when one fails
   video          [ai/petiht-pro/upload] -> ai/petiht-pro/generate (feature kreyol) -> ai/petiht-pro/status
+  memory         ai/petiht-pro/generate (feature reference: image_url + ref_urls, restored photos) -> ai/petiht-pro/status
   telenovela     ai/telenovela/episode-generate -> ai/telenovela/episode-status
   skill          data/upload per image input -> ai/skills/run -> ai/skills/status
   tn_write       ai/telenovela/episode-write              (free AI call)
@@ -36,9 +37,10 @@ from .telenovela import clean_lines
 
 log = logging.getLogger("petiht-studio.jobs")
 
-PAID_TOOLS = ("restore", "batch_restore", "video", "image", "story", "telenovela", "skill")
+PAID_TOOLS = ("restore", "batch_restore", "video", "image", "story", "telenovela", "skill", "memory")
 FREE_TOOLS = ("tn_write", "tn_describe", "story_analyze")
 STORY_MAX_CAST = 4
+MEMORY_MAX_PHOTOS = 5  # image_url + up to 4 ref_urls (petiht_pro.php)
 
 
 def _petiht_https(url: str) -> bool:
@@ -201,7 +203,7 @@ class JobManager:
                 pid = spec.get("photoId")
                 meta, _ = self.store.photo(pid)
                 return {"photoId": pid, "name": meta["name"], "prompt": prompt, "useBrandKit": use,
-                        "aspect": _aspect_restore(spec.get("aspect") or aspects.get(pid))}
+                        "aspect": _aspect_restore(spec.get("aspect") or aspects.get(pid)), **_links(spec)}
             ids = spec.get("photoIds")
             if not isinstance(ids, list) or not ids or len(ids) > MAX_BATCH:
                 raise PetihtError("BAD_REQUEST", f"Add between 1 and {MAX_BATCH} photos.")
@@ -225,6 +227,26 @@ class JobManager:
                     raise PetihtError("BAD_IMAGE", "Video needs a JPG, PNG or WebP photo.")
             return {"photoId": pid, "prompt": user, "useBrandKit": use, "duration": d, "resolution": r, "aspect": a,
                     "title": _text(spec.get("title"), 120), **_links(spec)}
+        if tool == "memory":
+            d, r = pricing.video_options(spec)
+            a = spec.get("aspect", "9:16")
+            if a not in pricing.ASPECTS_VIDEO:
+                raise PetihtError("BAD_REQUEST", "Choose 9:16, 16:9 or 1:1.")
+            ids = spec.get("creationIds")
+            if not isinstance(ids, list) or not 1 <= len(ids) <= MEMORY_MAX_PHOTOS:
+                raise PetihtError("BAD_REQUEST", f"Choose 1 to {MEMORY_MAX_PHOTOS} restored photos.")
+            urls = []
+            for cid in dict.fromkeys(ids):
+                meta = self.creations.get(cid)
+                url = meta.get("remoteUrl") or ""
+                if meta.get("kind") != "photo" or not _petiht_https(url):
+                    raise PetihtError("BAD_REQUEST", "Use restored photos that are on Petiht.")
+                urls.append(url)
+            prompt = _text(spec.get("prompt"), 1200)
+            if not prompt:
+                raise PetihtError("BAD_REQUEST", "Describe the video.")
+            return {"creationIds": list(dict.fromkeys(ids)), "imageUrls": urls, "prompt": prompt, "duration": d, "resolution": r,
+                    "aspect": a, "title": _text(spec.get("title"), 120), **_links(spec)}
         if tool == "story_analyze":
             pid = spec.get("photoId")
             meta, _ = self.store.photo(pid)
@@ -505,6 +527,25 @@ class JobManager:
         ids = self._keep(job, [out], kind="video", title=s.get("title") or _short(s["prompt"]), prompt=s["prompt"])
         self._set(job, state="done", step="done", creationIds=ids)
 
+    # family memory video: several restored photos, one video -------------------------
+    def _run_memory(self, job: dict[str, Any]) -> None:
+        client = self._client()
+        s = job["spec"]
+        gid = job.get("generationId")
+        if not gid:
+            self._recheck_price(job, client)
+            # The fields petiht_pro.php reads for feature "reference": image_url and up to 4 ref_urls, the user's own uploads.
+            body = {"feature": "reference", "prompt": s["prompt"], "image_url": s["imageUrls"][0], "ref_urls": s["imageUrls"][1:],
+                    "duration": s["duration"], "aspect_ratio": s["aspect"], "resolution": s["resolution"]}
+            ans = self._paid(job, lambda: client.post("ai/petiht-pro/generate", body, timeout=60))
+            gid = (ans.get("data") or {}).get("generation_id")
+            if not gid:
+                raise _Stop("unknown", "UNKNOWN", UNKNOWN_MSG)
+            self._set(job, generationId=gid, charged=(ans.get("data") or {}).get("cost"))
+        out = self._poll(job, 5, lambda: _ppv_state(client.post("ai/petiht-pro/status", {"generation_id": gid})))
+        ids = self._keep(job, [out], kind="video", title=s.get("title") or "Family memory", prompt=s["prompt"])
+        self._set(job, state="done", step="done", creationIds=ids)
+
     # story video (Story Studio, Pro) ---------------------------------------------
     def _run_story_analyze(self, job: dict[str, Any]) -> None:
         client = self._client()
@@ -656,7 +697,7 @@ class JobManager:
             if job["id"] in self._active:
                 return
         pollable = job.get("generationId") or job.get("runId")
-        if pollable and job["tool"] in ("restore", "video", "telenovela", "skill"):
+        if pollable and job["tool"] in ("restore", "video", "telenovela", "skill", "memory", "image"):
             self._submit(job)
         elif job.get("paidSent"):
             self._set(job, state="unknown", step="unknown", error={"code": "UNKNOWN", "message": UNKNOWN_MSG})
@@ -729,7 +770,7 @@ def _short(s: str) -> str:
 
 def _price_tool(tool: str) -> str:
     # Story Studio runs through the Video kreyol pipeline at the same price (story_studio.php).
-    return {"batch_restore": "restore", "story": "video"}.get(tool, tool)
+    return {"batch_restore": "restore", "story": "video", "memory": "video"}.get(tool, tool)
 
 
 def _links(spec: dict[str, Any]) -> dict[str, Any]:
@@ -745,7 +786,7 @@ def _links(spec: dict[str, Any]) -> dict[str, Any]:
 def _price_opts(tool: str, spec: dict[str, Any]) -> dict[str, Any]:
     if tool == "image":
         return {"tier": spec["tier"]}
-    if tool in ("video", "story", "telenovela"):
+    if tool in ("video", "story", "telenovela", "memory"):
         return {"duration": spec["duration"], "resolution": spec["resolution"]}
     if tool == "skill":
         return {"slug": spec["slug"]}

@@ -33,7 +33,8 @@
   },
   "permissions": {
     "api": [
-      "/apps/petiht-studio/api"
+      "/apps/petiht-studio/api",
+      "/api/artifacts"
     ],
     "network": true,
     "cron": true

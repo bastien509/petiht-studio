@@ -15,7 +15,7 @@ def test_identity_and_flags():
     assert MANIFEST["author"] == "Petit Sebastien"
     assert MANIFEST["license"] == "MIT"
     assert MANIFEST["defaultEnabled"] is False
-    assert MANIFEST["permissions"] == {"api": ["/apps/petiht-studio/api"], "network": True, "cron": True}
+    assert MANIFEST["permissions"] == {"api": ["/apps/petiht-studio/api", "/api/artifacts"], "network": True, "cron": True}
 
 
 def test_backend_page_and_mask():
@@ -56,8 +56,10 @@ def test_backend_is_stdlib_only():
         text = p.read_text(encoding="utf-8")
         for b in banned:
             assert b not in text, f"{b} in {p.name}"
-        if p.name != "petiht.py":
-            assert "urllib.request" not in text, f"outbound HTTP outside studio/petiht.py: {p.name}"
+        # Petiht calls only in studio/petiht.py; studio/gateway.py talks only to Kiro Crew's own loopback
+        # gateway, after the origin proof (rule 13, tests/test_share.py).
+        if p.name not in ("petiht.py", "gateway.py"):
+            assert "urllib.request" not in text, f"outbound HTTP outside studio/petiht.py and studio/gateway.py: {p.name}"
 
 
 def test_no_secret_files_committed():

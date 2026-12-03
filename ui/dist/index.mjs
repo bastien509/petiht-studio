@@ -1,6 +1,6 @@
 import { activeLocale, useAppApi, useChatLauncher } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Bot, Brush, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, Loader2, LogIn, LogOut, Maximize2, Pause, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bot, Brush, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, Images, Loader2, LogIn, LogOut, Maximize2, Pause, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Square, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
 var API_BASE = "/apps/petiht-studio/api";
@@ -129,6 +129,24 @@ function studioApi(api) {
 		previewDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/preview`, {}),
 		postDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/post`, { confirm: true }),
 		deleteDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/delete`, {}),
+		archives: () => get("/archives"),
+		archive: (id) => get(`/archives/${encodeURIComponent(id)}`),
+		createArchive: (b) => post("/archives", b),
+		groupArchive: (id, groupBy) => post(`/archives/${encodeURIComponent(id)}/group`, { groupBy }),
+		quoteArchive: (id) => post(`/archives/${encodeURIComponent(id)}/quote`, {}),
+		startArchive: (id, confirmTotal) => post(`/archives/${encodeURIComponent(id)}/start`, { confirmTotal }),
+		stopArchive: (id) => post(`/archives/${encodeURIComponent(id)}/stop`, {}),
+		retryQuoteArchive: (id) => post(`/archives/${encodeURIComponent(id)}/retry/quote`, {}),
+		retryArchive: (id, confirmTotal) => post(`/archives/${encodeURIComponent(id)}/retry`, { confirmTotal }),
+		deleteArchive: (id) => post(`/archives/${encodeURIComponent(id)}/delete`, {}),
+		beforeUrl: (id, n, signal) => blobUrl(`/archives/${encodeURIComponent(id)}/items/${n}/before`, signal),
+		memoryQuote: (id, items) => post(`/archives/${encodeURIComponent(id)}/memory/quote`, { items }),
+		makeMemory: (id, items, confirmPrice) => post(`/archives/${encodeURIComponent(id)}/memory`, {
+			items,
+			confirmPrice
+		}),
+		shareArchive: (id, b) => post(`/archives/${encodeURIComponent(id)}/share`, b),
+		shareFileUrl: (id) => blobUrl(`/archives/${encodeURIComponent(id)}/share/file`),
 		schedules: () => get("/schedules"),
 		quoteSchedule: (schedule) => post("/schedules/quote", { schedule }),
 		createSchedule: (schedule, confirmPrice) => post("/schedules", {
@@ -580,7 +598,72 @@ var en_default = {
 	"err.CAP_TOO_LOW": "A cap is too low for Petiht's price.",
 	"err.OVER_CAP": "Petiht's price is above this schedule's cap, so nothing was made. Raise the cap to run it.",
 	"err.SCHEDULE_LIMIT": "Petiht Studio keeps up to 20 schedules. Delete one first.",
-	"sched.spentLabel": "sum of Petiht's prices of this week's runs"
+	"sched.spentLabel": "sum of Petiht's prices of this week's runs",
+	"tool.archive": "Family Archive",
+	"arch.intro": "Restore a whole folder of old family photos. You see how many photos there are and the total first; nothing is spent until you confirm it once. Petiht Studio restores them one after the other and goes on after a restart.",
+	"arch.choose": "Choose a folder of photos",
+	"arch.drop": "Drop a folder of old photos here, or choose one",
+	"arch.found": "{n} photos found in {name}",
+	"arch.skipped": "{n} files left out: not a JPG, PNG or WebP photo, larger than 10 MB, or past the 100-photo limit.",
+	"arch.groupBy": "Albums",
+	"arch.byFolder": "By folder",
+	"arch.byYear": "By year",
+	"arch.adding": "Adding {done} of {total}…",
+	"arch.add": "Add them (free)",
+	"arch.noneAdded": "No photo could be added.",
+	"arch.someSkipped": "{n} files were left out.",
+	"arch.saved": "Saved archives",
+	"arch.pick": "Choose an archive",
+	"arch.status.new": "Ready. Nothing is spent until you confirm the total.",
+	"arch.status.running": "Petiht is restoring the photos, one after the other.",
+	"arch.status.stopping": "Stopping after the photo being made…",
+	"arch.status.stopped": "Stopped.",
+	"arch.status.price-changed": "Stopped: Petiht's price changed. Confirm the new total to go on.",
+	"arch.status.done": "All photos are restored.",
+	"arch.status.partly-done": "Finished. Some photos were not restored.",
+	"arch.progress": "Restoration progress",
+	"arch.counts": "{done} restored · {failed} not restored · {left} left · {total} photos",
+	"arch.unknown": "{n} photos: Petiht did not answer after the request was sent. Check your Petiht gallery; Petiht Studio never sends them again by itself.",
+	"arch.stop": "Stop",
+	"arch.totalLabel": "{n} × Petiht's price for one restoration ({price} credits)",
+	"arch.ask": "Restore {n} photos for {price} credits?",
+	"arch.continue": "Continue",
+	"arch.restoreAll": "Restore all",
+	"arch.retryN": "Retry the {n} photos not restored",
+	"arch.noDate": "Unknown date",
+	"arch.chosen": "{n} photos chosen",
+	"arch.delete": "Remove this archive (the restored photos stay in your gallery)",
+	"arch.item.waiting": "Waiting",
+	"arch.item.working": "Restoring",
+	"arch.item.done": "Restored",
+	"arch.item.failed": "Not restored",
+	"arch.item.unknown": "Check your Petiht gallery",
+	"arch.openOf": "Compare {name} before and after",
+	"arch.chooseOf": "Choose {name}",
+	"arch.picked": "Chosen",
+	"arch.pickOne": "Choose",
+	"arch.afterOf": "{name}, restored",
+	"arch.beforeOf": "{name}, before",
+	"arch.before": "Before",
+	"arch.after": "After",
+	"arch.slider": "Before and after",
+	"arch.sliderValue": "{n}% before",
+	"arch.memory": "Family memory video",
+	"arch.memoryHint": "One short video made from the chosen photos (1 to 5). It has its own price.",
+	"arch.memoryMax": "Choose at most 5 photos for the video.",
+	"arch.memoryMake": "Make the video",
+	"arch.memoryStarted": "Petiht is making the video. It appears in your gallery when it is ready.",
+	"arch.share": "Share page",
+	"arch.shareHint": "A page with only the photos you chose, a title and your captions. No Petiht link and no account details.",
+	"arch.shareTitle": "Title",
+	"arch.shareIntro": "A few words (optional)",
+	"arch.captionOf": "Caption for {name}",
+	"arch.savedArtifact": "Saved in Kiro Crew's Artifacts as \"{name}\". You can also download the page and send it.",
+	"arch.savedFile": "The page is ready. Download it and send it to your family.",
+	"arch.shareSave": "Save the share page",
+	"arch.sharing": "Saving…",
+	"arch.download": "Download the page",
+	"arch.tooLarge": "The page would be larger than 20 MB. Choose fewer photos."
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
@@ -996,7 +1079,72 @@ var fr_default = {
 	"err.CAP_TOO_LOW": "Un plafond est trop bas pour le prix Petiht.",
 	"err.OVER_CAP": "Le prix Petiht dépasse le plafond de ce programme : rien n'a été fait. Relevez le plafond pour le lancer.",
 	"err.SCHEDULE_LIMIT": "Petiht Studio garde jusqu'à 20 programmes. Supprimez-en un d'abord.",
-	"sched.spentLabel": "somme des prix Petiht des passages de la semaine"
+	"sched.spentLabel": "somme des prix Petiht des passages de la semaine",
+	"tool.archive": "Archives de famille",
+	"arch.intro": "Restaurez tout un dossier de vieilles photos de famille. Vous voyez d'abord le nombre de photos et le total ; rien n'est dépensé avant de le confirmer une fois. Petiht Studio les restaure l'une après l'autre et reprend après un redémarrage.",
+	"arch.choose": "Choisir un dossier de photos",
+	"arch.drop": "Déposez ici un dossier de vieilles photos, ou choisissez-en un",
+	"arch.found": "{n} photos trouvées dans {name}",
+	"arch.skipped": "{n} fichiers laissés de côté : pas une photo JPG, PNG ou WebP, plus de 10 Mo, ou au-delà de 100 photos.",
+	"arch.groupBy": "Albums",
+	"arch.byFolder": "Par dossier",
+	"arch.byYear": "Par année",
+	"arch.adding": "Ajout de {done} sur {total}…",
+	"arch.add": "Les ajouter (gratuit)",
+	"arch.noneAdded": "Aucune photo n'a pu être ajoutée.",
+	"arch.someSkipped": "{n} fichiers ont été laissés de côté.",
+	"arch.saved": "Archives enregistrées",
+	"arch.pick": "Choisir une archive",
+	"arch.status.new": "Prêt. Rien n'est dépensé avant de confirmer le total.",
+	"arch.status.running": "Petiht restaure les photos, l'une après l'autre.",
+	"arch.status.stopping": "Arrêt après la photo en cours…",
+	"arch.status.stopped": "Arrêté.",
+	"arch.status.price-changed": "Arrêté : le prix Petiht a changé. Confirmez le nouveau total pour continuer.",
+	"arch.status.done": "Toutes les photos sont restaurées.",
+	"arch.status.partly-done": "Terminé. Certaines photos n'ont pas été restaurées.",
+	"arch.progress": "Avancement de la restauration",
+	"arch.counts": "{done} restaurées · {failed} non restaurées · {left} restantes · {total} photos",
+	"arch.unknown": "{n} photos : Petiht n'a pas répondu après l'envoi de la demande. Vérifiez votre galerie Petiht ; Petiht Studio ne les renvoie jamais tout seul.",
+	"arch.stop": "Arrêter",
+	"arch.totalLabel": "{n} × le prix Petiht d'une restauration ({price} crédits)",
+	"arch.ask": "Restaurer {n} photos pour {price} crédits ?",
+	"arch.continue": "Continuer",
+	"arch.restoreAll": "Tout restaurer",
+	"arch.retryN": "Réessayer les {n} photos non restaurées",
+	"arch.noDate": "Date inconnue",
+	"arch.chosen": "{n} photos choisies",
+	"arch.delete": "Retirer cette archive (les photos restaurées restent dans votre galerie)",
+	"arch.item.waiting": "En attente",
+	"arch.item.working": "Restauration",
+	"arch.item.done": "Restaurée",
+	"arch.item.failed": "Non restaurée",
+	"arch.item.unknown": "Vérifiez votre galerie Petiht",
+	"arch.openOf": "Comparer {name} avant et après",
+	"arch.chooseOf": "Choisir {name}",
+	"arch.picked": "Choisie",
+	"arch.pickOne": "Choisir",
+	"arch.afterOf": "{name}, restaurée",
+	"arch.beforeOf": "{name}, avant",
+	"arch.before": "Avant",
+	"arch.after": "Après",
+	"arch.slider": "Avant et après",
+	"arch.sliderValue": "{n} % avant",
+	"arch.memory": "Vidéo souvenir de famille",
+	"arch.memoryHint": "Une courte vidéo faite à partir des photos choisies (1 à 5). Elle a son propre prix.",
+	"arch.memoryMax": "Choisissez au plus 5 photos pour la vidéo.",
+	"arch.memoryMake": "Faire la vidéo",
+	"arch.memoryStarted": "Petiht fait la vidéo. Elle apparaîtra dans votre galerie quand elle sera prête.",
+	"arch.share": "Page à partager",
+	"arch.shareHint": "Une page avec seulement les photos choisies, un titre et vos légendes. Aucun lien Petiht, aucune donnée du compte.",
+	"arch.shareTitle": "Titre",
+	"arch.shareIntro": "Quelques mots (facultatif)",
+	"arch.captionOf": "Légende de {name}",
+	"arch.savedArtifact": "Enregistrée dans les Artifacts de Kiro Crew sous « {name} ». Vous pouvez aussi télécharger la page et l'envoyer.",
+	"arch.savedFile": "La page est prête. Téléchargez-la et envoyez-la à votre famille.",
+	"arch.shareSave": "Enregistrer la page à partager",
+	"arch.sharing": "Enregistrement…",
+	"arch.download": "Télécharger la page",
+	"arch.tooLarge": "La page dépasserait 20 Mo. Choisissez moins de photos."
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
@@ -1412,7 +1560,72 @@ var ht_default = {
 	"err.CAP_TOO_LOW": "Yon limit twò ba pou pri Petiht la.",
 	"err.OVER_CAP": "Pri Petiht la depase limit pwogram sa a, kidonk anyen pa fèt. Monte limit lan pou fè l.",
 	"err.SCHEDULE_LIMIT": "Petiht Studio kenbe jiska 20 pwogram. Efase youn anvan.",
-	"sched.spentLabel": "total pri Petiht pou sa ki fèt semèn sa a"
+	"sched.spentLabel": "total pri Petiht pou sa ki fèt semèn sa a",
+	"tool.archive": "Achiv fanmi",
+	"arch.intro": "Restore yon dosye tout antye ak vye foto fanmi. Ou wè konbyen foto ki genyen ak total la anvan; ou pa depanse anyen anvan ou konfime l yon sèl fwa. Petiht Studio restore yo youn apre lòt epi li kontinye apre li rekòmanse.",
+	"arch.choose": "Chwazi yon dosye foto",
+	"arch.drop": "Lage yon dosye vye foto la a, oswa chwazi youn",
+	"arch.found": "{n} foto nan {name}",
+	"arch.skipped": "{n} fichye rete deyò: se pa yon foto JPG, PNG oswa WebP, li depase 10 MB, oswa li pase limit 100 foto a.",
+	"arch.groupBy": "Albòm",
+	"arch.byFolder": "Pa dosye",
+	"arch.byYear": "Pa ane",
+	"arch.adding": "Ap ajoute {done} sou {total}…",
+	"arch.add": "Ajoute yo (gratis)",
+	"arch.noneAdded": "Pa t ka ajoute okenn foto.",
+	"arch.someSkipped": "{n} fichye rete deyò.",
+	"arch.saved": "Achiv ki anrejistre",
+	"arch.pick": "Chwazi yon achiv",
+	"arch.status.new": "Pare. Ou pa depanse anyen anvan ou konfime total la.",
+	"arch.status.running": "Petiht ap restore foto yo, youn apre lòt.",
+	"arch.status.stopping": "Li pral kanpe apre foto k ap fèt la…",
+	"arch.status.stopped": "Li kanpe.",
+	"arch.status.price-changed": "Li kanpe: pri Petiht la chanje. Konfime nouvo total la pou kontinye.",
+	"arch.status.done": "Tout foto yo restore.",
+	"arch.status.partly-done": "Li fini. Gen kèk foto ki pa t restore.",
+	"arch.progress": "Kote restorasyon an rive",
+	"arch.counts": "{done} restore · {failed} pa restore · {left} ki rete · {total} foto",
+	"arch.unknown": "{n} foto: Petiht pa t reponn apre demann lan te pati. Gade galri Petiht ou; Petiht Studio pa janm voye yo ankò pou kont li.",
+	"arch.stop": "Kanpe",
+	"arch.totalLabel": "{n} × pri Petiht pou yon restorasyon ({price} kredi)",
+	"arch.ask": "Restore {n} foto pou {price} kredi?",
+	"arch.continue": "Kontinye",
+	"arch.restoreAll": "Restore tout",
+	"arch.retryN": "Eseye {n} foto ki pa restore yo ankò",
+	"arch.noDate": "Dat pa konnen",
+	"arch.chosen": "{n} foto chwazi",
+	"arch.delete": "Retire achiv sa a (foto ki restore yo rete nan galri ou)",
+	"arch.item.waiting": "Ap tann",
+	"arch.item.working": "Ap restore",
+	"arch.item.done": "Restore",
+	"arch.item.failed": "Pa restore",
+	"arch.item.unknown": "Gade galri Petiht ou",
+	"arch.openOf": "Konpare {name} anvan ak apre",
+	"arch.chooseOf": "Chwazi {name}",
+	"arch.picked": "Chwazi",
+	"arch.pickOne": "Chwazi l",
+	"arch.afterOf": "{name}, restore",
+	"arch.beforeOf": "{name}, anvan",
+	"arch.before": "Anvan",
+	"arch.after": "Apre",
+	"arch.slider": "Anvan ak apre",
+	"arch.sliderValue": "{n}% anvan",
+	"arch.memory": "Videyo souvni fanmi",
+	"arch.memoryHint": "Yon ti videyo ki fèt ak foto ou chwazi yo (1 a 5). Li gen pwòp pri pa l.",
+	"arch.memoryMax": "Chwazi 5 foto pou pi plis pou videyo a.",
+	"arch.memoryMake": "Fè videyo a",
+	"arch.memoryStarted": "Petiht ap fè videyo a. L ap parèt nan galri ou lè li pare.",
+	"arch.share": "Paj pou pataje",
+	"arch.shareHint": "Yon paj ak sèlman foto ou chwazi yo, yon tit ak lejann ou yo. Pa gen lyen Petiht ni enfòmasyon kont ou.",
+	"arch.shareTitle": "Tit",
+	"arch.shareIntro": "Kèk mo (si ou vle)",
+	"arch.captionOf": "Lejann pou {name}",
+	"arch.savedArtifact": "Li anrejistre nan Artifacts Kiro Crew kòm \"{name}\". Ou ka telechaje paj la tou pou voye l.",
+	"arch.savedFile": "Paj la pare. Telechaje l epi voye l bay fanmi ou.",
+	"arch.shareSave": "Anrejistre paj pou pataje a",
+	"arch.sharing": "Ap anrejistre…",
+	"arch.download": "Telechaje paj la",
+	"arch.tooLarge": "Paj la t ap depase 20 MB. Chwazi mwens foto."
 };
 // src/i18n.ts
 /**
@@ -2125,7 +2338,7 @@ function PriceCard({ t, quote, loading, count = 1 }) {
 * Keyboard: Esc closes, Left / Right move, Tab stays inside (aria-modal).
 * The caller gives a blob URL or a local object URL: never a Petiht URL (security.md 4).
 */
-function Lightbox({ t, title, src, video = false, loading = false, error, actions, footer, position, onPrev, onNext, onClose }) {
+function Lightbox({ t, title, src, video = false, loading = false, error, actions, footer, stage, position, onPrev, onNext, onClose }) {
 	const closeRef = useRef(null);
 	const boxRef = useRef(null);
 	useEffect(() => {
@@ -2232,7 +2445,7 @@ function Lightbox({ t, title, src, video = false, loading = false, error, action
 				/* @__PURE__ */ jsxs("div", {
 					className: "ps-lb-stage",
 					children: [
-						src ? video ? /* @__PURE__ */ jsx("video", {
+						stage ? stage : src ? video ? /* @__PURE__ */ jsx("video", {
 							src,
 							controls: true,
 							autoPlay: true,
@@ -2935,7 +3148,7 @@ var DAYS$1 = [
 	"sun"
 ];
 /** One total, labelled as the sum of Petiht's prices, and one yes for it (rule 9). */
-function TotalConfirm({ t, total, count, loading, blocked, onConfirm, makeLabel, askKey = "total.ask" }) {
+function TotalConfirm({ t, total, count, loading, blocked, onConfirm, makeLabel, askKey = "total.ask", label }) {
 	const [confirming, setConfirming] = useState(false);
 	const [busy, setBusy] = useState(false);
 	useEffect(() => setConfirming(false), [total, count]);
@@ -2971,7 +3184,7 @@ function TotalConfirm({ t, total, count, loading, blocked, onConfirm, makeLabel,
 					})
 				}), /* @__PURE__ */ jsx("div", {
 					style: { fontSize: 13 },
-					children: t("total.label", { n: count })
+					children: label ?? t("total.label", { n: count })
 				})] }),
 				/* @__PURE__ */ jsx("div", {
 					style: { fontSize: 12 },
@@ -4529,6 +4742,1061 @@ function ScheduleCard({ ctx, lang, s, onChanged }) {
 						children: t("cancel")
 					})
 				]
+			})
+		]
+	});
+}
+// src/archive.tsx
+/**
+* Family Archive (spec family-archive): drop a folder of old photos, see the count and ONE
+* total (count × Petiht's price), confirm once; follow the batch; albums by folder or year;
+* a before/after slider in the large viewer; retry failed photos for their own total;
+* a family memory video with its own price; a share page with only the chosen photos.
+*/
+var MAX_PHOTO = 10485760;
+var MAX_PHOTOS = 100;
+var OK_TYPES = /^image\/(jpeg|png|webp)$/;
+var OK_NAMES = /\.(jpe?g|png|webp)$/i;
+async function aspectOf$1(file) {
+	try {
+		const bmp = await createImageBitmap(file);
+		const a = bmp.width > bmp.height ? "4:3" : "3:4";
+		bmp.close();
+		return a;
+	} catch {
+		return "3:4";
+	}
+}
+/** Every file under a dropped folder (the browser's FileSystemEntry API, read only). */
+async function walk(entry, path, out) {
+	if (entry.isFile) {
+		const file = await new Promise((res, rej) => entry.file(res, rej));
+		out.push({
+			file,
+			relPath: `${path}${entry.name}`
+		});
+		return;
+	}
+	const reader = entry.createReader();
+	for (;;) {
+		const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+		if (batch.length === 0) break;
+		for (const e of batch) await walk(e, `${path}${entry.name}/`, out);
+	}
+}
+function sortOut(all) {
+	const ok = all.filter(({ file }) => (OK_TYPES.test(file.type) || OK_NAMES.test(file.name)) && file.size > 0 && file.size <= MAX_PHOTO);
+	ok.sort((a, b) => a.relPath.localeCompare(b.relPath));
+	const first = all[0]?.relPath ?? "";
+	return {
+		name: (first.includes("/") ? first.split("/")[0] : "Family photos").slice(0, 80),
+		files: ok.slice(0, MAX_PHOTOS),
+		skipped: all.length - Math.min(ok.length, MAX_PHOTOS)
+	};
+}
+function useBefore(studio, aid, n, enabled) {
+	const [url, setUrl] = useState(null);
+	useEffect(() => {
+		if (!enabled) return;
+		const ctrl = new AbortController();
+		let made = null;
+		studio.beforeUrl(aid, n, ctrl.signal).then((u) => {
+			if (ctrl.signal.aborted) return URL.revokeObjectURL(u);
+			made = u;
+			setUrl(u);
+		}).catch(() => void 0);
+		return () => {
+			ctrl.abort();
+			if (made) URL.revokeObjectURL(made);
+			setUrl(null);
+		};
+	}, [
+		studio,
+		aid,
+		n,
+		enabled
+	]);
+	return url;
+}
+function ArchivePanel({ ctx }) {
+	const { t, studio } = ctx;
+	const [saved, setSaved] = useState([]);
+	const [current, setCurrent] = useState(null);
+	const [found, setFound] = useState(null);
+	const [groupBy, setGroupBy] = useState("folder");
+	const [adding, setAdding] = useState(null);
+	const [msg, setMsg] = useState(null);
+	const [over, setOver] = useState(false);
+	const input = useRef(null);
+	const loadSaved = useCallback(() => {
+		studio.archives().then((d) => setSaved(d.archives)).catch(() => void 0);
+	}, [studio]);
+	useEffect(() => {
+		if (ctx.signedIn) loadSaved();
+	}, [ctx.signedIn, loadSaved]);
+	useEffect(() => {
+		input.current?.setAttribute("webkitdirectory", "");
+	}, []);
+	if (!ctx.signedIn) return /* @__PURE__ */ jsx(Notice, {
+		tone: "warn",
+		children: t("err.NOT_SIGNED_IN")
+	});
+	const onDrop = async (e) => {
+		e.preventDefault();
+		setOver(false);
+		const all = [];
+		for (const item of [...e.dataTransfer.items]) {
+			const entry = item.webkitGetAsEntry?.();
+			if (entry) await walk(entry, "", all);
+		}
+		setFound(sortOut(all));
+	};
+	const add = async () => {
+		if (!found) return;
+		setMsg(null);
+		setAdding({
+			done: 0,
+			total: found.files.length
+		});
+		const items = [];
+		let skipped = found.skipped;
+		for (const [i, { file, relPath }] of found.files.entries()) {
+			try {
+				const p = await studio.addPhoto(file);
+				items.push({
+					photoId: p.photoId,
+					relPath,
+					lastModified: file.lastModified,
+					aspect: await aspectOf$1(file)
+				});
+			} catch {
+				skipped++;
+			}
+			setAdding({
+				done: i + 1,
+				total: found.files.length
+			});
+		}
+		try {
+			if (items.length === 0) throw new Error(t("arch.noneAdded"));
+			const { archive } = await studio.createArchive({
+				name: found.name,
+				groupBy,
+				items
+			});
+			setCurrent(archive);
+			setFound(null);
+			if (skipped > found.skipped) setMsg(t("arch.someSkipped", { n: skipped }));
+			loadSaved();
+		} catch (e) {
+			const err = toStudioError(e);
+			setMsg(errorText(t, err.code, err.message));
+		} finally {
+			setAdding(null);
+		}
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		style: {
+			display: "grid",
+			gap: 14
+		},
+		children: [
+			/* @__PURE__ */ jsx("p", {
+				style: {
+					color: C.muted,
+					margin: 0
+				},
+				children: t("arch.intro")
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "ps-drop",
+				role: "button",
+				tabIndex: 0,
+				"aria-label": t("arch.choose"),
+				"data-testid": "arch-drop",
+				onClick: () => input.current?.click(),
+				onKeyDown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), input.current?.click()),
+				onDragOver: (e) => (e.preventDefault(), setOver(true)),
+				onDragLeave: () => setOver(false),
+				onDrop: (e) => void onDrop(e),
+				style: {
+					borderColor: over ? C.yellow : void 0,
+					display: "flex",
+					gap: 10,
+					alignItems: "center",
+					justifyContent: "center",
+					padding: 18
+				},
+				children: [
+					/* @__PURE__ */ jsx(FolderOpen, {
+						size: 22,
+						color: C.yellow,
+						"aria-hidden": true
+					}),
+					" ",
+					t("arch.drop")
+				]
+			}),
+			/* @__PURE__ */ jsx("input", {
+				ref: input,
+				type: "file",
+				multiple: true,
+				hidden: true,
+				"data-testid": "arch-input",
+				onChange: (e) => {
+					const files = [...e.target.files ?? []].map((file) => ({
+						file,
+						relPath: file.webkitRelativePath || file.name
+					}));
+					e.target.value = "";
+					if (files.length) setFound(sortOut(files));
+				}
+			}),
+			found && /* @__PURE__ */ jsxs("div", {
+				"data-testid": "arch-found",
+				style: {
+					background: C.panel2,
+					border: `1px solid ${C.border}`,
+					borderRadius: 12,
+					padding: 12,
+					display: "grid",
+					gap: 8
+				},
+				children: [
+					/* @__PURE__ */ jsx("strong", { children: t("arch.found", {
+						n: found.files.length,
+						name: found.name
+					}) }),
+					found.skipped > 0 && /* @__PURE__ */ jsx("span", {
+						style: {
+							color: C.muted,
+							fontSize: 13
+						},
+						children: t("arch.skipped", { n: found.skipped })
+					}),
+					/* @__PURE__ */ jsx(ChoiceCards, {
+						label: t("arch.groupBy"),
+						value: groupBy,
+						onChange: setGroupBy,
+						options: [{
+							value: "folder",
+							label: t("arch.byFolder")
+						}, {
+							value: "date",
+							label: t("arch.byYear")
+						}]
+					}),
+					adding ? /* @__PURE__ */ jsxs("div", {
+						"aria-live": "polite",
+						children: [
+							/* @__PURE__ */ jsx(Spinner, { label: t("arch.adding", {
+								done: adding.done,
+								total: adding.total
+							}) }),
+							" ",
+							t("arch.adding", {
+								done: adding.done,
+								total: adding.total
+							})
+						]
+					}) : /* @__PURE__ */ jsxs("div", {
+						style: {
+							display: "flex",
+							gap: 8
+						},
+						children: [/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-btn",
+							"data-testid": "arch-add",
+							disabled: found.files.length === 0,
+							onClick: () => void add(),
+							children: t("arch.add")
+						}), /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-btn",
+							onClick: () => setFound(null),
+							children: t("cancel")
+						})]
+					})
+				]
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: "warn",
+				children: msg
+			}),
+			saved.length > 0 && /* @__PURE__ */ jsx(Field, {
+				label: t("arch.saved"),
+				children: (id) => /* @__PURE__ */ jsxs("select", {
+					id,
+					className: "ps-input",
+					value: current?.id ?? "",
+					onChange: async (e) => {
+						if (!e.target.value) return setCurrent(null);
+						try {
+							setCurrent((await studio.archive(e.target.value)).archive);
+						} catch (err) {
+							const x = toStudioError(err);
+							setMsg(errorText(t, x.code, x.message));
+						}
+					},
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: t("arch.pick")
+					}), saved.map((s) => /* @__PURE__ */ jsx("option", {
+						value: s.id,
+						children: `${s.name} · ${s.counts.total}`
+					}, s.id))]
+				})
+			}),
+			current && /* @__PURE__ */ jsx(ArchiveView, {
+				ctx,
+				initial: current,
+				onDeleted: () => {
+					setCurrent(null);
+					loadSaved();
+				}
+			}, current.id)
+		]
+	});
+}
+function ArchiveView({ ctx, initial, onDeleted }) {
+	const { t, studio } = ctx;
+	const [a, setA] = useState(initial);
+	const [quote, setQuote] = useState(null);
+	const [retry, setRetry] = useState(null);
+	const [loading, setLoading] = useState(false);
+	const [msg, setMsg] = useState(null);
+	const [chosen, setChosen] = useState([]);
+	const [open, setOpen] = useState(null);
+	const fail = (e) => {
+		const err = toStudioError(e);
+		setMsg({
+			tone: "warn",
+			text: errorText(t, err.code, err.message)
+		});
+		return err;
+	};
+	const running = a.status === "running" || a.status === "stopping";
+	useEffect(() => {
+		if (!running) return;
+		const h = setInterval(() => studio.archive(a.id).then((d) => setA(d.archive)).catch(() => void 0), 2e3);
+		return () => clearInterval(h);
+	}, [
+		running,
+		a.id,
+		studio
+	]);
+	const waiting = a.counts.waiting;
+	useEffect(() => {
+		if (running || waiting === 0) return setQuote(null);
+		setLoading(true);
+		studio.quoteArchive(a.id).then(setQuote).catch(fail).finally(() => setLoading(false));
+	}, [
+		a.id,
+		a.status,
+		waiting,
+		running,
+		studio
+	]);
+	const done = useMemo(() => a.items.filter((i) => i.state === "done"), [a.items]);
+	const finished = a.counts.done + a.counts.failed + a.counts.unknown;
+	const statusKey = `arch.status.${a.status}`;
+	const openItem = open == null ? null : a.items.find((i) => i.n === open) ?? null;
+	const doneIdx = openItem ? done.findIndex((i) => i.n === openItem.n) : -1;
+	return /* @__PURE__ */ jsxs("div", {
+		style: {
+			display: "grid",
+			gap: 12
+		},
+		"data-testid": "archive",
+		children: [
+			/* @__PURE__ */ jsx("h3", {
+				style: {
+					margin: 0,
+					fontSize: 16
+				},
+				children: a.name
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				"data-testid": "arch-status",
+				"aria-live": "polite",
+				children: [t(statusKey), a.reason && a.status !== "running" ? ` ${errorText(t, a.reason.code, a.reason.message)}` : ""]
+			}),
+			/* @__PURE__ */ jsx("div", {
+				role: "progressbar",
+				"aria-label": t("arch.progress"),
+				"aria-valuemin": 0,
+				"aria-valuemax": a.counts.total,
+				"aria-valuenow": finished,
+				style: {
+					height: 10,
+					borderRadius: 999,
+					background: C.border,
+					overflow: "hidden"
+				},
+				children: /* @__PURE__ */ jsx("div", { style: {
+					width: `${100 * finished / Math.max(1, a.counts.total)}%`,
+					height: "100%",
+					background: C.yellow
+				} })
+			}),
+			/* @__PURE__ */ jsx("div", {
+				"data-testid": "arch-counts",
+				style: {
+					color: C.muted,
+					fontSize: 13
+				},
+				children: t("arch.counts", {
+					done: a.counts.done,
+					failed: a.counts.failed,
+					left: a.counts.waiting + a.counts.working,
+					total: a.counts.total
+				})
+			}),
+			a.counts.unknown > 0 && /* @__PURE__ */ jsx(Notice, {
+				tone: "info",
+				children: t("arch.unknown", { n: a.counts.unknown })
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: msg.tone,
+				children: msg.text
+			}),
+			running ? /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "ps-btn",
+				style: { justifySelf: "start" },
+				"data-testid": "arch-stop",
+				disabled: a.status === "stopping",
+				onClick: async () => {
+					try {
+						setA((await studio.stopArchive(a.id)).archive);
+					} catch (e) {
+						fail(e);
+					}
+				},
+				children: [
+					/* @__PURE__ */ jsx(Square, {
+						size: 14,
+						"aria-hidden": true
+					}),
+					" ",
+					t("arch.stop")
+				]
+			}) : waiting > 0 ? /* @__PURE__ */ jsx(TotalConfirm, {
+				t,
+				total: quote?.total ?? null,
+				count: quote?.count ?? waiting,
+				loading,
+				label: quote ? t("arch.totalLabel", {
+					n: quote.count,
+					price: credits(quote.unit)
+				}) : void 0,
+				askKey: "arch.ask",
+				makeLabel: a.counts.done > 0 || a.counts.failed > 0 ? t("arch.continue") : t("arch.restoreAll"),
+				onConfirm: async (total) => {
+					setMsg(null);
+					try {
+						setA((await studio.startArchive(a.id, total)).archive);
+					} catch (e) {
+						const err = fail(e);
+						if (err.code === "PRICE_CHANGED" && typeof err.extra.total === "number") setQuote((q) => q ? {
+							...q,
+							total: err.extra.total,
+							unit: Number(err.extra.unit)
+						} : q);
+					}
+				}
+			}) : a.counts.failed > 0 ? retry ? /* @__PURE__ */ jsx(TotalConfirm, {
+				t,
+				total: retry.total,
+				count: retry.count,
+				loading: false,
+				label: t("arch.totalLabel", {
+					n: retry.count,
+					price: credits(retry.unit)
+				}),
+				askKey: "arch.ask",
+				makeLabel: t("arch.retryN", { n: retry.count }),
+				onConfirm: async (total) => {
+					try {
+						setA((await studio.retryArchive(a.id, total)).archive);
+						setRetry(null);
+					} catch (e) {
+						fail(e);
+					}
+				}
+			}) : /* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ps-btn",
+				style: { justifySelf: "start" },
+				"data-testid": "arch-retry",
+				onClick: async () => {
+					try {
+						setRetry(await studio.retryQuoteArchive(a.id));
+					} catch (e) {
+						fail(e);
+					}
+				},
+				children: t("arch.retryN", { n: a.counts.failed })
+			}) : null,
+			/* @__PURE__ */ jsx(ChoiceCards, {
+				label: t("arch.groupBy"),
+				value: a.groupBy,
+				onChange: async (v) => {
+					try {
+						setA((await studio.groupArchive(a.id, v)).archive);
+					} catch (e) {
+						fail(e);
+					}
+				},
+				options: [{
+					value: "folder",
+					label: t("arch.byFolder")
+				}, {
+					value: "date",
+					label: t("arch.byYear")
+				}]
+			}),
+			a.albums.map((al) => /* @__PURE__ */ jsxs("section", {
+				"aria-label": al.name || t("arch.noDate"),
+				"data-testid": "arch-album",
+				children: [/* @__PURE__ */ jsxs("h4", {
+					style: {
+						margin: "4px 0 8px",
+						fontSize: 15
+					},
+					children: [
+						al.name || t("arch.noDate"),
+						" ",
+						/* @__PURE__ */ jsxs("span", {
+							style: {
+								color: C.muted,
+								fontWeight: 400
+							},
+							children: ["· ", al.items.length]
+						})
+					]
+				}), /* @__PURE__ */ jsx("ul", {
+					style: {
+						listStyle: "none",
+						margin: 0,
+						padding: 0,
+						display: "grid",
+						gap: 10,
+						gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))"
+					},
+					children: al.items.map((n) => {
+						const it = a.items.find((i) => i.n === n);
+						return /* @__PURE__ */ jsx(ArchiveTile, {
+							t,
+							studio,
+							aid: a.id,
+							it,
+							chosen: chosen.includes(n),
+							onToggle: () => setChosen((c) => c.includes(n) ? c.filter((x) => x !== n) : [...c, n]),
+							onOpen: () => setOpen(n)
+						}, n);
+					})
+				})]
+			}, al.name || "-")),
+			chosen.length > 0 && /* @__PURE__ */ jsxs("div", {
+				"data-testid": "arch-chosen",
+				style: {
+					display: "grid",
+					gap: 12,
+					background: C.panel2,
+					border: `1px solid ${C.border}`,
+					borderRadius: 12,
+					padding: 12
+				},
+				children: [
+					/* @__PURE__ */ jsx("strong", { children: t("arch.chosen", { n: chosen.length }) }),
+					/* @__PURE__ */ jsx(MemoryBox, {
+						ctx,
+						aid: a.id,
+						chosen
+					}),
+					/* @__PURE__ */ jsx(ShareBox, {
+						t,
+						studio,
+						a,
+						chosen
+					})
+				]
+			}),
+			!running && /* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ps-btn",
+				style: { justifySelf: "start" },
+				onClick: async () => {
+					try {
+						await studio.deleteArchive(a.id);
+						onDeleted();
+					} catch (e) {
+						fail(e);
+					}
+				},
+				children: t("arch.delete")
+			}),
+			openItem && openItem.state === "done" && /* @__PURE__ */ jsx(Viewer, {
+				t,
+				studio,
+				aid: a.id,
+				it: openItem,
+				position: `${doneIdx + 1} / ${done.length}`,
+				onPrev: doneIdx > 0 ? () => setOpen(done[doneIdx - 1].n) : void 0,
+				onNext: doneIdx < done.length - 1 ? () => setOpen(done[doneIdx + 1].n) : void 0,
+				onClose: () => setOpen(null)
+			})
+		]
+	});
+}
+function ArchiveTile({ t, studio, aid, it, chosen, onToggle, onOpen }) {
+	const isDone = it.state === "done" && !!it.creationId;
+	const after = useMedia(studio, it.creationId ?? "", "thumb", isDone);
+	const before = useBefore(studio, aid, it.n, !isDone);
+	const src = isDone ? after.url : before;
+	const stateKey = `arch.item.${it.state}`;
+	return /* @__PURE__ */ jsxs("li", {
+		"data-testid": "arch-tile",
+		"data-state": it.state,
+		style: {
+			background: C.panel2,
+			border: `1px solid ${chosen ? C.yellow : C.border}`,
+			borderRadius: 10,
+			overflow: "hidden",
+			display: "grid"
+		},
+		children: [
+			/* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ps-tile-media",
+				disabled: !isDone,
+				onClick: onOpen,
+				"aria-label": isDone ? t("arch.openOf", { name: it.name }) : it.name,
+				style: {
+					padding: 0,
+					border: 0,
+					background: C.page,
+					aspectRatio: "1 / 1",
+					cursor: isDone ? "zoom-in" : "default",
+					display: "block",
+					width: "100%"
+				},
+				children: src && /* @__PURE__ */ jsx("img", {
+					src,
+					alt: "",
+					"data-testid": "arch-img",
+					style: {
+						width: "100%",
+						height: "100%",
+						objectFit: "cover",
+						display: "block",
+						opacity: isDone ? 1 : .55
+					}
+				})
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					padding: "6px 8px",
+					display: "flex",
+					gap: 6,
+					alignItems: "center",
+					minWidth: 0
+				},
+				children: [/* @__PURE__ */ jsx("span", {
+					style: {
+						fontSize: 12,
+						fontWeight: 700,
+						color: it.state === "done" ? C.ok : it.state === "failed" || it.state === "unknown" ? C.text : C.yellow
+					},
+					children: t(stateKey)
+				}), isDone && /* @__PURE__ */ jsx("button", {
+					type: "button",
+					role: "checkbox",
+					"aria-checked": chosen,
+					className: "ps-act",
+					style: { marginLeft: "auto" },
+					onClick: onToggle,
+					"aria-label": t("arch.chooseOf", { name: it.name }),
+					"data-testid": "arch-pick",
+					children: chosen ? t("arch.picked") : t("arch.pickOne")
+				})]
+			}),
+			it.error && it.state !== "done" && /* @__PURE__ */ jsx("div", {
+				style: {
+					padding: "0 8px 8px",
+					fontSize: 12,
+					color: C.muted
+				},
+				children: errorText(t, it.error.code, it.error.message)
+			})
+		]
+	});
+}
+/** Before/after: the restored photo, the original over it cut at the slider (FA3.2). */
+function BeforeAfter({ t, before, after, name }) {
+	const [pos, setPos] = useState(50);
+	if (!after) return /* @__PURE__ */ jsx(Spinner, { label: t("loading") });
+	const img = {
+		position: "absolute",
+		inset: 0,
+		width: "100%",
+		height: "100%",
+		objectFit: "contain"
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		style: {
+			display: "grid",
+			gap: 10,
+			width: "min(900px, 100%)"
+		},
+		"data-testid": "before-after",
+		children: [/* @__PURE__ */ jsxs("div", {
+			style: {
+				position: "relative",
+				width: "100%",
+				height: "min(70vh, 640px)"
+			},
+			children: [
+				/* @__PURE__ */ jsx("img", {
+					src: after,
+					alt: t("arch.afterOf", { name }),
+					style: img,
+					"data-testid": "ba-after"
+				}),
+				before && /* @__PURE__ */ jsx("img", {
+					src: before,
+					alt: t("arch.beforeOf", { name }),
+					style: {
+						...img,
+						clipPath: `inset(0 ${100 - pos}% 0 0)`
+					},
+					"data-testid": "ba-before"
+				}),
+				/* @__PURE__ */ jsx("div", {
+					"aria-hidden": true,
+					style: {
+						position: "absolute",
+						top: 0,
+						bottom: 0,
+						left: `${pos}%`,
+						width: 3,
+						marginLeft: -1.5,
+						background: C.yellow
+					}
+				}),
+				/* @__PURE__ */ jsx("span", {
+					"aria-hidden": true,
+					style: {
+						position: "absolute",
+						top: 8,
+						left: 8,
+						background: "rgba(15,18,22,.85)",
+						color: C.text,
+						borderRadius: 6,
+						padding: "2px 8px",
+						fontSize: 13
+					},
+					children: t("arch.before")
+				}),
+				/* @__PURE__ */ jsx("span", {
+					"aria-hidden": true,
+					style: {
+						position: "absolute",
+						top: 8,
+						right: 8,
+						background: "rgba(15,18,22,.85)",
+						color: C.text,
+						borderRadius: 6,
+						padding: "2px 8px",
+						fontSize: 13
+					},
+					children: t("arch.after")
+				})
+			]
+		}), /* @__PURE__ */ jsx("input", {
+			type: "range",
+			min: 0,
+			max: 100,
+			step: 1,
+			value: pos,
+			onChange: (e) => setPos(Number(e.target.value)),
+			"aria-label": t("arch.slider"),
+			"aria-valuetext": t("arch.sliderValue", { n: pos }),
+			"data-testid": "ba-slider",
+			style: {
+				width: "100%",
+				accentColor: C.yellow
+			}
+		})]
+	});
+}
+function Viewer({ t, studio, aid, it, position, onPrev, onNext, onClose }) {
+	const after = useMedia(studio, it.creationId, "full", true);
+	const before = useBefore(studio, aid, it.n, true);
+	return /* @__PURE__ */ jsx(Lightbox, {
+		t,
+		title: it.name,
+		src: after.url,
+		loading: after.state === "loading",
+		position,
+		onPrev,
+		onNext,
+		onClose,
+		stage: /* @__PURE__ */ jsx(BeforeAfter, {
+			t,
+			before,
+			after: after.url,
+			name: it.name
+		})
+	});
+}
+function MemoryBox({ ctx, aid, chosen }) {
+	const { t, studio } = ctx;
+	const [price, setPrice] = useState(null);
+	const [loading, setLoading] = useState(false);
+	const [asking, setAsking] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [msg, setMsg] = useState(null);
+	const key = chosen.join(",");
+	const tooMany = chosen.length > 5;
+	useEffect(() => {
+		setAsking(false);
+		if (tooMany) return setPrice(null);
+		setLoading(true);
+		studio.memoryQuote(aid, chosen).then((q) => setPrice(q.credits)).catch(() => setPrice(null)).finally(() => setLoading(false));
+	}, [
+		key,
+		aid,
+		studio
+	]);
+	return /* @__PURE__ */ jsxs("div", {
+		"data-testid": "arch-memory",
+		style: {
+			display: "grid",
+			gap: 8
+		},
+		children: [
+			/* @__PURE__ */ jsx("strong", { children: t("arch.memory") }),
+			/* @__PURE__ */ jsx("span", {
+				style: {
+					color: C.muted,
+					fontSize: 13
+				},
+				children: tooMany ? t("arch.memoryMax") : t("arch.memoryHint")
+			}),
+			!tooMany && /* @__PURE__ */ jsx(PriceCard, {
+				t,
+				quote: price != null ? {
+					tool: "video",
+					credits: price,
+					usd: null,
+					source: "",
+					count: 1
+				} : null,
+				loading
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: msg.tone,
+				children: msg.text
+			}),
+			!asking ? /* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ps-btn ps-make",
+				style: { justifySelf: "start" },
+				"data-testid": "arch-memory-make",
+				disabled: tooMany || price == null || loading,
+				onClick: () => {
+					setMsg(null);
+					setAsking(true);
+				},
+				children: t("arch.memoryMake")
+			}) : /* @__PURE__ */ jsxs("div", {
+				role: "group",
+				"aria-label": t("confirm.title"),
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap",
+					alignItems: "center"
+				},
+				children: [
+					/* @__PURE__ */ jsx("span", {
+						style: { fontWeight: 600 },
+						"data-testid": "arch-memory-ask",
+						children: t("confirm.ask", { price: credits(price ?? 0) })
+					}),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn ps-make",
+						autoFocus: true,
+						disabled: busy,
+						onClick: async () => {
+							setBusy(true);
+							try {
+								const { job } = await studio.makeMemory(aid, chosen, price);
+								ctx.onJob(job);
+								setAsking(false);
+								setMsg({
+									tone: "ok",
+									text: t("arch.memoryStarted")
+								});
+							} catch (e) {
+								const err = toStudioError(e);
+								if (err.code === "PRICE_CHANGED" && typeof err.extra.price === "number") setPrice(err.extra.price);
+								setAsking(false);
+								setMsg({
+									tone: "warn",
+									text: errorText(t, err.code, err.message)
+								});
+							} finally {
+								setBusy(false);
+							}
+						},
+						children: busy ? /* @__PURE__ */ jsx(Spinner, { label: t("confirm.starting") }) : t("confirm.yes")
+					}),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						disabled: busy,
+						onClick: () => setAsking(false),
+						children: t("cancel")
+					})
+				]
+			})
+		]
+	});
+}
+function ShareBox({ t, studio, a, chosen }) {
+	const [title, setTitle] = useState(a.name);
+	const [intro, setIntro] = useState("");
+	const [caps, setCaps] = useState({});
+	const [busy, setBusy] = useState(false);
+	const [result, setResult] = useState(null);
+	const [msg, setMsg] = useState(null);
+	const items = chosen.map((n) => a.items.find((i) => i.n === n)).filter(Boolean);
+	return /* @__PURE__ */ jsxs("div", {
+		"data-testid": "arch-share",
+		style: {
+			display: "grid",
+			gap: 4
+		},
+		children: [
+			/* @__PURE__ */ jsx("strong", {
+				style: { marginBottom: 4 },
+				children: t("arch.share")
+			}),
+			/* @__PURE__ */ jsx("span", {
+				style: {
+					color: C.muted,
+					fontSize: 13,
+					marginBottom: 8
+				},
+				children: t("arch.shareHint")
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("arch.shareTitle"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 120,
+					value: title,
+					onChange: (e) => setTitle(e.target.value)
+				})
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("arch.shareIntro"),
+				children: (id) => /* @__PURE__ */ jsx("textarea", {
+					id,
+					className: "ps-input",
+					rows: 2,
+					maxLength: 600,
+					value: intro,
+					onChange: (e) => setIntro(e.target.value)
+				})
+			}),
+			items.map((it) => /* @__PURE__ */ jsx(Field, {
+				label: t("arch.captionOf", { name: it.name }),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 300,
+					value: caps[it.n] ?? "",
+					"data-testid": "arch-caption",
+					onChange: (e) => setCaps((c) => ({
+						...c,
+						[it.n]: e.target.value
+					}))
+				})
+			}, it.n)),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: "warn",
+				children: msg
+			}),
+			result && /* @__PURE__ */ jsx(Notice, {
+				tone: result.artifact ? "ok" : "info",
+				children: result.artifact ? t("arch.savedArtifact", { name: result.artifact.name }) : t("arch.savedFile")
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap"
+				},
+				children: [/* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ps-btn",
+					"data-testid": "arch-share-save",
+					disabled: busy || items.length === 0,
+					onClick: async () => {
+						setBusy(true);
+						setMsg(null);
+						try {
+							setResult((await studio.shareArchive(a.id, {
+								title,
+								intro,
+								items: items.map((it) => ({
+									n: it.n,
+									caption: caps[it.n] ?? ""
+								}))
+							})).share);
+						} catch (e) {
+							const err = toStudioError(e);
+							setMsg(err.code === "TOO_LARGE" ? t("arch.tooLarge") : errorText(t, err.code, err.message));
+						} finally {
+							setBusy(false);
+						}
+					},
+					children: busy ? /* @__PURE__ */ jsx(Spinner, { label: t("arch.sharing") }) : t("arch.shareSave")
+				}), result && /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-btn",
+					"data-testid": "arch-share-download",
+					onClick: async () => {
+						try {
+							const url = await studio.shareFileUrl(a.id);
+							const link = document.createElement("a");
+							link.href = url;
+							link.download = `${(title || a.name).replace(/[^\w\- ]+/g, "").trim() || "album"}.html`;
+							document.body.appendChild(link);
+							link.click();
+							link.remove();
+							setTimeout(() => URL.revokeObjectURL(url), 5e3);
+						} catch (e) {
+							const err = toStudioError(e);
+							setMsg(errorText(t, err.code, err.message));
+						}
+					},
+					children: [
+						/* @__PURE__ */ jsx(Download, {
+							size: 16,
+							"aria-hidden": true
+						}),
+						" ",
+						t("arch.download")
+					]
+				})]
 			})
 		]
 	});
@@ -7132,6 +8400,11 @@ var TOOLS = [
 		id: "schedules",
 		icon: CalendarClock,
 		key: "tool.schedules"
+	},
+	{
+		id: "archive",
+		icon: Images,
+		key: "tool.archive"
 	}
 ];
 function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2e3, mediaRetryMs }) {
@@ -7595,6 +8868,7 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 								initialPrompt: panelPrompt,
 								onDraftsChanged: bumpDrafts
 							}),
+							tool === "archive" && /* @__PURE__ */ jsx(ArchivePanel, { ctx }),
 							tool === "schedules" && /* @__PURE__ */ jsx(SchedulesPanel, {
 								ctx,
 								lang,

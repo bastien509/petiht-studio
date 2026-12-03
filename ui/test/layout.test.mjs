@@ -549,6 +549,84 @@ try {
   await evaluate(`[...${friday}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Yes, delete').click()`)
   const gone = await waitFor(`window.__sched.del.length === 1 && document.querySelectorAll('[data-testid="sched-card"]').length === 1 && window.__sched.del[0]`)
   check(gone === 'sc-0000000000000001', `Yes deletes it (${gone})`)
+
+  // 17. Family Archive (spec family-archive): a folder, ONE total, one yes, albums, before/after, memory video, share page.
+  await evaluate(`[...document.querySelectorAll('.ps-chip')].find((x) => x.textContent.trim() === 'Family Archive').click()`)
+  await waitFor(`!!document.querySelector('[data-testid="arch-input"]')`)
+  const archFiles = mkdtempSync(join(tmpdir(), 'ps-arch-'))
+  const archPhotos = [
+    pngFile(join(archFiles, 'grann-1962.png'), 640, 480, [126, 200, 227], [252, 233, 178]),
+    pngFile(join(archFiles, 'granpe-1962.png'), 640, 480, [247, 178, 103], [252, 233, 178]),
+    pngFile(join(archFiles, 'lakay.png'), 640, 480, [111, 177, 252], [232, 241, 255]),
+  ]
+  writeFileSync(join(archFiles, 'notes.txt'), 'not a photo')
+  const { result: archIn } = await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="arch-input"]')` })
+  await send('DOM.setFileInputFiles', { objectId: archIn.result.objectId, files: [archFiles] })  // a folder, as the user picks it (webkitdirectory)
+  const ar_AF = await waitFor(`document.querySelector('[data-testid="arch-found"]')?.textContent`)
+  check(!!ar_AF && ar_AF.includes('3 photos found in ps-arch-') && ar_AF.includes('1 files left out'), `the folder: 3 photos found, the text file left out ("${String(ar_AF).slice(0, 80)}")`)
+  await evaluate(`document.querySelector('[data-testid="arch-add"]').click()`)
+  const ar_AT = await waitFor(`(() => { const t = document.querySelector('[data-testid="archive"] [data-testid="total-card"]')?.textContent || ''; return t.includes('63') && t })()`)
+  const archMade = await evaluate(`JSON.stringify([window.__arch.create[0]?.name.startsWith('ps-arch-'), window.__arch.create[0]?.items.map((i) => i.relPath.split('/').slice(1).join('/'))])`)
+  check(archMade === '[true,["grann-1962.png","granpe-1962.png","lakay.png"]]' && (await evaluate(`window.__arch.start.length`)) === 0, `adding uploads the 3 photos and spends nothing (${archMade})`)
+  check(!!ar_AT && ar_AT.includes('63 credits') && ar_AT.includes("3 × Petiht's price for one restoration (21 credits)"), `ONE total, labelled as count × Petiht's price ("${String(ar_AT).slice(0, 90)}")`)
+  check((await evaluate(`document.querySelector('[data-testid="archive"] [data-testid="make-all"]').textContent.trim()`)) === 'Restore all', 'the button says Restore all')
+  await evaluate(`document.querySelector('[data-testid="archive"] [data-testid="make-all"]').click()`)
+  const aAsk = await waitFor(`document.querySelector('[data-testid="archive"] [data-testid="total-ask"]')?.textContent`)
+  check(aAsk === 'Restore 3 photos for 63 credits?' && (await evaluate(`window.__arch.start.length`)) === 0, `one question for the total ("${aAsk}")`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="archive"] [role="group"] button')].find((b) => b.textContent.trim() === 'Confirm and make').click()`)
+  const ar_started = await waitFor(`window.__arch.start.length === 1 && JSON.stringify(window.__arch.start[0])`)
+  check(ar_started === '{"id":"ar-0000000000000001","confirmTotal":63}', `one yes starts the batch once with that total (${ar_started})`)
+  const ar_AP = await waitFor(`(() => { const c = document.querySelector('[data-testid="arch-counts"]')?.textContent || ''; if (!c.startsWith('2 restored')) return null
+    const tiles = [...document.querySelectorAll('[data-testid="arch-tile"]')]; if (!tiles.every((t) => { const i = t.querySelector('img'); return i && i.complete && i.naturalWidth })) return null
+    return { counts: c, states: tiles.map((t) => t.dataset.state), status: document.querySelector('[data-testid="arch-status"]').textContent, bar: document.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'), retry: document.querySelector('[data-testid="arch-retry"]')?.textContent } })()`, 80)
+  check(!!ar_AP && ar_AP.counts === '2 restored · 1 not restored · 0 left · 3 photos' && ar_AP.states.join() === 'done,done,failed' && ar_AP.bar === '3', `progress: counts, a picture on every tile (${JSON.stringify(ar_AP)})`)
+  check(!!ar_AP && ar_AP.status.includes('Some photos were not restored') && ar_AP.retry === 'Retry the 1 photos not restored', `the failed photo can be ar_retried ("${ar_AP?.retry}")`)
+  const ar_AA = await evaluate(audit('[data-testid="panel-archive"]'))
+  check(ar_AA.low.length + ar_AA.purples.length + ar_AA.unnamed.length === 0, `archive panel: contrast, no purple, every control named (${JSON.stringify(ar_AA).slice(0, 160)})`)
+  await evaluate(`document.querySelector('[data-testid="arch-retry"]').click()`)
+  const ar_rTotal = await waitFor(`(() => { const t = document.querySelector('[data-testid="archive"] [data-testid="total-card"]')?.textContent || ''; return t.includes('21 credits') && t })()`)
+  await evaluate(`document.querySelector('[data-testid="archive"] [data-testid="make-all"]').click()`)
+  const ar_rAsk = await waitFor(`document.querySelector('[data-testid="archive"] [data-testid="total-ask"]')?.textContent`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="archive"] [role="group"] button')].find((b) => b.textContent.trim() === 'Confirm and make').click()`)
+  const ar_retried = await waitFor(`window.__arch.retry.length === 1 && JSON.stringify(window.__arch.retry[0])`)
+  check(!!ar_rTotal && ar_rAsk === 'Restore 1 photos for 21 credits?' && ar_retried === '{"id":"ar-0000000000000001","confirmTotal":21}', `retry has its own total and one yes (${ar_retried})`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="archive"] [role="radio"]')].find((b) => b.textContent.trim() === 'By year').click()`)
+  const ar_years = await waitFor(`(() => { const a = [...document.querySelectorAll('[data-testid="arch-album"] h4')].map((h) => h.textContent); return a.length === 2 && a })()`)
+  check(!!ar_years && ar_years[0].startsWith('1962') && ar_years[1].startsWith('Unknown date') && (await evaluate(`window.__arch.group.join()`)) === 'date', `albums by year (${JSON.stringify(ar_years)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-archive"]', 'stub-host-archive.png')
+  // The before/after slider in the large viewer.
+  await evaluate(`document.querySelector('[data-testid="arch-tile"][data-state="done"] .ps-tile-media').click()`)
+  const ar_BA = await waitFor(`(() => { const b = document.querySelector('[data-testid="ba-before"]'), a = document.querySelector('[data-testid="ba-after"]'); if (!b || !a || !b.complete || !a.complete || !b.naturalWidth || !a.naturalWidth) return null
+    const s = document.querySelector('[data-testid="ba-slider"]'); return { clip: b.style.clipPath, value: s.value, label: s.getAttribute('aria-label'), modal: document.querySelector('[data-testid="lightbox"]').getAttribute('aria-modal') } })()`)
+  check(!!ar_BA && ar_BA.value === '50' && ar_BA.clip === 'inset(0px 50% 0px 0px)' && ar_BA.label === 'Before and after' && ar_BA.modal === 'true', `the viewer shows before over after, cut at 50% (${JSON.stringify(ar_BA)})`)
+  await evaluate(`document.querySelector('[data-testid="ba-slider"]').focus()`)
+  for (let i = 0; i < 10; i++) await key('ArrowRight', 'ArrowRight', 39)
+  const ar_moved = await waitFor(`(() => { const s = document.querySelector('[data-testid="ba-slider"]'); return s.value === '60' && document.querySelector('[data-testid="ba-before"]').style.clipPath })()`)
+  check(ar_moved === 'inset(0px 40% 0px 0px)', `arrow keys move the slider (${ar_moved})`)
+  const ar_VA = await evaluate(audit('[data-testid="lightbox"]'))
+  check(ar_VA.low.length + ar_VA.purples.length + ar_VA.unnamed.length === 0, `viewer: contrast, no purple, every control named (${JSON.stringify(ar_VA).slice(0, 160)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="lightbox"]', 'stub-host-before-after.png')
+  await evaluate(`document.querySelector('[data-testid="lightbox-close"]').click()`)
+  // Choose 2 photos: the memory video (its own price) and the share page.
+  await evaluate(`[...document.querySelectorAll('[data-testid="arch-pick"]')].forEach((b) => b.click())`)
+  const ar_MV = await waitFor(`(() => { const m = document.querySelector('[data-testid="arch-memory"]'); const p = m?.querySelector('[data-testid="price-card"]')?.textContent || ''; return p.includes('57') && { chosen: document.querySelector('[data-testid="arch-chosen"] strong').textContent, price: p } })()`)
+  check(!!ar_MV && ar_MV.chosen === '2 photos chosen' && ar_MV.price.includes('57 credits'), `the memory video shows its own Petiht price (${JSON.stringify(ar_MV)})`)
+  await evaluate(`document.querySelector('[data-testid="arch-memory-make"]').click()`)
+  const ar_mAsk = await waitFor(`document.querySelector('[data-testid="arch-memory-ask"]')?.textContent`)
+  check(ar_mAsk === 'Spend 57 Petiht credits?' && (await evaluate(`window.__arch.memory.length`)) === 0, `it asks first ("${ar_mAsk}")`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="arch-memory"] button')].find((b) => b.textContent.trim() === 'Confirm and make').click()`)
+  const ar_mem = await waitFor(`window.__arch.memory.length === 1 && JSON.stringify(window.__arch.memory[0])`)
+  check(ar_mem === '{"id":"ar-0000000000000001","items":[0,1],"confirmPrice":57}', `one yes makes it once with that price (${ar_mem})`)
+  await evaluate(`document.querySelector('[data-testid="arch-caption"]').focus()`)
+  await send('Input.insertText', { text: 'Grann, 1962' })
+  await evaluate(`document.querySelector('[data-testid="arch-share-save"]').click()`)
+  const ar_sh = await waitFor(`window.__arch.share.length === 1 && JSON.stringify(window.__arch.share[0])`)
+  const ar_shNote = await waitFor(`(() => { const t = document.querySelector('[data-testid="arch-share"]').textContent; return t.includes("Saved in Kiro Crew's Artifacts") && !!document.querySelector('[data-testid="arch-share-download"]') && t })()`)
+  const shared = ar_sh ? JSON.parse(ar_sh) : null
+  check(!!shared && shared.title === (await evaluate('window.__arch.create[0].name')) && JSON.stringify(shared.items) === '[{"n":0,"caption":"Grann, 1962"},{"n":1,"caption":""}]',
+    `the share page sends only the chosen photos and their captions (${ar_sh})`)
+  check(!!ar_shNote, 'saved as an artifact, and the page can be downloaded')
+  rmSync(archFiles, { recursive: true, force: true })
 } catch (e) {
   console.log(`FAIL ${e.message}`)
   failed = true

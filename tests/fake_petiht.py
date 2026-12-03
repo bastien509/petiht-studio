@@ -454,6 +454,15 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
             raise _err(400, "Please upload a photo first")
         if not img and feature not in ("kreyol",):
             raise _err(400, "Please upload a photo first")
+        # petiht_pro.php: ref_urls only for shop/creator/dialogue/reference, each the user's own upload, at most 4 kept.
+        refs = body.get("ref_urls") or []
+        if not isinstance(refs, list):
+            raise _err(400, "bad ref_urls")
+        if feature in ("shop", "creator", "dialogue", "reference"):
+            for u in refs:
+                if not str(u).startswith(f.uploads_base + "/"):
+                    raise _err(400, "Please upload a photo first")
+        refs = list(dict.fromkeys(str(u) for u in refs))[:4] if feature in ("shop", "creator", "dialogue", "reference") else []
         d = int(body.get("duration", 5))
         d = d if d in (5, 8, 10, 15) else 5
         res = body.get("resolution", "360p") if body.get("resolution") in ("360p", "720p", "1080p") else "360p"
@@ -464,7 +473,7 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
         gid = f.next_id()
         f.ppv[gid] = {"polls": 0, "fail": f.uploads.get(img) in f.fail_names, "prompt": prompt, "feature": feature, "image": img,
                       "duration": d, "resolution": res, "cost": cost, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
-                      "aspect": body.get("aspect_ratio", "9:16")}
+                      "aspect": body.get("aspect_ratio", "9:16"), "refs": refs}
         if path in f.drop_answer_on:
             raise _Reply(0, drop=True)
         raise _ok({"generation_id": gid, "cost": cost, "video_credits_balance": f.video_credits}, message="Video generation started")

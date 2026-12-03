@@ -12,7 +12,7 @@ import re
 import unicodedata
 from typing import Any
 
-TOOLS = ("restore", "video", "telenovela", "skills", "brandkit", "plan", "schedules")
+TOOLS = ("restore", "video", "telenovela", "skills", "brandkit", "plan", "schedules", "archive")
 
 # Accent-free, lowercase. Phrases (with a space) weigh 3, words weigh 2, weak words 1.
 KEYWORDS: dict[str, dict[str, list[str]]] = {
@@ -76,6 +76,15 @@ KEYWORDS: dict[str, dict[str, list[str]]] = {
         ],
         "weak": [],
     },
+    # Family Archive: a whole folder of old photos.
+    "archive": {
+        "strong": [
+            "folder", "folders", "album", "albums", "family archive", "whole folder", "all my old photos", "box of photos",
+            "dossier", "dossiers", "archives de famille", "toutes mes vieilles photos", "dosye", "albom", "achiv fanmi",
+            "tout vye foto", "tout ansyen foto",
+        ],
+        "weak": [],
+    },
     "brandkit": {
         "strong": [
             "brand kit", "brandkit", "brand", "branding", "logo", "slogan", "brand colors", "brand colours",
@@ -86,7 +95,7 @@ KEYWORDS: dict[str, dict[str, list[str]]] = {
 }
 
 # When scores tie, the more specific tool wins.
-PRIORITY = ("schedules", "plan", "telenovela", "brandkit", "restore", "video", "skills")
+PRIORITY = ("schedules", "plan", "archive", "telenovela", "brandkit", "restore", "video", "skills")
 
 _DUR = re.compile(r"\b(5|8|10|15)\s*(?:-|\s)?\s*(?:s|sec|secs|second|seconds|seconde|secondes|segonn|sgonn)\b")
 _RES = re.compile(r"\b(360|720|1080)\s*p\b")
@@ -176,6 +185,9 @@ def route(text: str) -> dict[str, Any]:
     elif any(_has(t, kw) for kw in KEYWORDS["plan"]["strong"]):
         # "Plan my week: 3 photos and 2 videos" asks for a plan; the photos and videos are its content.
         tool = "plan"
+    elif any(_has(t, kw) for kw in KEYWORDS["archive"]["strong"]) and scores["restore"] + scores["archive"] >= 2 and scores["video"] < 3:
+        # "Restore grandma's folder of old photos": a folder of photos is the Family Archive.
+        tool = "archive"
     elif best >= 2:
         tool = next(x for x in PRIORITY if scores[x] == best)
     return {"tool": tool, "scores": scores, "matched": matched.get(tool, []) if tool else [], "hints": hints}

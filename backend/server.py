@@ -129,6 +129,7 @@ MID = rf"(?P<id>{MEDIA_ID})"  # a local creation or a Petiht gallery item (pp-1 
 PID = r"(?P<pid>pl-[0-9a-f]{16})"  # a plan
 DID = r"(?P<did>dr-[0-9a-f]{16})"  # a post draft
 SID = r"(?P<sid>sc-[0-9a-f]{16})"  # a schedule
+AID = r"(?P<aid>ar-[0-9a-f]{16})"  # a family archive
 
 
 def _health(st: Studio, *_: Any) -> dict[str, Any]:
@@ -190,6 +191,22 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("POST", r"/api/schedules/" + SID + r"/quote", lambda st, b, p, q: st.schedules.quote(p["sid"]), MAX_JSON),
     ("POST", r"/api/schedules/" + SID + r"/run", lambda st, b, p, q: {"schedule": st.schedules.run_now(p["sid"], b.get("confirmPrice"))}, MAX_JSON),
     ("POST", r"/api/schedules/" + SID + r"/delete", lambda st, b, p, q: st.schedules.delete(p["sid"]), MAX_JSON),
+    # Family Archive: one total for a folder, a resumable batch, a memory video, a share page.
+    ("GET", r"/api/archives", lambda st, b, p, q: {"archives": st.archives.list()}, 0),
+    ("POST", r"/api/archives", lambda st, b, p, q: {"archive": st.archives.create(b)}, MAX_JSON),
+    ("GET", r"/api/archives/" + AID, lambda st, b, p, q: {"archive": st.archives.get(p["aid"])}, 0),
+    ("POST", r"/api/archives/" + AID + r"/group", lambda st, b, p, q: {"archive": st.archives.group(p["aid"], b.get("groupBy"))}, MAX_JSON),
+    ("POST", r"/api/archives/" + AID + r"/quote", lambda st, b, p, q: st.archives.quote(p["aid"]), MAX_JSON),
+    ("POST", r"/api/archives/" + AID + r"/start", lambda st, b, p, q: {"archive": st.archives.start(p["aid"], b.get("confirmTotal"))}, MAX_JSON),
+    ("POST", r"/api/archives/" + AID + r"/stop", lambda st, b, p, q: {"archive": st.archives.stop(p["aid"])}, MAX_JSON),
+    ("POST", r"/api/archives/" + AID + r"/retry/quote", lambda st, b, p, q: st.archives.retry_quote(p["aid"]), MAX_JSON),
+    ("POST", r"/api/archives/" + AID + r"/retry", lambda st, b, p, q: {"archive": st.archives.retry(p["aid"], b.get("confirmTotal"))}, MAX_JSON),
+    ("POST", r"/api/archives/" + AID + r"/delete", lambda st, b, p, q: st.archives.delete(p["aid"]), MAX_JSON),
+    ("GET", r"/api/archives/" + AID + r"/items/(?P<n>\d{1,3})/before", lambda st, b, p, q: _media(st, st.archives.before_path(p["aid"], p["n"])), 0),
+    ("POST", r"/api/archives/" + AID + r"/memory/quote", lambda st, b, p, q: st.archives.memory_quote(p["aid"], b), MAX_JSON),
+    ("POST", r"/api/archives/" + AID + r"/memory", lambda st, b, p, q: st.archives.memory(p["aid"], b, b.get("confirmPrice")), MAX_JSON),
+    ("POST", r"/api/archives/" + AID + r"/share", lambda st, b, p, q: st.archives.share(p["aid"], b, st.gateway), MAX_JSON),
+    ("GET", r"/api/archives/" + AID + r"/share/file", lambda st, b, p, q: File(st.archives.share_file(p["aid"]), "text/html; charset=utf-8"), 0),
     ("GET", r"/api/telenovela/config", lambda st, b, p, q: st.tn("config", b), 0),
     ("GET", r"/api/telenovela/series", lambda st, b, p, q: st.tn("series", b), 0),
     ("POST", r"/api/telenovela/(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)",
@@ -320,6 +337,7 @@ def main() -> None:
     port = int(os.environ.get("PORT", "9100"))
     studio = Studio(data_dir(), owner="server")
     studio.jobs.resume_all()
+    studio.archives.resume_all()  # after the jobs: a batch goes on where it stopped (family-archive FA2.5)
     logger.info("%s backend on 127.0.0.1:%d (host gaps=%s)", APP_NAME, port, HOST_GAPS)
     Server(("127.0.0.1", port), make_handler(studio)).serve_forever()
 

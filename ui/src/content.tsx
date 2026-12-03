@@ -26,6 +26,7 @@ export function TotalConfirm({
   onConfirm,
   makeLabel,
   askKey = 'total.ask',
+  label,
 }: {
   t: T
   total: number | null
@@ -35,6 +36,8 @@ export function TotalConfirm({
   onConfirm: (total: number) => Promise<void>
   makeLabel?: string
   askKey?: MessageKey
+  /** What the total is, when it is not a sum of item prices ("3 × Petiht's price for one restoration"). */
+  label?: string
 }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -48,7 +51,7 @@ export function TotalConfirm({
         ) : (
           <>
             <div style={{ fontSize: 18 }}><strong style={{ color: C.blue }}>{t('price.credits', { price: credits(total) })}</strong></div>
-            <div style={{ fontSize: 13 }}>{t('total.label', { n: count })}</div>
+            <div style={{ fontSize: 13 }}>{label ?? t('total.label', { n: count })}</div>
           </>
         )}
         <div style={{ fontSize: 12 }}>{t('price.note')}</div>

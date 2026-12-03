@@ -89,3 +89,21 @@ def test_repeating_requests_go_to_schedules_with_day_and_time(text, days, time):
 def test_a_count_is_not_a_time():
     assert "time" not in route("schedule 3 photos and 2 videos")["hints"]
     assert route("a 10 second video of my shop")["tool"] == "video"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Restore my grandmother's folder of old photos",
+        "Restaurer le dossier de photos de grand-mère",
+        "Ranje tout vye foto nan dosye grann mwen",
+        "Make albums of all my old photos",
+    ],
+)
+def test_a_folder_of_old_photos_goes_to_the_family_archive(text):
+    assert route(text)["tool"] == "archive", route(text)
+
+
+def test_one_old_photo_still_goes_to_restore():
+    assert route("Restore this old photo of grandma")["tool"] == "restore"
+    assert route("a 10 second video of my shop")["tool"] == "video"

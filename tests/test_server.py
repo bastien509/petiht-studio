@@ -55,7 +55,8 @@ def call(base, method, path, body=None, signed=True, secret=PROXY_SECRET, raw_an
 
 def concrete(rx):
     out = (rx.replace(server.MID, "pp-1").replace(server.PID, "pl-0123456789abcdef").replace(server.DID, "dr-0123456789abcdef")
-             .replace(server.SID, "sc-0123456789abcdef").replace("(?P<n>\\d{1,2})", "0")
+             .replace(server.SID, "sc-0123456789abcdef").replace(server.AID, "ar-0123456789abcdef")
+             .replace("(?P<n>\\d{1,2})", "0").replace("(?P<n>\\d{1,3})", "0")
              .replace("(?P<id>[a-z0-9][a-z0-9_-]{5,63})", "cr-0123456789abcdef")
               .replace("(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)", "series-get"))
     assert "(" not in out and "\\" not in out, f"route pattern not made concrete: {out}"
@@ -249,6 +250,38 @@ def test_schedule_routes(app, fake):
         time.sleep(0.03)
     assert len(fake.calls("ai/petiht-pro/generate")) == 1
     assert call(base, "POST", f"/api/schedules/{sid}/delete", {})[1]["deleted"] is True
+
+
+def test_archive_routes(app, fake):
+    from test_jobs import JPEG
+
+    base, st = app
+    st.account.save_settings(baseUrl=fake.base_url, apiKey=API_KEY, apiSecret=API_SECRET)
+    st.account.sign_in(USERNAME, PASSWORD)
+    ids = [st.store.save_photo(f"g{i}.jpg", JPEG)["photoId"] for i in range(2)]
+    s, out, _ = call(base, "POST", "/api/archives", {"name": "Fanmi", "items": [{"photoId": p, "relPath": f"Fanmi/{i}.jpg"} for i, p in enumerate(ids)]})
+    assert s == 200 and out["archive"]["counts"]["total"] == 2
+    aid = out["archive"]["id"]
+    assert call(base, "POST", f"/api/archives/{aid}/quote", {})[1]["total"] == 42.0
+    s, out, _ = call(base, "POST", f"/api/archives/{aid}/start", {})
+    assert (s, out["code"]) == (409, "CONFIRM_TOTAL_REQUIRED")
+    assert call(base, "POST", f"/api/archives/{aid}/start", {"confirmTotal": 42})[0] == 200
+    for _ in range(300):
+        a = call(base, "GET", f"/api/archives/{aid}")[1]["archive"]
+        if a["status"] == "done":
+            break
+        time.sleep(0.03)
+    assert a["status"] == "done"
+    s, raw, h = call(base, "GET", f"/api/archives/{aid}/items/0/before", raw_answer=True)
+    assert s == 200 and raw == JPEG
+    assert call(base, "POST", f"/api/archives/{aid}/memory/quote", {"items": [0, 1]})[1]["credits"] == 57.0
+    s, out, _ = call(base, "POST", f"/api/archives/{aid}/memory", {"items": [0, 1]})
+    assert (s, out["code"]) == (409, "CONFIRM_PRICE_REQUIRED")
+    s, out, _ = call(base, "POST", f"/api/archives/{aid}/share", {"title": "Fanmi", "items": [{"n": 1, "caption": "Granpè"}]})
+    assert s == 200 and out["share"]["count"] == 1 and out["share"]["artifactError"]["code"] == "GATEWAY_UNAVAILABLE"
+    s, raw, h = call(base, "GET", f"/api/archives/{aid}/share/file", raw_answer=True)
+    assert s == 200 and b"Granp\xc3\xa8" in raw and raw.startswith(b"<!doctype html>")
+    assert call(base, "POST", f"/api/archives/{aid}/delete", {})[1]["deleted"] is True
 
 
 def test_body_caps_and_bad_json(app):
