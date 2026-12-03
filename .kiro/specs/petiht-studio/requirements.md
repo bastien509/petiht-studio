@@ -90,3 +90,29 @@ Source: `TASK.md`. Notation: EARS (Ubiquitous, Event-driven "When", State-driven
 - R13.1 Tests shall never call the live Petiht API; a fake Petiht server checks the headers.
 - R13.2 Tests shall cover: sign-in success and failure, two-factor message, secret never returned or logged, price shown equals the fake price, paid call refused without confirmation, job polling to done, download to `data/creations/`, batch restore with one failure, MCP paid tool refused without `confirm_price`, gateway signature on every route except `/health`, keyword routing in three languages, and a real-browser layout test.
 - R13.3 The repo shall have README.md, LICENSE (MIT, 2026 Petit Sebastien), `.gitignore` (`data/`, `node_modules/`, `.venv/`, `__pycache__/`), and the build journal.
+
+## R14 Gallery media (added after the live test in Kiro Crew, 3 Dec 2026)
+Findings that shape these requirements (journal, step 9): the gateway proxy relays binary answers unchanged (status, `Content-Type`, `Content-Length`, bytes; measured byte-identical for the 3.2 MB PNG), the SDK's `raw()` is part of the published `AppApi`, the dashboard CSP allows `blob:` for `img-src` and `media-src`, and the proxy's 30 s total timeout also covers relaying the body.
+- R14.1 The backend shall serve every gallery item's media, local or from the Petiht gallery, through two signed routes: a small preview (`thumb`) and the full file (`full`).
+- R14.2 When the page shows a Petiht gallery item, the backend shall download its media into a cache under `data/cache/`, only from https on petiht.com, a subdomain, the API host, or a host Petiht returned for this user's uploads, without Petiht headers, size-capped, and serve it from there.
+- R14.3 Where Petiht gives a picture for a video (`image_url` in `ai/petiht-pro/gallery`), the backend shall use it as the video's poster.
+- R14.4 For a photo, the `thumb` route shall answer a JPEG no larger than 480 px on its longest side. Where Pillow is not available, it shall answer the original photo.
+- R14.5 For a local video, where `ffmpeg` is available, the `thumb` route shall answer a JPEG frame from the video; otherwise it shall answer `NO_POSTER` and the card shows a play placeholder.
+- R14.6 If a download cannot finish within 20 s, then the route shall answer 202 `MEDIA_PREPARING`, keep downloading, and the page shall ask again; the gateway's 30 s limit is never reached.
+- R14.7 The media cache shall stay under 2 GiB (oldest files removed first); deleting a local copy shall also delete its preview.
+- R14.8 The page shall load all media through the signed blob loader (`api.raw()`) and never load a Petiht URL itself.
+- R14.9 If a preview fails to load, then the card shall say so and offer Retry, instead of "Loading…" forever.
+- R14.10 The gallery shall reload when a job ends, the filter changes or the sign-in changes, not on every page render (the live log showed `GET /api/creations` every 2 s).
+
+## R15 Gallery preview
+- R15.1 When the user clicks a card's picture (or presses Enter or Space on it), the page shall open a large preview: the full photo, or the video playing.
+- R15.2 The preview shall offer Download, Open folder and Close; Escape closes it, and focus goes back to the card.
+- R15.3 A video card shall show its poster with a play mark; the video plays in the preview.
+
+## R16 Upload preview
+- R16.1 When the user adds one photo in Restore, Video, Telenovela (cast photo) or Skills, the drop zone shall show a sharp thumbnail (object-fit contain, rounded, on the dark card), the file name and size, and Replace and Remove buttons.
+- R16.2 When the user adds several photos in Restore, the drop zone shall show the count and a grid of small thumbnails, each with a Remove button named after its file, plus Add more and Remove all.
+- R16.3 The thumbnails shall come from the chosen files on this computer (object URLs), revoked when no longer shown.
+
+## R17 Tool chips
+- R17.1 Every tool chip shall show its icon, selected or not, with at least 3:1 contrast against the chip.

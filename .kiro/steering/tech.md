@@ -9,6 +9,7 @@ inclusion: always
 
 ## Backend
 - Python 3.12, standard library only (`http.server`, `urllib.request`, `hmac`, `json`, `threading`). Kiro Crew's bundled Python has `requests`, but `urllib` is enough and keeps tests dependency-free.
+- Optional, feature-detected, only for gallery previews: Pillow (bundled with Kiro Crew's Python, 13.0.0; the test venv pins the same) for JPEG thumbnails, and an `ffmpeg` on PATH for video poster frames. Without them the app still works: photos are served full size, videos show a play placeholder.
 - `ThreadingHTTPServer` on 127.0.0.1. The gateway signs every proxied request; the backend checks it with Kiro Crew's `verify_proxy_request` (and v2 with replay cache when present), with the same documented v1 fallback as Dokiman Desk when the host module is absent.
 - The gateway proxy has a 30 s total timeout, so anything that can take longer (uploads to Petiht, paid generations, AI script writing, polling, downloads) runs as a background job; the page polls the job.
 - Petiht API: base URL `https://petiht.com/apis/php`. Headers `x-api-key`, `x-timestamp` (unix seconds), `x-signature` = hex HMAC-SHA256(key = API secret, message = timestamp), and `x-auth-token` after sign-in. Responses are `{status: "success", data, message?}` or `{status: "error", message, ...}`.

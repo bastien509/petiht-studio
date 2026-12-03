@@ -1,6 +1,6 @@
 import { activeLocale, useAppApi } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Brush, CheckCircle2, Clapperboard, Copy, Download, Film, FolderOpen, Image, ImagePlus, Loader2, LogOut, Plus, Save, Settings, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { AlertTriangle, Brush, CheckCircle2, Clapperboard, Copy, Download, Film, FolderOpen, Image, ImagePlus, Loader2, LogOut, Play, Plus, RotateCw, Save, Settings, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
 var API_BASE = "/apps/petiht-studio/api";
@@ -53,12 +53,25 @@ function studioApi(api) {
 			throw toStudioError(e);
 		}
 	};
-	const blobUrl = async (path) => {
+	/**
+	* Media bytes through the SDK's signed `raw()` (published AppApi; HTTP errors throw
+	* AppApiError with the body). A 202 counts as success for fetch, so it is checked
+	* here: the backend is still fetching the file from Petiht (MEDIA_PREPARING).
+	*/
+	const blobUrl = async (path, signal) => {
 		try {
-			const res = api.raw ? await api.raw(`${API_BASE}${path}`) : await fetch(`${API_BASE}${path}`, { credentials: "same-origin" });
-			if (!res.ok) throw new StudioError("NOT_FOUND", `HTTP ${res.status}`);
+			const res = api.raw ? await api.raw(`${API_BASE}${path}`, { signal }) : await fetch(`${API_BASE}${path}`, {
+				credentials: "same-origin",
+				signal
+			});
+			if (res.status === 202) {
+				await res.body?.cancel();
+				throw new StudioError("MEDIA_PREPARING", "still fetching from Petiht");
+			}
+			if (!res.ok) throw Object.assign(/* @__PURE__ */ new Error(`HTTP ${res.status}`), { body: await res.text() });
 			return URL.createObjectURL(await res.blob());
 		} catch (e) {
+			if (e?.name === "AbortError") throw e;
 			throw toStudioError(e);
 		}
 	};
@@ -91,7 +104,10 @@ function studioApi(api) {
 		job: (id) => get(`/jobs/${encodeURIComponent(id)}`),
 		jobs: () => get("/jobs"),
 		creations: (filter) => get(`/creations?filter=${encodeURIComponent(filter)}`),
-		mediaUrl: (id) => blobUrl(`/creations/${encodeURIComponent(id)}/file`),
+		/** A small preview (JPEG thumbnail, or a video's poster) of a local or Petiht gallery item. */
+		thumbUrl: (id, signal) => blobUrl(`/media/${encodeURIComponent(id)}/thumb`, signal),
+		/** The full photo or video, local or cached from Petiht by the backend. */
+		fullUrl: (id, signal) => blobUrl(`/media/${encodeURIComponent(id)}/full`, signal),
 		keepCopy: (id) => post(`/creations/${encodeURIComponent(id)}/download`, {}),
 		deleteLocal: (id) => post(`/creations/${encodeURIComponent(id)}/delete-local`, {}),
 		openFolder: (id) => post("/creations/open-folder", id ? { id } : {}),
@@ -256,8 +272,6 @@ var en_default = {
 	"filter.episodes": "Episodes",
 	"gallery.emptyTitle": "Nothing here yet",
 	"gallery.empty": "Type what you want to make above, or pick a tool. Your photos, videos and episodes will show here, newest first.",
-	"gallery.onPetiht": "On Petiht. Press Keep a copy to see it here.",
-	"gallery.noLocal": "No local copy",
 	"gallery.petiht": "Petiht gallery",
 	"gallery.local": "On this computer",
 	"gallery.byAgent": "Made by an agent",
@@ -322,7 +336,23 @@ var en_default = {
 	"err.GENERATION_FAILED": "Petiht could not make it. Petiht returns the credits for a failed generation.",
 	"err.INTERRUPTED": "Petiht Studio stopped before this started. Nothing was charged.",
 	"err.INTERNAL": "Something went wrong in Petiht Studio. Try again.",
-	"err.BACKEND_UNREACHABLE": "Petiht Studio's backend is not running. Enable the app in Kiro Crew, then reload."
+	"err.BACKEND_UNREACHABLE": "Petiht Studio's backend is not running. Enable the app in Kiro Crew, then reload.",
+	"drop.replace": "Replace",
+	"drop.remove": "Remove",
+	"drop.replaceOf": "Replace {name}",
+	"drop.removeOf": "Remove {name}",
+	"drop.addMore": "Add more",
+	"drop.removeAll": "Remove all",
+	"drop.previewOf": "Preview of {name}",
+	"gallery.noPoster": "No picture yet. Open it to play.",
+	"gallery.previewError": "Preview not available.",
+	"gallery.retry": "Retry",
+	"gallery.retryOf": "Load the preview of {title} again",
+	"gallery.openOf": "Open {title} large",
+	"gallery.playOf": "Play {title}",
+	"preview.close": "Close the preview",
+	"preview.closeShort": "Close",
+	"preview.fetching": "Getting it from Petiht…"
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
@@ -460,8 +490,6 @@ var fr_default = {
 	"filter.episodes": "Épisodes",
 	"gallery.emptyTitle": "Rien ici pour l'instant",
 	"gallery.empty": "Écrivez ce que vous voulez créer ci-dessus, ou choisissez un outil. Vos photos, vidéos et épisodes s'afficheront ici, les plus récents d'abord.",
-	"gallery.onPetiht": "Sur Petiht. Appuyez sur Garder une copie pour la voir ici.",
-	"gallery.noLocal": "Pas de copie locale",
 	"gallery.petiht": "Galerie Petiht",
 	"gallery.local": "Sur cet ordinateur",
 	"gallery.byAgent": "Créé par un agent",
@@ -526,7 +554,23 @@ var fr_default = {
 	"err.GENERATION_FAILED": "Petiht n'a pas pu la créer. Petiht rend les crédits d'une création échouée.",
 	"err.INTERRUPTED": "Petiht Studio s'est arrêté avant le début. Rien n'a été débité.",
 	"err.INTERNAL": "Un problème est survenu dans Petiht Studio. Réessayez.",
-	"err.BACKEND_UNREACHABLE": "Le backend de Petiht Studio ne tourne pas. Activez l'application dans Kiro Crew, puis rechargez."
+	"err.BACKEND_UNREACHABLE": "Le backend de Petiht Studio ne tourne pas. Activez l'application dans Kiro Crew, puis rechargez.",
+	"drop.replace": "Remplacer",
+	"drop.remove": "Retirer",
+	"drop.replaceOf": "Remplacer {name}",
+	"drop.removeOf": "Retirer {name}",
+	"drop.addMore": "En ajouter",
+	"drop.removeAll": "Tout retirer",
+	"drop.previewOf": "Aperçu de {name}",
+	"gallery.noPoster": "Pas encore d'image. Ouvrez-la pour la lire.",
+	"gallery.previewError": "Aperçu indisponible.",
+	"gallery.retry": "Réessayer",
+	"gallery.retryOf": "Recharger l'aperçu de {title}",
+	"gallery.openOf": "Ouvrir {title} en grand",
+	"gallery.playOf": "Lire {title}",
+	"preview.close": "Fermer l'aperçu",
+	"preview.closeShort": "Fermer",
+	"preview.fetching": "Récupération depuis Petiht…"
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
@@ -664,8 +708,6 @@ var ht_default = {
 	"filter.episodes": "Epizòd",
 	"gallery.emptyTitle": "Pa gen anyen la a ankò",
 	"gallery.empty": "Ekri sa ou vle fè anlè a, oswa chwazi yon zouti. Foto, videyo ak epizòd ou yo ap parèt la a, sa ki pi nouvo an premye.",
-	"gallery.onPetiht": "Sou Petiht. Peze Kenbe yon kopi pou w wè l la a.",
-	"gallery.noLocal": "Pa gen kopi sou òdinatè a",
 	"gallery.petiht": "Galri Petiht",
 	"gallery.local": "Sou òdinatè sa a",
 	"gallery.byAgent": "Yon ajan ki fè l",
@@ -730,7 +772,23 @@ var ht_default = {
 	"err.GENERATION_FAILED": "Petiht pa t ka fè l. Petiht remèt kredi yo lè yon kreyasyon pa mache.",
 	"err.INTERRUPTED": "Petiht Studio te kanpe anvan sa te kòmanse. Yo pa t retire anyen.",
 	"err.INTERNAL": "Gen yon bagay ki pa mache nan Petiht Studio. Eseye ankò.",
-	"err.BACKEND_UNREACHABLE": "Backend Petiht Studio a pa an mache. Aktive aplikasyon an nan Kiro Crew, epi rechaje."
+	"err.BACKEND_UNREACHABLE": "Backend Petiht Studio a pa an mache. Aktive aplikasyon an nan Kiro Crew, epi rechaje.",
+	"drop.replace": "Ranplase",
+	"drop.remove": "Retire",
+	"drop.replaceOf": "Ranplase {name}",
+	"drop.removeOf": "Retire {name}",
+	"drop.addMore": "Ajoute plis",
+	"drop.removeAll": "Retire tout",
+	"drop.previewOf": "Apèsi {name}",
+	"gallery.noPoster": "Pa gen imaj ankò. Louvri l pou w jwe l.",
+	"gallery.previewError": "Apèsi a pa disponib.",
+	"gallery.retry": "Eseye ankò",
+	"gallery.retryOf": "Chaje apèsi {title} ankò",
+	"gallery.openOf": "Louvri {title} an gran",
+	"gallery.playOf": "Jwe {title}",
+	"preview.close": "Fèmen apèsi a",
+	"preview.closeShort": "Fèmen",
+	"preview.fetching": "N ap chèche l sou Petiht…"
 };
 // src/i18n.ts
 /**
@@ -813,8 +871,14 @@ var STYLE_SHEET = `
 .ps-chip { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid ${C.border}; background: ${C.panel2}; color: ${C.text}; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .ps-chip:hover { border-color: ${C.yellow}; }
 .ps-chip[aria-checked="true"] { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; font-weight: 700; }
-.ps-chip svg { color: ${C.yellow}; }
+.ps-chip svg { color: ${C.yellow}; flex: none; }
 .ps-chip[aria-checked="true"] svg { color: ${C.onYellow}; }
+.ps-tile-media:hover img { transform: scale(1.03); }
+.ps-tile-media img { transition: transform .15s; }
+.ps-thumb { background: ${C.page}; border: 1px solid ${C.border}; border-radius: 10px; object-fit: contain; display: block; }
+.ps-x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 999px; border: 1px solid ${C.border}; background: rgba(15,18,22,.88); color: ${C.text}; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.ps-x:hover { border-color: ${C.yellow}; }
+@media (prefers-reduced-motion: reduce) { .ps-tile-media img { transition: none; } }
 .ps-input { width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid ${C.border}; background: ${C.page}; color: ${C.text}; }
 .ps-input:focus-visible { border-color: ${C.yellow}; }
 .ps-drop { border: 2px dashed #5B6573; border-radius: 12px; padding: 20px; text-align: center; color: ${C.muted}; cursor: pointer; background: ${C.page}; }
@@ -910,47 +974,88 @@ function Spinner({ label }) {
 		]
 	});
 }
-/** Dashed drop zone. Keyboard: Enter or Space opens the file picker. */
+/** Object URLs for the chosen files (this computer only), revoked when the files change (R16.3). */
+function useFileUrls(files) {
+	const [urls, setUrls] = useState(/* @__PURE__ */ new Map());
+	useEffect(() => {
+		const m = new Map(files.map((f) => [f, URL.createObjectURL(f)]));
+		setUrls(m);
+		return () => m.forEach((u) => URL.revokeObjectURL(u));
+	}, [files]);
+	return urls;
+}
+function fileSize(bytes) {
+	const nf = (n, d) => n.toLocaleString(void 0, {
+		maximumFractionDigits: d,
+		minimumFractionDigits: d
+	});
+	return bytes >= 1048576 ? `${nf(bytes / 1048576, 1)} MB` : `${nf(Math.max(1, Math.round(bytes / 1024)), 0)} KB`;
+}
+var sameFile = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+/**
+* Dashed drop zone with a preview of what was chosen (R16).
+* Empty: the dashed zone (Enter or Space opens the picker). One photo: a sharp thumbnail
+* (contain, rounded, dark), name, size, Replace, Remove. Several: count, a grid of small
+* thumbnails with a Remove each, Add more, Remove all.
+*/
 function DropZone({ t, label, multiple = false, folder = false, files, onFiles }) {
 	const input = useRef(null);
 	const folderInput = useRef(null);
 	const [over, setOver] = useState(false);
 	const id = useId();
+	const urls = useFileUrls(files);
+	const appendRef = useRef(false);
 	const pick = (list) => {
-		const all = Array.from(list ?? []).filter((f) => /^image\/(jpeg|png|gif|webp)$/.test(f.type));
-		onFiles(multiple ? all : all.slice(0, 1));
+		const chosen = Array.from(list ?? []).filter((f) => /^image\/(jpeg|png|gif|webp)$/.test(f.type));
+		if (!multiple) return chosen[0] ? onFiles([chosen[0]]) : void 0;
+		if (chosen.length === 0) return;
+		const base = appendRef.current ? files : [];
+		appendRef.current = false;
+		onFiles([...base, ...chosen.filter((c) => !base.some((b) => sameFile(b, c)))]);
 	};
+	const open = (append = false) => {
+		appendRef.current = append;
+		if (input.current) input.current.value = "";
+		input.current?.click();
+	};
+	const dropHandlers = {
+		onDragOver: (e) => {
+			e.preventDefault();
+			setOver(true);
+		},
+		onDragLeave: () => setOver(false),
+		onDrop: (e) => {
+			e.preventDefault();
+			setOver(false);
+			appendRef.current = multiple && files.length > 0;
+			pick(e.dataTransfer.files);
+		}
+	};
+	const one = files.length === 1 ? files[0] : null;
 	return /* @__PURE__ */ jsxs("div", {
 		style: {
 			display: "grid",
 			gap: 8,
 			marginBottom: 12
 		},
+		"data-testid": "dropzone",
+		"data-count": files.length,
 		children: [
-			/* @__PURE__ */ jsxs("div", {
+			files.length === 0 ? /* @__PURE__ */ jsxs("div", {
 				role: "button",
 				tabIndex: 0,
 				"aria-describedby": `${id}-d`,
 				"aria-label": label,
 				className: "ps-drop",
 				"data-over": over,
-				onClick: () => input.current?.click(),
+				onClick: () => open(),
 				onKeyDown: (e) => {
 					if (e.key === "Enter" || e.key === " ") {
 						e.preventDefault();
-						input.current?.click();
+						open();
 					}
 				},
-				onDragOver: (e) => {
-					e.preventDefault();
-					setOver(true);
-				},
-				onDragLeave: () => setOver(false),
-				onDrop: (e) => {
-					e.preventDefault();
-					setOver(false);
-					pick(e.dataTransfer.files);
-				},
+				...dropHandlers,
 				children: [
 					/* @__PURE__ */ jsx(ImagePlus, {
 						size: 26,
@@ -968,9 +1073,171 @@ function DropZone({ t, label, multiple = false, folder = false, files, onFiles }
 					/* @__PURE__ */ jsx("div", {
 						id: `${id}-d`,
 						style: { fontSize: 13 },
-						children: files.length === 0 ? t("drop.hint") : files.length === 1 ? files[0].name : t("drop.count", { n: files.length })
+						children: t("drop.hint")
 					})
 				]
+			}) : one ? /* @__PURE__ */ jsxs("div", {
+				className: "ps-drop",
+				"data-over": over,
+				...dropHandlers,
+				style: {
+					cursor: "default",
+					textAlign: "left",
+					display: "flex",
+					gap: 16,
+					alignItems: "center",
+					flexWrap: "wrap",
+					borderStyle: "solid"
+				},
+				"data-testid": "drop-single",
+				children: [urls.get(one) && /* @__PURE__ */ jsx("img", {
+					src: urls.get(one),
+					alt: t("drop.previewOf", { name: one.name }),
+					className: "ps-thumb",
+					style: {
+						width: 160,
+						height: 120
+					},
+					"data-testid": "drop-thumb"
+				}), /* @__PURE__ */ jsxs("div", {
+					style: {
+						flex: "1 1 180px",
+						minWidth: 0
+					},
+					children: [
+						/* @__PURE__ */ jsx("div", {
+							style: {
+								fontWeight: 600,
+								color: C.text
+							},
+							children: label
+						}),
+						/* @__PURE__ */ jsx("div", {
+							style: {
+								color: C.text,
+								overflow: "hidden",
+								textOverflow: "ellipsis",
+								whiteSpace: "nowrap"
+							},
+							title: one.name,
+							"data-testid": "drop-name",
+							children: one.name
+						}),
+						/* @__PURE__ */ jsx("div", {
+							style: {
+								color: C.muted,
+								fontSize: 13
+							},
+							"data-testid": "drop-size",
+							children: fileSize(one.size)
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							style: {
+								display: "flex",
+								gap: 8,
+								marginTop: 8,
+								flexWrap: "wrap"
+							},
+							children: [
+								/* @__PURE__ */ jsx("button", {
+									type: "button",
+									className: "ps-btn",
+									onClick: () => open(),
+									"aria-label": t("drop.replaceOf", { name: one.name }),
+									children: t("drop.replace")
+								}),
+								/* @__PURE__ */ jsx("button", {
+									type: "button",
+									className: "ps-btn",
+									onClick: () => onFiles([]),
+									"aria-label": t("drop.removeOf", { name: one.name }),
+									children: t("drop.remove")
+								}),
+								multiple && /* @__PURE__ */ jsx("button", {
+									type: "button",
+									className: "ps-btn",
+									onClick: () => open(true),
+									children: t("drop.addMore")
+								})
+							]
+						})
+					]
+				})]
+			}) : /* @__PURE__ */ jsxs("div", {
+				className: "ps-drop",
+				"data-over": over,
+				...dropHandlers,
+				style: {
+					cursor: "default",
+					textAlign: "left",
+					borderStyle: "solid"
+				},
+				"data-testid": "drop-grid",
+				children: [/* @__PURE__ */ jsxs("div", {
+					style: {
+						display: "flex",
+						alignItems: "center",
+						gap: 10,
+						flexWrap: "wrap",
+						marginBottom: 10
+					},
+					children: [
+						/* @__PURE__ */ jsx("div", {
+							style: {
+								fontWeight: 600,
+								color: C.text,
+								flex: "1 1 auto"
+							},
+							"aria-live": "polite",
+							"data-testid": "drop-count",
+							children: t("drop.count", { n: files.length })
+						}),
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-btn",
+							onClick: () => open(true),
+							children: t("drop.addMore")
+						}),
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-btn",
+							onClick: () => onFiles([]),
+							children: t("drop.removeAll")
+						})
+					]
+				}), /* @__PURE__ */ jsx("ul", {
+					style: {
+						listStyle: "none",
+						margin: 0,
+						padding: 0,
+						display: "grid",
+						gap: 8,
+						gridTemplateColumns: "repeat(auto-fill, minmax(76px, 1fr))"
+					},
+					children: files.map((f, i) => /* @__PURE__ */ jsxs("li", {
+						style: { position: "relative" },
+						"data-testid": "drop-cell",
+						title: `${f.name} · ${fileSize(f.size)}`,
+						children: [urls.get(f) && /* @__PURE__ */ jsx("img", {
+							src: urls.get(f),
+							alt: f.name,
+							className: "ps-thumb",
+							style: {
+								width: "100%",
+								aspectRatio: "1 / 1"
+							}
+						}), /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-x",
+							onClick: () => onFiles(files.filter((x) => x !== f)),
+							"aria-label": t("drop.removeOf", { name: f.name }),
+							children: /* @__PURE__ */ jsx(X, {
+								size: 14,
+								"aria-hidden": true
+							})
+						})]
+					}, `${f.name}-${f.size}-${f.lastModified}-${i}`))
+				})]
 			}),
 			/* @__PURE__ */ jsx("input", {
 				ref: input,
@@ -978,7 +1245,8 @@ function DropZone({ t, label, multiple = false, folder = false, files, onFiles }
 				accept: "image/jpeg,image/png,image/gif,image/webp",
 				multiple,
 				hidden: true,
-				onChange: (e) => pick(e.target.files)
+				onChange: (e) => pick(e.target.files),
+				"data-testid": "drop-input"
 			}),
 			folder && /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("input", {
 				ref: folderInput,
@@ -1171,6 +1439,665 @@ function PriceCard({ t, quote, loading, count = 1 }) {
 				children: t("price.note")
 			})
 		]
+	});
+}
+// src/gallery.tsx
+/**
+* The gallery: tiles with previews, and the large preview dialog (R14, R15).
+*
+* Every picture comes from the backend through the SDK's signed `raw()` loader as a
+* blob URL: `thumb` for cards (a small JPEG, or a video's poster), `full` for the
+* preview. The page never loads a Petiht URL. A 202 (the backend is still fetching
+* the file from Petiht) is asked again; an error shows Retry instead of "Loading…".
+*/
+var FILTERS = [
+	"all",
+	"photos",
+	"videos",
+	"episodes"
+];
+var PREPARING_TRIES = 20;
+var PREPARING_WAIT_MS = 1500;
+/** A blob URL for one item's thumb or full file; aborted and revoked when no longer needed. */
+function useMedia(studio, id, which, enabled, retryMs = PREPARING_WAIT_MS) {
+	const [url, setUrl] = useState(null);
+	const [state, setState] = useState("idle");
+	const [attempt, setAttempt] = useState(0);
+	useEffect(() => {
+		if (!enabled) return;
+		const ctrl = new AbortController();
+		let made = null;
+		let timer;
+		setState("loading");
+		const load = async (tries) => {
+			try {
+				const u = await (which === "thumb" ? studio.thumbUrl(id, ctrl.signal) : studio.fullUrl(id, ctrl.signal));
+				if (ctrl.signal.aborted) return URL.revokeObjectURL(u);
+				made = u;
+				setUrl(u);
+				setState("ready");
+			} catch (e) {
+				if (ctrl.signal.aborted) return;
+				const err = toStudioError(e);
+				if (err.code === "MEDIA_PREPARING" && tries < PREPARING_TRIES) {
+					timer = setTimeout(() => void load(tries + 1), retryMs);
+					return;
+				}
+				setState(err.code === "NO_POSTER" ? "none" : "error");
+			}
+		};
+		load(1);
+		return () => {
+			ctrl.abort();
+			if (timer) clearTimeout(timer);
+			if (made) URL.revokeObjectURL(made);
+			setUrl(null);
+		};
+	}, [
+		studio,
+		id,
+		which,
+		enabled,
+		attempt,
+		retryMs
+	]);
+	return {
+		url,
+		state,
+		retry: () => setAttempt((a) => a + 1)
+	};
+}
+function saveBlob(url, item, isVideo) {
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = `${item.title || item.id}.${item.mediaType ?? (isVideo ? "mp4" : "jpg")}`.replace(/[\\/:*?"<>|]/g, "_");
+	a.click();
+}
+function Gallery({ t, studio, refreshKey, signedIn, retryMs }) {
+	const [filter, setFilter] = useState("all");
+	const [items, setItems] = useState(null);
+	const [remoteError, setRemoteError] = useState(null);
+	const [msg, setMsg] = useState(null);
+	const [open, setOpen] = useState(null);
+	const tRef = useRef(t);
+	tRef.current = t;
+	const load = useCallback(async () => {
+		try {
+			const d = await studio.creations(filter);
+			setItems(d.items);
+			setRemoteError(d.remoteError);
+		} catch (e) {
+			const err = toStudioError(e);
+			setMsg(errorText(tRef.current, err.code, err.message));
+			setItems([]);
+		}
+	}, [studio, filter]);
+	useEffect(() => void load(), [
+		load,
+		refreshKey,
+		signedIn
+	]);
+	const act = async (f, ok) => {
+		setMsg(null);
+		try {
+			await f();
+			if (ok) setMsg(ok);
+			await load();
+		} catch (e) {
+			const err = toStudioError(e);
+			setMsg(errorText(tRef.current, err.code, err.message));
+		}
+	};
+	const filterKeys = {
+		all: "filter.all",
+		photos: "filter.photos",
+		videos: "filter.videos",
+		episodes: "filter.episodes"
+	};
+	return /* @__PURE__ */ jsxs("section", {
+		"aria-labelledby": "ps-gallery-h",
+		style: SECTION,
+		"data-testid": "gallery",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					flexWrap: "wrap",
+					gap: 10,
+					alignItems: "center",
+					marginBottom: 12
+				},
+				children: [/* @__PURE__ */ jsx("h2", {
+					id: "ps-gallery-h",
+					style: {
+						margin: 0,
+						fontSize: 18,
+						flex: "1 1 auto"
+					},
+					children: t("gallery.title")
+				}), /* @__PURE__ */ jsx("div", {
+					role: "radiogroup",
+					"aria-label": t("gallery.filter"),
+					style: {
+						display: "flex",
+						gap: 6,
+						flexWrap: "wrap"
+					},
+					children: FILTERS.map((f) => /* @__PURE__ */ jsx("button", {
+						type: "button",
+						role: "radio",
+						"aria-checked": filter === f,
+						className: "ps-chip",
+						onClick: () => setFilter(f),
+						children: t(filterKeys[f])
+					}, f))
+				})]
+			}),
+			msg && /* @__PURE__ */ jsx("div", {
+				style: { marginBottom: 10 },
+				children: /* @__PURE__ */ jsx(Notice, {
+					tone: "info",
+					children: msg
+				})
+			}),
+			remoteError && /* @__PURE__ */ jsx("div", {
+				style: { marginBottom: 10 },
+				children: /* @__PURE__ */ jsx(Notice, {
+					tone: "warn",
+					children: t("gallery.remoteError", { why: errorText(t, remoteError, "") })
+				})
+			}),
+			items === null ? /* @__PURE__ */ jsx(Spinner, { label: t("loading") }) : items.length === 0 ? /* @__PURE__ */ jsxs("div", {
+				"data-testid": "gallery-empty",
+				style: {
+					textAlign: "center",
+					padding: "28px 12px",
+					color: C.muted
+				},
+				children: [
+					/* @__PURE__ */ jsx(Sparkles, {
+						size: 28,
+						color: C.yellow,
+						"aria-hidden": true
+					}),
+					/* @__PURE__ */ jsx("p", {
+						style: {
+							color: C.text,
+							fontWeight: 600,
+							margin: "8px 0 4px"
+						},
+						children: t("gallery.emptyTitle")
+					}),
+					/* @__PURE__ */ jsx("p", {
+						style: { margin: 0 },
+						children: t("gallery.empty")
+					})
+				]
+			}) : /* @__PURE__ */ jsx("ul", {
+				style: {
+					listStyle: "none",
+					margin: 0,
+					padding: 0,
+					display: "grid",
+					gap: 12,
+					gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))"
+				},
+				children: items.map((it) => /* @__PURE__ */ jsx(Tile, {
+					t,
+					studio,
+					item: it,
+					act,
+					onOpen: (from) => setOpen({
+						item: it,
+						from
+					}),
+					retryMs
+				}, it.id))
+			}),
+			open && /* @__PURE__ */ jsx(Preview, {
+				t,
+				studio,
+				item: open.item,
+				retryMs,
+				onFolder: () => void act(() => studio.openFolder(open.item.hasLocal ? open.item.id : void 0)),
+				onClose: () => {
+					const from = open.from;
+					setOpen(null);
+					setTimeout(() => from?.focus(), 0);
+				}
+			})
+		]
+	});
+}
+var kindKey = (item) => item.kind === "photo" ? "kind.photo" : item.kind === "video" ? "kind.video" : "kind.episode";
+function Tile({ t, studio, item, act, onOpen, retryMs }) {
+	const [visible, setVisible] = useState(false);
+	const [confirmDelete, setConfirmDelete] = useState(false);
+	const ref = useRef(null);
+	useEffect(() => {
+		const el = ref.current;
+		if (!el || typeof IntersectionObserver === "undefined") return setVisible(true);
+		const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setVisible(true), { rootMargin: "300px" });
+		io.observe(el);
+		return () => io.disconnect();
+	}, []);
+	const thumb = useMedia(studio, item.id, "thumb", visible, retryMs);
+	const isVideo = item.kind !== "photo";
+	const name = item.title || t(kindKey(item));
+	const media = {
+		width: "100%",
+		height: "100%",
+		objectFit: "cover",
+		display: "block"
+	};
+	let picture;
+	if (thumb.state === "ready" && thumb.url) picture = /* @__PURE__ */ jsx("img", {
+		src: thumb.url,
+		alt: "",
+		style: media,
+		"data-testid": "tile-img"
+	});
+	else if (thumb.state === "none" || thumb.state === "error") picture = /* @__PURE__ */ jsx("div", {
+		style: {
+			...media,
+			display: "grid",
+			placeItems: isVideo ? "end center" : "center",
+			color: C.muted,
+			textAlign: "center",
+			padding: isVideo ? "0 10px 22%" : 10
+		},
+		children: /* @__PURE__ */ jsxs("div", { children: [!isVideo && /* @__PURE__ */ jsx(Image, {
+			size: 28,
+			color: C.yellow,
+			"aria-hidden": true
+		}), /* @__PURE__ */ jsx("div", {
+			style: { fontSize: 13 },
+			children: thumb.state === "none" ? t("gallery.noPoster") : t("gallery.previewError")
+		})] })
+	});
+	else picture = /* @__PURE__ */ jsx("div", {
+		style: {
+			...media,
+			display: "grid",
+			placeItems: "center",
+			color: C.muted
+		},
+		children: /* @__PURE__ */ jsx(Spinner, { label: t("loading") })
+	});
+	return /* @__PURE__ */ jsxs("li", {
+		ref,
+		className: "ps-tile",
+		"data-testid": "tile",
+		"data-kind": item.kind,
+		"data-origin": item.origin,
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				style: { position: "relative" },
+				children: [/* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-tile-media",
+					"aria-label": isVideo ? t("gallery.playOf", { title: name }) : t("gallery.openOf", { title: name }),
+					onClick: (e) => onOpen(e.currentTarget),
+					style: {
+						position: "relative",
+						display: "block",
+						width: "100%",
+						aspectRatio: "1 / 1",
+						padding: 0,
+						border: "none",
+						background: C.page,
+						cursor: "zoom-in",
+						overflow: "hidden"
+					},
+					children: [picture, isVideo && /* @__PURE__ */ jsx("span", {
+						"data-testid": "play-mark",
+						"aria-hidden": true,
+						style: {
+							position: "absolute",
+							left: "50%",
+							top: "50%",
+							transform: "translate(-50%, -50%)",
+							width: 48,
+							height: 48,
+							borderRadius: 999,
+							background: "rgba(15,18,22,.78)",
+							border: `2px solid ${C.yellow}`,
+							display: "grid",
+							placeItems: "center"
+						},
+						children: /* @__PURE__ */ jsx(Play, {
+							size: 22,
+							color: C.yellow,
+							fill: C.yellow,
+							"aria-hidden": true,
+							style: { marginLeft: 3 }
+						})
+					})]
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "ps-actions",
+					style: {
+						position: "absolute",
+						left: 0,
+						right: 0,
+						bottom: 0,
+						display: "flex",
+						gap: 6,
+						justifyContent: "flex-end",
+						padding: "22px 8px 8px",
+						background: "linear-gradient(to top, rgba(15,18,22,.92), rgba(15,18,22,0))"
+					},
+					children: [
+						item.hasLocal ? /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-act",
+							title: t("act.download"),
+							onClick: () => void act(async () => {
+								const u = await studio.fullUrl(item.id);
+								saveBlob(u, item, isVideo);
+								setTimeout(() => URL.revokeObjectURL(u), 1e4);
+							}),
+							"aria-label": t("act.downloadOf", { title: name }),
+							children: /* @__PURE__ */ jsx(Download, {
+								size: 16,
+								"aria-hidden": true
+							})
+						}) : /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-act",
+							title: t("act.keep"),
+							onClick: () => void act(() => studio.keepCopy(item.id), t("act.kept")),
+							disabled: !item.remoteUrl,
+							"aria-label": t("act.keepOf", { title: name }),
+							children: /* @__PURE__ */ jsx(Download, {
+								size: 16,
+								"aria-hidden": true
+							})
+						}),
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-act",
+							title: t("act.folder"),
+							onClick: () => void act(() => studio.openFolder(item.hasLocal ? item.id : void 0)),
+							"aria-label": t("act.folder"),
+							children: /* @__PURE__ */ jsx(FolderOpen, {
+								size: 16,
+								"aria-hidden": true
+							})
+						}),
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-act",
+							title: t("act.copy"),
+							disabled: !item.remoteUrl,
+							onClick: () => void act(() => navigator.clipboard.writeText(item.remoteUrl ?? ""), t("act.copied")),
+							"aria-label": t("act.copyOf", { title: name }),
+							children: /* @__PURE__ */ jsx(Copy, {
+								size: 16,
+								"aria-hidden": true
+							})
+						}),
+						item.hasLocal && /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-act",
+							title: t("act.delete"),
+							onClick: () => setConfirmDelete(true),
+							"aria-label": t("act.deleteOf", { title: name }),
+							children: /* @__PURE__ */ jsx(Trash2, {
+								size: 16,
+								"aria-hidden": true
+							})
+						})
+					]
+				})]
+			}),
+			thumb.state === "error" && /* @__PURE__ */ jsx("div", {
+				style: { padding: "6px 10px 0" },
+				children: /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-act",
+					onClick: thumb.retry,
+					"aria-label": t("gallery.retryOf", { title: name }),
+					children: [
+						/* @__PURE__ */ jsx(RotateCw, {
+							size: 14,
+							"aria-hidden": true
+						}),
+						" ",
+						t("gallery.retry")
+					]
+				})
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: { padding: "8px 10px 10px" },
+				children: [
+					/* @__PURE__ */ jsx("div", {
+						style: {
+							fontWeight: 600,
+							overflow: "hidden",
+							textOverflow: "ellipsis",
+							whiteSpace: "nowrap"
+						},
+						title: item.title,
+						children: name
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						style: {
+							color: C.muted,
+							fontSize: 12
+						},
+						children: [
+							t(kindKey(item)),
+							" · ",
+							item.createdAt.slice(0, 10),
+							" · ",
+							item.origin === "petiht" ? t("gallery.petiht") : item.source === "mcp" ? t("gallery.byAgent") : t("gallery.local")
+						]
+					}),
+					confirmDelete && /* @__PURE__ */ jsxs("div", {
+						role: "group",
+						"aria-label": t("act.deleteAsk"),
+						style: {
+							display: "flex",
+							gap: 6,
+							alignItems: "center",
+							flexWrap: "wrap",
+							marginTop: 6
+						},
+						children: [
+							/* @__PURE__ */ jsx("span", {
+								style: { fontSize: 12 },
+								children: t("act.deleteAsk")
+							}),
+							/* @__PURE__ */ jsx("button", {
+								type: "button",
+								className: "ps-act",
+								autoFocus: true,
+								onClick: () => void act(() => studio.deleteLocal(item.id), t("act.deleted")),
+								children: t("yes")
+							}),
+							/* @__PURE__ */ jsx("button", {
+								type: "button",
+								className: "ps-act",
+								onClick: () => setConfirmDelete(false),
+								children: t("no")
+							})
+						]
+					})
+				]
+			})
+		]
+	});
+}
+/** The large preview: the full photo, or the video playing (R15). */
+function Preview({ t, studio, item, onClose, onFolder, retryMs }) {
+	const full = useMedia(studio, item.id, "full", true, retryMs);
+	const closeRef = useRef(null);
+	const isVideo = item.kind !== "photo";
+	const name = item.title || t(kindKey(item));
+	useEffect(() => {
+		closeRef.current?.focus();
+		const onKey = (e) => {
+			if (e.key === "Escape") {
+				e.preventDefault();
+				onClose();
+			} else if (e.key === "Tab") {
+				const dlg = document.querySelector("[data-testid=\"preview\"]");
+				const els = dlg ? [...dlg.querySelectorAll("button:not([disabled]), video, [tabindex]:not([tabindex=\"-1\"])")] : [];
+				if (els.length === 0) return;
+				const first = els[0], last = els[els.length - 1];
+				if (e.shiftKey && document.activeElement === first) {
+					e.preventDefault();
+					last.focus();
+				} else if (!e.shiftKey && document.activeElement === last) {
+					e.preventDefault();
+					first.focus();
+				}
+			}
+		};
+		document.addEventListener("keydown", onKey);
+		return () => document.removeEventListener("keydown", onKey);
+	}, [onClose]);
+	const box = {
+		maxWidth: "100%",
+		maxHeight: "calc(100vh - 220px)",
+		display: "block",
+		margin: "0 auto",
+		borderRadius: 10,
+		background: "#000"
+	};
+	return /* @__PURE__ */ jsx("div", {
+		"data-testid": "preview-backdrop",
+		onMouseDown: (e) => e.target === e.currentTarget && onClose(),
+		style: {
+			position: "fixed",
+			inset: 0,
+			zIndex: 50,
+			background: "rgba(6,8,10,.82)",
+			display: "grid",
+			placeItems: "center",
+			padding: 24
+		},
+		children: /* @__PURE__ */ jsxs("div", {
+			role: "dialog",
+			"aria-modal": "true",
+			"aria-labelledby": "ps-preview-h",
+			"data-testid": "preview",
+			style: {
+				...SECTION,
+				width: "min(1100px, 100%)",
+				maxHeight: "100%",
+				overflow: "auto"
+			},
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					style: {
+						display: "flex",
+						alignItems: "center",
+						gap: 10,
+						marginBottom: 12
+					},
+					children: [
+						/* @__PURE__ */ jsx("h2", {
+							id: "ps-preview-h",
+							style: {
+								margin: 0,
+								fontSize: 17,
+								flex: 1,
+								overflow: "hidden",
+								textOverflow: "ellipsis",
+								whiteSpace: "nowrap"
+							},
+							children: name
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							className: "ps-btn",
+							disabled: !full.url,
+							onClick: () => full.url && saveBlob(full.url, item, isVideo),
+							children: [
+								/* @__PURE__ */ jsx(Download, {
+									size: 16,
+									"aria-hidden": true
+								}),
+								" ",
+								t("act.download")
+							]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							className: "ps-btn",
+							onClick: onFolder,
+							children: [
+								/* @__PURE__ */ jsx(FolderOpen, {
+									size: 16,
+									color: C.yellow,
+									"aria-hidden": true
+								}),
+								" ",
+								t("act.folder")
+							]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							ref: closeRef,
+							type: "button",
+							className: "ps-btn",
+							onClick: onClose,
+							"aria-label": t("preview.close"),
+							children: [
+								/* @__PURE__ */ jsx(X, {
+									size: 16,
+									"aria-hidden": true
+								}),
+								" ",
+								t("preview.closeShort")
+							]
+						})
+					]
+				}),
+				full.state === "ready" && full.url ? isVideo ? /* @__PURE__ */ jsx("video", {
+					src: full.url,
+					controls: true,
+					autoPlay: true,
+					playsInline: true,
+					style: box,
+					"aria-label": name,
+					"data-testid": "preview-video"
+				}) : /* @__PURE__ */ jsx("img", {
+					src: full.url,
+					alt: name,
+					style: {
+						...box,
+						objectFit: "contain"
+					},
+					"data-testid": "preview-img"
+				}) : full.state === "error" || full.state === "none" ? /* @__PURE__ */ jsxs(Notice, {
+					tone: "warn",
+					children: [
+						t("gallery.previewError"),
+						" ",
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-link",
+							onClick: full.retry,
+							children: t("gallery.retry")
+						})
+					]
+				}) : /* @__PURE__ */ jsx("div", {
+					style: {
+						padding: 40,
+						textAlign: "center"
+					},
+					children: /* @__PURE__ */ jsx(Spinner, { label: item.origin === "petiht" ? t("preview.fetching") : t("loading") })
+				}),
+				item.prompt && /* @__PURE__ */ jsx("p", {
+					style: {
+						color: C.muted,
+						marginBottom: 0
+					},
+					children: item.prompt
+				})
+			]
+		})
 	});
 }
 // src/panels.tsx
@@ -2381,15 +3308,9 @@ var TOOLS = [
 		key: "tool.brandkit"
 	}
 ];
-var FILTERS = [
-	"all",
-	"photos",
-	"videos",
-	"episodes"
-];
-function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2e3 }) {
+function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2e3, mediaRetryMs }) {
 	const [lang, setLang] = useState(initialLang);
-	const t = translator(lang);
+	const t = useMemo(() => translator(lang), [lang]);
 	const [status, setStatus] = useState(null);
 	const [balance, setBalance] = useState(null);
 	const [backendDown, setBackendDown] = useState(false);
@@ -2728,7 +3649,9 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 										children: [
 											/* @__PURE__ */ jsx(Icon, {
 												size: 16,
-												"aria-hidden": true
+												color: tool === x.id ? C.onYellow : C.yellow,
+												"aria-hidden": true,
+												"data-testid": `chip-icon-${x.id}`
 											}),
 											" ",
 											t(x.key)
@@ -2806,7 +3729,8 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 						t,
 						studio,
 						refreshKey: galleryKey,
-						signedIn: !!status?.signedIn
+						signedIn: !!status?.signedIn,
+						retryMs: mediaRetryMs
 					})
 				]
 			})
@@ -3174,374 +4098,6 @@ function JobsStrip({ t, jobs }) {
 				}, j.id);
 			})
 		})]
-	});
-}
-function Gallery({ t, studio, refreshKey, signedIn }) {
-	const [filter, setFilter] = useState("all");
-	const [items, setItems] = useState(null);
-	const [remoteError, setRemoteError] = useState(null);
-	const [msg, setMsg] = useState(null);
-	const load = useCallback(async () => {
-		try {
-			const d = await studio.creations(filter);
-			setItems(d.items);
-			setRemoteError(d.remoteError);
-		} catch (e) {
-			const err = toStudioError(e);
-			setMsg(errorText(t, err.code, err.message));
-			setItems([]);
-		}
-	}, [
-		studio,
-		filter,
-		t
-	]);
-	useEffect(() => void load(), [
-		load,
-		refreshKey,
-		signedIn
-	]);
-	const act = async (f, ok) => {
-		setMsg(null);
-		try {
-			await f();
-			if (ok) setMsg(ok);
-			await load();
-		} catch (e) {
-			const err = toStudioError(e);
-			setMsg(errorText(t, err.code, err.message));
-		}
-	};
-	const filterKeys = {
-		all: "filter.all",
-		photos: "filter.photos",
-		videos: "filter.videos",
-		episodes: "filter.episodes"
-	};
-	return /* @__PURE__ */ jsxs("section", {
-		"aria-labelledby": "ps-gallery-h",
-		style: SECTION,
-		"data-testid": "gallery",
-		children: [
-			/* @__PURE__ */ jsxs("div", {
-				style: {
-					display: "flex",
-					flexWrap: "wrap",
-					gap: 10,
-					alignItems: "center",
-					marginBottom: 12
-				},
-				children: [/* @__PURE__ */ jsx("h2", {
-					id: "ps-gallery-h",
-					style: {
-						margin: 0,
-						fontSize: 18,
-						flex: "1 1 auto"
-					},
-					children: t("gallery.title")
-				}), /* @__PURE__ */ jsx("div", {
-					role: "radiogroup",
-					"aria-label": t("gallery.filter"),
-					style: {
-						display: "flex",
-						gap: 6,
-						flexWrap: "wrap"
-					},
-					children: FILTERS.map((f) => /* @__PURE__ */ jsx("button", {
-						type: "button",
-						role: "radio",
-						"aria-checked": filter === f,
-						className: "ps-chip",
-						onClick: () => setFilter(f),
-						children: t(filterKeys[f])
-					}, f))
-				})]
-			}),
-			msg && /* @__PURE__ */ jsx("div", {
-				style: { marginBottom: 10 },
-				children: /* @__PURE__ */ jsx(Notice, {
-					tone: "info",
-					children: msg
-				})
-			}),
-			remoteError && /* @__PURE__ */ jsx("div", {
-				style: { marginBottom: 10 },
-				children: /* @__PURE__ */ jsx(Notice, {
-					tone: "warn",
-					children: t("gallery.remoteError", { why: errorText(t, remoteError, "") })
-				})
-			}),
-			items === null ? /* @__PURE__ */ jsx(Spinner, { label: t("loading") }) : items.length === 0 ? /* @__PURE__ */ jsxs("div", {
-				"data-testid": "gallery-empty",
-				style: {
-					textAlign: "center",
-					padding: "28px 12px",
-					color: C.muted
-				},
-				children: [
-					/* @__PURE__ */ jsx(Sparkles, {
-						size: 28,
-						color: C.yellow,
-						"aria-hidden": true
-					}),
-					/* @__PURE__ */ jsx("p", {
-						style: {
-							color: C.text,
-							fontWeight: 600,
-							margin: "8px 0 4px"
-						},
-						children: t("gallery.emptyTitle")
-					}),
-					/* @__PURE__ */ jsx("p", {
-						style: { margin: 0 },
-						children: t("gallery.empty")
-					})
-				]
-			}) : /* @__PURE__ */ jsx("ul", {
-				style: {
-					listStyle: "none",
-					margin: 0,
-					padding: 0,
-					display: "grid",
-					gap: 12,
-					gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))"
-				},
-				children: items.map((it) => /* @__PURE__ */ jsx(Tile, {
-					t,
-					studio,
-					item: it,
-					act
-				}, it.id))
-			})
-		]
-	});
-}
-function Tile({ t, studio, item, act }) {
-	const [url, setUrl] = useState(null);
-	const [visible, setVisible] = useState(false);
-	const [confirmDelete, setConfirmDelete] = useState(false);
-	const ref = useRef(null);
-	useEffect(() => {
-		const el = ref.current;
-		if (!el || typeof IntersectionObserver === "undefined") return setVisible(true);
-		const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setVisible(true), { rootMargin: "200px" });
-		io.observe(el);
-		return () => io.disconnect();
-	}, []);
-	useEffect(() => {
-		if (!visible || !item.hasLocal || item.origin !== "local") return setUrl(null);
-		let u = null;
-		studio.mediaUrl(item.id).then((x) => {
-			u = x;
-			setUrl(x);
-		}).catch(() => setUrl(null));
-		return () => {
-			if (u) URL.revokeObjectURL(u);
-		};
-	}, [
-		visible,
-		item.id,
-		item.hasLocal,
-		item.origin,
-		studio
-	]);
-	const isVideo = item.kind !== "photo";
-	const kindKey = item.kind === "photo" ? "kind.photo" : item.kind === "video" ? "kind.video" : "kind.episode";
-	const media = {
-		width: "100%",
-		aspectRatio: "1 / 1",
-		objectFit: "cover",
-		display: "block",
-		background: C.page
-	};
-	const save = () => {
-		if (!url) return;
-		const a = document.createElement("a");
-		a.href = url;
-		a.download = `${item.title || item.id}.${item.mediaType ?? (isVideo ? "mp4" : "png")}`.replace(/[\\/:*?"<>|]/g, "_");
-		a.click();
-	};
-	let body;
-	if (url) body = isVideo ? /* @__PURE__ */ jsx("video", {
-		src: url,
-		controls: true,
-		preload: "metadata",
-		style: media,
-		"aria-label": item.title
-	}) : /* @__PURE__ */ jsx("img", {
-		src: url,
-		alt: item.title || t(kindKey),
-		style: media
-	});
-	else body = /* @__PURE__ */ jsx("div", {
-		style: {
-			...media,
-			display: "grid",
-			placeItems: "center",
-			color: C.muted
-		},
-		children: /* @__PURE__ */ jsxs("div", {
-			style: {
-				textAlign: "center",
-				padding: 8
-			},
-			children: [isVideo ? /* @__PURE__ */ jsx(Film, {
-				size: 28,
-				color: C.yellow,
-				"aria-hidden": true
-			}) : /* @__PURE__ */ jsx(Image, {
-				size: 28,
-				color: C.yellow,
-				"aria-hidden": true
-			}), /* @__PURE__ */ jsx("div", {
-				style: { fontSize: 13 },
-				children: item.origin === "petiht" ? t("gallery.onPetiht") : item.hasLocal ? t("loading") : t("gallery.noLocal")
-			})]
-		})
-	});
-	return /* @__PURE__ */ jsxs("li", {
-		ref,
-		className: "ps-tile",
-		"data-testid": "tile",
-		children: [
-			body,
-			/* @__PURE__ */ jsxs("div", {
-				style: { padding: "8px 10px" },
-				children: [/* @__PURE__ */ jsx("div", {
-					style: {
-						fontWeight: 600,
-						overflow: "hidden",
-						textOverflow: "ellipsis",
-						whiteSpace: "nowrap"
-					},
-					title: item.title,
-					children: item.title || t(kindKey)
-				}), /* @__PURE__ */ jsxs("div", {
-					style: {
-						color: C.muted,
-						fontSize: 12
-					},
-					children: [
-						t(kindKey),
-						" · ",
-						item.createdAt.slice(0, 10),
-						" · ",
-						item.origin === "petiht" ? t("gallery.petiht") : item.source === "mcp" ? t("gallery.byAgent") : t("gallery.local")
-					]
-				})]
-			}),
-			/* @__PURE__ */ jsxs("div", {
-				className: "ps-actions",
-				style: {
-					display: "flex",
-					flexWrap: "wrap",
-					gap: 6,
-					padding: "0 10px 10px"
-				},
-				children: [
-					item.hasLocal ? /* @__PURE__ */ jsxs("button", {
-						type: "button",
-						className: "ps-act",
-						onClick: save,
-						disabled: !url,
-						"aria-label": t("act.downloadOf", { title: item.title || t(kindKey) }),
-						children: [
-							/* @__PURE__ */ jsx(Download, {
-								size: 14,
-								"aria-hidden": true
-							}),
-							" ",
-							t("act.download")
-						]
-					}) : /* @__PURE__ */ jsxs("button", {
-						type: "button",
-						className: "ps-act",
-						onClick: () => void act(() => studio.keepCopy(item.id), t("act.kept")),
-						disabled: !item.remoteUrl,
-						"aria-label": t("act.keepOf", { title: item.title || t(kindKey) }),
-						children: [
-							/* @__PURE__ */ jsx(Download, {
-								size: 14,
-								"aria-hidden": true
-							}),
-							" ",
-							t("act.keep")
-						]
-					}),
-					/* @__PURE__ */ jsxs("button", {
-						type: "button",
-						className: "ps-act",
-						onClick: () => void act(() => studio.openFolder(item.hasLocal ? item.id : void 0)),
-						"aria-label": t("act.folder"),
-						children: [
-							/* @__PURE__ */ jsx(FolderOpen, {
-								size: 14,
-								"aria-hidden": true
-							}),
-							" ",
-							t("act.folder")
-						]
-					}),
-					/* @__PURE__ */ jsxs("button", {
-						type: "button",
-						className: "ps-act",
-						disabled: !item.remoteUrl,
-						onClick: () => void act(() => navigator.clipboard.writeText(item.remoteUrl ?? ""), t("act.copied")),
-						"aria-label": t("act.copyOf", { title: item.title || t(kindKey) }),
-						children: [
-							/* @__PURE__ */ jsx(Copy, {
-								size: 14,
-								"aria-hidden": true
-							}),
-							" ",
-							t("act.copy")
-						]
-					}),
-					item.hasLocal && !confirmDelete && /* @__PURE__ */ jsxs("button", {
-						type: "button",
-						className: "ps-act",
-						onClick: () => setConfirmDelete(true),
-						"aria-label": t("act.deleteOf", { title: item.title || t(kindKey) }),
-						children: [
-							/* @__PURE__ */ jsx(Trash2, {
-								size: 14,
-								"aria-hidden": true
-							}),
-							" ",
-							t("act.delete")
-						]
-					}),
-					confirmDelete && /* @__PURE__ */ jsxs("span", {
-						role: "group",
-						"aria-label": t("act.deleteAsk"),
-						style: {
-							display: "inline-flex",
-							gap: 6,
-							alignItems: "center"
-						},
-						children: [
-							/* @__PURE__ */ jsx("span", {
-								style: { fontSize: 12 },
-								children: t("act.deleteAsk")
-							}),
-							/* @__PURE__ */ jsx("button", {
-								type: "button",
-								className: "ps-act",
-								autoFocus: true,
-								onClick: () => void act(() => studio.deleteLocal(item.id), t("act.deleted")),
-								children: t("yes")
-							}),
-							/* @__PURE__ */ jsx("button", {
-								type: "button",
-								className: "ps-act",
-								onClick: () => setConfirmDelete(false),
-								children: t("no")
-							})
-						]
-					})
-				]
-			})
-		]
 	});
 }
 // src/index.tsx

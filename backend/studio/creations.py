@@ -42,6 +42,7 @@ class Creations:
         self._client = client
         self._remote: tuple[float, list[dict[str, Any]], str | None] = (0.0, [], None)
         self._lock = threading.Lock()
+        self.on_delete_local: Callable[[str], None] = lambda cid: None
 
     # -- local ----------------------------------------------------------------
     def _meta_path(self, cid: str) -> Path:
@@ -109,6 +110,7 @@ class Creations:
         f = self._file(m)
         if f:
             f.unlink()
+        self.on_delete_local(cid)  # its preview goes too (R14.7)
         if m.get("remoteUrl"):
             m["file"] = None
             self.store.write_json(self._meta_path(cid), m)
@@ -130,10 +132,13 @@ class Creations:
                 url = it.get("output_url") or it.get("output_video_url")
                 if not url or not str(it.get("id", "")).isdigit():
                     continue
+                # image_url is the photo the video started from (petiht_pro.php gallery): its poster.
+                poster = it.get("image_url") if isinstance(it.get("image_url"), str) and str(it.get("image_url")).startswith("http") else None
                 items.append({
                     "id": f"pp-{it['id']}", "kind": "video", "tool": "video", "title": "Petiht video",
                     "prompt": str(it.get("prompt") or "")[:300], "createdAt": _norm_time(it.get("created_at")),
-                    "remoteUrl": url, "hasLocal": False, "size": None, "mediaType": None, "source": "petiht", "origin": "petiht",
+                    "remoteUrl": url, "posterUrl": poster, "hasLocal": False, "size": None, "mediaType": None,
+                    "source": "petiht", "origin": "petiht",
                 })
             sk = (c.get("ai/skills/gallery").get("data") or {}).get("runs") or []
             for run in sk:
@@ -187,8 +192,13 @@ class Creations:
                     return self._public(local)
             new = self.reserve_id()
             path, _ = self._client().download(it["remoteUrl"], self.store.creations_dir, new)
-            return self.add(kind=it["kind"], tool=it["tool"], title=it["title"], prompt=it["prompt"], file=path,
+            item = self.add(kind=it["kind"], tool=it["tool"], title=it["title"], prompt=it["prompt"], file=path,
                             remote_url=it["remoteUrl"], source="petiht", cid=new)
+            if it.get("posterUrl"):
+                meta = self.get(new)
+                meta["posterUrl"] = it["posterUrl"]
+                self.store.write_json(self._meta_path(new), meta)
+            return item
         meta = self.get(cid)
         if self._file(meta):
             return self._public(meta)

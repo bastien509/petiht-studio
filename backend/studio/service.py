@@ -12,6 +12,7 @@ from .account import Account
 from .brandkit import BrandKit
 from .creations import Creations
 from .jobs import JobManager
+from .media import Media
 from .petiht import PetihtClient, PetihtError, sniff_image
 from .router import route
 from .store import MAX_PHOTO, DataStore
@@ -25,6 +26,8 @@ class Studio:
         self.account = Account(self.store, self.client)
         self.brandkit = BrandKit(self.store)
         self.creations = Creations(self.store, self.client)
+        self.media = Media(self.store, self.creations, self.client)
+        self.creations.on_delete_local = self.media.forget
         self.jobs = JobManager(self.store, self.client, self.creations, self.brandkit, owner=owner,
                                poll_scale=poll_scale, max_polls=max_polls, workers=workers, on_error=self.on_error)
 

@@ -75,9 +75,12 @@ class FakePetiht:
     drop_answer_on: set = field(default_factory=set)
     # override the cost the next config call reports, to simulate a price change between quote and job
     price_bumps: dict = field(default_factory=dict)
+    # seconds to wait before answering a media file (a slow download)
+    media_delay: float = 0.0
 
     def __post_init__(self) -> None:
         self.requests: list[Rec] = []
+        self.media_requests: list[tuple[str, dict[str, str]]] = []  # (path, headers) of media GETs
         self.header_failures: list[str] = []
         self.tokens: set[str] = set()
         self.lock = threading.Lock()
@@ -217,6 +220,9 @@ def _make_handler(f: FakePetiht):
             hdrs = {k.lower(): v for k, v in self.headers.items()}
             try:
                 if u.path.startswith("/content/uploads/"):
+                    f.media_requests.append((u.path, hdrs))
+                    if f.media_delay:
+                        time.sleep(f.media_delay)
                     item = f.files.get(u.path)
                     raise _Reply(200, raw=item) if item else _Reply(404, raw=(b"not found", "text/plain"))
                 if not u.path.startswith("/apis/php/"):
@@ -400,7 +406,7 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
             raise _err(402, f"Not enough video credits. Cost: {cost:g}")
         f.video_credits -= cost
         gid = f.next_id()
-        f.ppv[gid] = {"polls": 0, "fail": f.uploads.get(img) in f.fail_names, "prompt": prompt, "feature": feature,
+        f.ppv[gid] = {"polls": 0, "fail": f.uploads.get(img) in f.fail_names, "prompt": prompt, "feature": feature, "image": img,
                       "duration": d, "resolution": res, "cost": cost, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
                       "aspect": body.get("aspect_ratio", "9:16")}
         if path in f.drop_answer_on:
@@ -416,7 +422,7 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
         for gid, g in sorted(f.ppv.items(), reverse=True):
             if g.get("out"):
                 items.append({"id": str(gid), "status": "completed", "feature": g["feature"], "prompt": g["prompt"],
-                              "image_url": "", "output_video_url": g["out"], "output_url": g["out"],
+                              "image_url": g.get("image", ""), "output_video_url": g["out"], "output_url": g["out"],
                               "duration": str(g["duration"]), "aspect_ratio": g["aspect"], "resolution": g["resolution"],
                               "cost": str(g["cost"]), "created_at": g["created"]})
         raise _ok({"items": items, "has_more": False})

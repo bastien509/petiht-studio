@@ -6,7 +6,15 @@ Kiroween 2026 · Built with **Kiro** (IDE) for **Kiro Crew** · MIT license · A
 
 ![The Petiht Studio page in the layout test's stub host: command bar, Video panel with Petiht's price, jobs, gallery](docs/img/stub-host-video-panel.png)
 
-*Screenshot of the page in the **stub host** used by the browser test (fake data), not in Kiro Crew. Screenshots inside Kiro Crew are placeholders until the app is trusted and enabled; see [`docs/img/README.md`](docs/img/README.md).*
+| Gallery with previews | Large preview |
+|---|---|
+| ![Gallery cards with picture previews, play marks on videos, one video without a poster](docs/img/stub-host-gallery.png) | ![The large preview of a photo with Download, Open folder and Close](docs/img/stub-host-preview.png) |
+
+| One photo added | A batch of photos |
+|---|---|
+| ![Restore with one photo: thumbnail, file name, size, Replace, Remove](docs/img/stub-host-upload-single.png) | ![Restore with three photos: count, thumbnail grid with a Remove on each, N × Petiht price](docs/img/stub-host-upload-batch.png) |
+
+*Screenshots of the page in the **stub host** used by the browser test (fake data, drawn pictures), not in Kiro Crew; see [`docs/img/README.md`](docs/img/README.md).*
 
 ## Who it is for
 
@@ -23,7 +31,8 @@ Small creators, shops and families in Haiti and the diaspora already use **Petih
 | **Telenovela** | Series with a saved cast (`ai/telenovela/*`): create a series, add characters from photos (Petiht describes them), write the next episode with @Tags (free), then make the video. |
 | **Skills** | Petiht's one-tap recipes (`ai/skills/*`), with their image, text, choice and date inputs. |
 | **Brand kit** (new) | A shop's name, logo, colours, slogan and preferred style, saved on this computer only. One toggle adds it to any prompt, so every video and photo stays on brand. The counters include it. |
-| **Gallery** | Local copies plus your Petiht gallery, newest first, filters All / Photos / Videos / Episodes. On hover or keyboard focus: Download (or Keep a copy), Open folder, Copy link, Delete local copy. |
+| **Gallery** | Local copies plus your Petiht gallery, newest first, filters All / Photos / Videos / Episodes. Every card has a picture: a small JPEG preview for photos, a poster for videos (Petiht's own picture, or a frame when `ffmpeg` is installed) with a play mark. Click a card for a large preview: the full photo, or the video playing, with Download, Open folder and Close. On hover or keyboard focus: Download (or Keep a copy), Open folder, Copy link, Delete local copy. |
+| **Upload previews** | The photo you add shows in the drop zone: a sharp thumbnail, its name and size, Replace and Remove. Several photos for a batch show as a grid with a Remove on each and the count. |
 | **Live jobs** | Every generation runs as a job with a live status: sending the photo, checking Petiht's price, Petiht is making it, saving a copy, done. |
 | **Agents (MCP)** (new) | Five tools for Kiro Crew agents. Paid tools need `confirm_price` equal to the price Petiht just returned. |
 | **Three languages** | English (default), Kreyòl, French. |
@@ -44,7 +53,9 @@ Requires Kiro Crew 0.14.1 or later (the `credentials/` directory mask needs it).
 kirocrew app install ./petiht
 ```
 
-Then open the Kiro Crew dashboard, **trust** and **enable** "Petiht Studio" (third-party app backends stay off until you trust them).
+Then open the Kiro Crew dashboard, **trust** and **enable** "Petiht Studio" (third-party app backends stay off until you trust them). After an update of this folder, use **Sync** on the app's card in the Library (or run the install again; the app's `data/` is kept).
+
+Optional helpers, detected at run time: **Pillow** makes the small JPEG previews (Kiro Crew's own Python includes it); an **`ffmpeg`** on PATH gives local videos a poster frame. Without them, photos are shown full size and videos show a play placeholder.
 
 ## Set up
 
@@ -90,6 +101,7 @@ The job only asks; the owner answers in chat, and only then does the agent call 
 | All Petiht calls go through the backend | The page talks only to `/apps/petiht-studio/api/*`. Media comes from the backend as bytes (`api.raw()` → blob URLs); the page never loads a Petiht URL. |
 | Gateway signature | Every route except `/health` checks `X-KiroCrew-Proxy` (and v2 with a replay cache when present) with Kiro Crew's own `verify_proxy_request`, as Dokiman Desk does. Tested on each of the 26 signed routes: missing, wrong and stale signatures get 401 and Petiht receives nothing. |
 | Only Petiht | The API address must be https on `petiht.com` or a subdomain (loopback allowed for tests and local development). Redirects are followed only to the same origin, so the API key header never goes to another host. Media is downloaded only from Petiht, the API host, or a host Petiht returned for your own uploads, without Petiht headers, size-capped. |
+| Gallery media | Petiht gallery media is downloaded by the backend into `data/cache/media/` (same host rules, no Petiht headers, 300 MB per file, 2 GiB in total, oldest removed first) and served through the signed routes `/api/media/<id>/thumb` and `/api/media/<id>/full`. A download that takes longer than 20 s answers "still fetching" (202) so the gateway's 30 s limit is never hit. |
 | Input checks | Body caps (64 KiB JSON, 16 MiB for a photo), photo type by magic bytes, enums for durations, shapes and qualities, files served only from `data/creations/`. |
 | Tests never call Petiht | A fake Petiht on 127.0.0.1 checks every header the real server checks. |
 
@@ -101,13 +113,13 @@ Two assumptions to know about:
 
 | Suite | Result (3 Dec 2026, this machine) |
 |---|---|
-| `pytest tests -q` (Python 3.12.10 venv, includes the real-browser test) | **145 passed** |
-| `pytest tests -q -m "not browser"` (the save hook's command) | **144 passed**, 1 deselected |
-| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 113 kB, host modules only |
-| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed (21 checks: layout, colors, contrast ≥ 4.5:1, no purple, names, focus ring, command bar) |
-| `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 | passed |
+| `pytest tests -q` (Python 3.12.10 venv with Pillow 13.0.0, includes the real-browser test) | **167 passed** |
+| `pytest tests -q -m "not browser"` (the save hook's command) | **166 passed**, 1 deselected |
+| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 131 kB, host modules only |
+| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed (49 checks: layout, colors, contrast ≥ 4.5:1, no purple, names, focus ring, command bar, upload previews, gallery pictures, large preview, chip icon) |
+| `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 (Pillow 13.0.0) | passed (including a JPEG preview from the media route) |
 
-Covered: sign-in success and failure, two-factor (code and fallback message), password never stored, secrets never returned or logged, price shown equals the fake Petiht's price, paid call refused without or with a wrong confirmation, price change between quote and job, lost answer on a paid call never retried, polling to done, download to `data/creations/`, batch restore with one failure, batch stopping when credits run out, resume after restart (poll only), brand kit and word limits, gallery merge, filters, keep and delete local copies, foreign media host refused, MCP paid tools refused without `confirm_price`, gateway signature on every route except `/health`, keyword routing in Kreyòl, French and English, i18n catalogs complete, no purple in sources, icon and screenshots, layout in a real browser.
+Covered: sign-in success and failure, two-factor (code and fallback message), password never stored, secrets never returned or logged, price shown equals the fake Petiht's price, paid call refused without or with a wrong confirmation, price change between quote and job, lost answer on a paid call never retried, polling to done, download to `data/creations/`, batch restore with one failure, batch stopping when credits run out, resume after restart (poll only), brand kit and word limits, gallery merge, filters, keep and delete local copies, foreign media host refused, gallery previews for local and Petiht items (JPEG ≤ 480 px, Petiht poster, ffmpeg poster frame, fallback without Pillow, download once and cache, "still fetching" then ready, size cap, cache budget, preview deleted with the local copy), MCP paid tools refused without `confirm_price`, gateway signature on every route except `/health`, keyword routing in Kreyòl, French and English, i18n catalogs complete, no purple in sources, icon and screenshots, layout in a real browser.
 
 ```bash
 python -m venv .venv && .venv/Scripts/python -m pip install pytest   # macOS/Linux: .venv/bin/python
@@ -127,12 +139,13 @@ ui/                     the dashboard page (React + Kiro Crew SDK) -> ui/dist/in
 tests/                  pytest suite and the fake Petiht server
 tools/                  smoke run on Kiro Crew's Python, icon generator
 .kiro/                  steering, spec (requirements, design, tasks), the save hook
-docs/                   build journal, screenshots
+docs/                   build journal, screenshots (stub host)
 ```
 
 ## How it was built
 
 - **With Kiro (IDE agent), the Kiro way**: steering files first (`.kiro/steering/`: product, tech, structure, and security with the eight hard rules), then a spec (`.kiro/specs/petiht-studio/`: EARS requirements, design, tasks), then an agent hook that runs the backend tests whenever a backend file is saved, then the tasks one by one, each ticked only when its tests passed. The build log with every failure is in [`docs/kiro-journal.md`](docs/kiro-journal.md).
 - **Kiro Crew** was used as the platform and reference: its CLI (`kirocrew app init` to compare with the scaffold, `kirocrew app install`, `kirocrew app info`), its bundled Python for the smoke run and manifest validation, and its installed code read (read-only) to learn how apps declare MCP servers, credential masks and the proxy signature.
-- **Outside Kiro Crew**: the page was built with Node/Vite on this machine; tests ran in a local Python venv and headless Chrome; the Petiht source (`community2`) and Dokiman Desk were only read. Petiht's live API was never called. Nothing was run inside the Kiro Crew dashboard during this build: the app is installed, but trusting and enabling it is the owner's step, so behaviour inside the dashboard (and the screenshots there) is not verified yet.
+- **Outside Kiro Crew**: the page was built with Node/Vite on this machine; tests ran in a local Python venv and headless Chrome; the Petiht source (`community2`) and Dokiman Desk were only read. Tests never call Petiht's live API.
+- **Inside Kiro Crew**: the owner trusted and enabled the app and tested it with a real Petiht account: sign-in, prices and generation work. That test found the gallery media problems fixed in the second round (journal steps 9-12). For that round, the live dashboard was only inspected read-only (gateway headers and bytes, the page in headless Chrome); the fixed build has not been run inside Kiro Crew yet: it needs a Sync of the installed copy.
 - The Kreyòl and French texts were written during this build and need a native speaker's review.

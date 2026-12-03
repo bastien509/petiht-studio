@@ -197,12 +197,22 @@ export function studioApi(api: AppApi) {
       throw toStudioError(e)
     }
   }
-  const blobUrl = async (path: string): Promise<string> => {
+  /**
+   * Media bytes through the SDK's signed `raw()` (published AppApi; HTTP errors throw
+   * AppApiError with the body). A 202 counts as success for fetch, so it is checked
+   * here: the backend is still fetching the file from Petiht (MEDIA_PREPARING).
+   */
+  const blobUrl = async (path: string, signal?: AbortSignal): Promise<string> => {
     try {
-      const res = api.raw ? await api.raw(`${API_BASE}${path}`) : await fetch(`${API_BASE}${path}`, { credentials: 'same-origin' })
-      if (!res.ok) throw new StudioError('NOT_FOUND', `HTTP ${res.status}`)
+      const res = api.raw ? await api.raw(`${API_BASE}${path}`, { signal }) : await fetch(`${API_BASE}${path}`, { credentials: 'same-origin', signal })
+      if (res.status === 202) {
+        await res.body?.cancel()
+        throw new StudioError('MEDIA_PREPARING', 'still fetching from Petiht')
+      }
+      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { body: await res.text() })
       return URL.createObjectURL(await res.blob())
     } catch (e) {
+      if ((e as Error)?.name === 'AbortError') throw e
       throw toStudioError(e)
     }
   }
@@ -222,7 +232,10 @@ export function studioApi(api: AppApi) {
     job: (id: string) => get<{ job: Job }>(`/jobs/${encodeURIComponent(id)}`),
     jobs: () => get<{ jobs: Job[] }>('/jobs'),
     creations: (filter: string) => get<{ items: Creation[]; remoteError: string | null }>(`/creations?filter=${encodeURIComponent(filter)}`),
-    mediaUrl: (id: string) => blobUrl(`/creations/${encodeURIComponent(id)}/file`),
+    /** A small preview (JPEG thumbnail, or a video's poster) of a local or Petiht gallery item. */
+    thumbUrl: (id: string, signal?: AbortSignal) => blobUrl(`/media/${encodeURIComponent(id)}/thumb`, signal),
+    /** The full photo or video, local or cached from Petiht by the backend. */
+    fullUrl: (id: string, signal?: AbortSignal) => blobUrl(`/media/${encodeURIComponent(id)}/full`, signal),
     keepCopy: (id: string) => post<{ item: Creation }>(`/creations/${encodeURIComponent(id)}/download`, {}),
     deleteLocal: (id: string) => post<{ item: Creation }>(`/creations/${encodeURIComponent(id)}/delete-local`, {}),
     openFolder: (id?: string) => post<{ opened: boolean }>('/creations/open-folder', id ? { id } : {}),

@@ -31,6 +31,7 @@ from typing import Any, Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from studio.media import MEDIA_ID, MediaPreparing  # noqa: E402
 from studio.petiht import PetihtError  # noqa: E402
 from studio.service import Studio  # noqa: E402
 
@@ -83,6 +84,7 @@ STATUS_FOR = {
     "NOT_CONFIGURED": 409, "NOT_SIGNED_IN": 409, "TWO_FACTOR_REQUIRED": 409, "CONFIRM_PRICE_REQUIRED": 409,
     "PRICE_CHANGED": 409, "BAD_API_KEY": 422, "VERIFIED_ONLY": 422, "MEDIA_HOST_NOT_ALLOWED": 422,
     "NOT_ENOUGH_CREDITS": 402, "PETIHT_UNREACHABLE": 502, "PETIHT_ERROR": 502, "PETIHT_TIMEOUT": 504,
+    "NO_POSTER": 404,
 }
 
 
@@ -91,6 +93,20 @@ class File:
 
     def __init__(self, path: Path, ctype: str) -> None:
         self.path, self.ctype = path, ctype
+
+
+class Reply:
+    """A JSON answer with a status other than 200 (202 while media is still downloading)."""
+
+    def __init__(self, status: int, data: dict[str, Any]) -> None:
+        self.status, self.data = status, data
+
+
+def _media_answer(st: Studio, get: Callable[[str], Path], mid: str) -> File | Reply:
+    try:
+        return _media(st, get(mid))
+    except MediaPreparing:
+        return Reply(202, {"code": "MEDIA_PREPARING", "error": "Petiht Studio is fetching this from Petiht. Ask again in a moment."})
 
 
 def _s(body: dict[str, Any], key: str, required: bool = True) -> str | None:
@@ -104,6 +120,7 @@ def _s(body: dict[str, Any], key: str, required: bool = True) -> str | None:
 
 Handler = Callable[[Studio, dict[str, Any], dict[str, str], dict[str, list[str]]], Any]
 ID = r"(?P<id>[a-z0-9][a-z0-9_-]{5,63})"
+MID = rf"(?P<id>{MEDIA_ID})"  # a local creation or a Petiht gallery item (pp-1 is shorter than ID allows)
 
 
 def _health(st: Studio, *_: Any) -> dict[str, Any]:
@@ -132,7 +149,9 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("GET", r"/api/jobs/" + ID, lambda st, b, p, q: {"job": st.jobs.get(p["id"])}, 0),
     ("GET", r"/api/creations", lambda st, b, p, q: st.creations.list((q.get("filter") or ["all"])[0]), 0),
     ("GET", r"/api/creations/" + ID + r"/file", lambda st, b, p, q: _media(st, st.creations.file_path(p["id"])), 0),
-    ("POST", r"/api/creations/" + ID + r"/download", lambda st, b, p, q: {"item": st.creations.download(p["id"])}, MAX_JSON),
+    ("GET", r"/api/media/" + MID + r"/thumb", lambda st, b, p, q: _media_answer(st, st.media.thumb, p["id"]), 0),
+    ("GET", r"/api/media/" + MID + r"/full", lambda st, b, p, q: _media_answer(st, st.media.full, p["id"]), 0),
+    ("POST", r"/api/creations/" + MID + r"/download", lambda st, b, p, q: {"item": st.creations.download(p["id"])}, MAX_JSON),
     ("POST", r"/api/creations/" + ID + r"/delete-local", lambda st, b, p, q: {"item": st.creations.delete_local(p["id"])}, MAX_JSON),
     ("POST", r"/api/creations/open-folder", lambda st, b, p, q: {"opened": st.creations.open_folder(_s(b, "id", False))}, MAX_JSON),
     ("GET", r"/api/brandkit", lambda st, b, p, q: {"brandkit": st.brandkit.get(), "suffix": st.brandkit.suffix()}, 0),
@@ -235,6 +254,8 @@ def make_handler(studio: Studio) -> type[BaseHTTPRequestHandler]:
                 out = handler(studio, body, params, parse_qs(query))
                 if isinstance(out, File):
                     self._file(out)
+                elif isinstance(out, Reply):
+                    self._json(out.status, out.data)
                 else:
                     self._json(200, out)
             except PetihtError as e:

@@ -155,3 +155,32 @@ Body caps: 64 KiB for JSON routes, 16 MiB for `/api/photos` (a 10 MiB photo in b
 - Secrets: a test signs in, uses every route, and asserts the key, secret, token and password never appear in any answer, any log record (caplog) or the job/creation files; the credentials file holds no password.
 - UI: source checks (no purple hex, no Tailwind arbitrary values, labels), bundle imports only host modules, real-browser layout test (sections not clipped, page scrolls, Make visible, command bar routes, contrast of key text ≥ 4.5).
 - Smoke: `tools/smoke_run.py` starts the real backend on Kiro Crew's bundled Python against the fake Petiht.
+
+## 11. Gallery media (R14-R17, after the live test)
+
+### What the live check showed
+- Gateway: `routes_proxy.handle_app_api_proxy` relays the backend's status, headers (minus hop-by-hop) and body chunk by chunk, `auto_decompress=False`, no size cap; the 30 s total bound (`asyncio.timeout(_PROXY_TIMEOUT)`) also covers the body for anything that is not `text/event-stream`. Through the live gateway, `GET /creations/<id>/file` for the 3.2 MB PNG answered 200, `image/png`, `Content-Length: 3226437`, byte-identical, in 48 ms.
+- SDK: `AppApi.raw(path, init)` is published (`/vendor/kirocrew-app-sdk.d.ts`: "Unparsed successful response for downloads or streaming; HTTP failures still throw AppApiError"). Note: a 202 is "successful", so the page checks the status itself.
+- CSP of the dashboard document: `img-src 'self' data: blob: https:`, `media-src 'self' blob:`. Blob URLs work for images and videos. (`app_frame.py`'s `media-src 'none'` is for `contributes` frames only, not pages.)
+- In a headless Chrome on the live page, with the build installed on 3 Dec, the local photo card displayed the PNG (natural width 1536). The failure the owner saw did not reproduce. What the page did have: the gallery reloaded on every render (2 s, during job polling), a failed preview stayed "Loading…" forever with no retry, a full 3.2 MB PNG was decoded for a 200 px card, and Petiht gallery items had no media path at all.
+
+### Backend
+- `studio/media.py` · `Media(store, creations, client)`:
+  - Media ids: local `cr-<16 hex>`, Petiht video `pp-<id>`, Petiht skill picture `sk-<run>-<i>`.
+  - `full(id)`: local file; or the cached copy in `data/cache/media/<id>.<ext>`, downloaded with `PetihtClient.download` (allowed hosts, no Petiht headers, cap 300 MB).
+  - `thumb(id)`: cached JPEG in `data/cache/thumbs/<id>.jpg`, rebuilt when the source is newer. Photo → Pillow thumbnail (480 px, EXIF orientation, alpha flattened on the card color, JPEG q 80), or the original when Pillow is missing. Video → Petiht's `image_url` poster when given, else an `ffmpeg` frame (0.5 s, scaled to 480 px, 20 s timeout, no shell) when `ffmpeg` is on PATH and the file is local or cached, else `NO_POSTER` (404).
+  - Downloads run in a background thread per id (one at a time per id); a caller waits up to 20 s, then gets `MediaPreparing` → 202 `MEDIA_PREPARING`. A failed download is remembered for 30 s.
+  - Cache budget 2 GiB, oldest first. `Creations.delete_local` also removes the id's preview.
+- Pillow and ffmpeg are optional and feature-detected. Kiro Crew's bundled Python has Pillow 13.0.0; the test venv pins the same version.
+- Routes: `GET /api/media/<mid>/thumb`, `GET /api/media/<mid>/full` (signed like every route). `POST /api/creations/<mid>/download` accepts the short Petiht ids too.
+
+### Page
+- `Tile`: a button over the picture (`Open preview of …`). The picture is `thumb` loaded with `api.raw()` when the card scrolls into view; 202 → ask again after 1.5 s (up to 20 times); error → "Preview not available" with Retry; `NO_POSTER` → film placeholder. Video cards get a play mark. In-flight loads are aborted on unmount (AbortController).
+- `Preview` dialog (`role=dialog`, `aria-modal`, Escape, focus to Close on open and back to the card on close): full photo, or the video with `controls autoPlay`; Download (saves the loaded blob), Open folder, Close.
+- `DropZone`: single file → thumbnail (contain, rounded, dark), name, size, Replace, Remove; several → count, grid of 72 px thumbnails each with a named Remove button, Add more, Remove all. Object URLs are revoked when the files change or the zone unmounts.
+- `t` is memoised per language; the gallery's load effect depends only on filter, refresh key and sign-in.
+- Chip icons get their color from state (yellow, or the dark text color on the selected chip) and the stylesheet says the same.
+
+### Tests
+- pytest: thumb/full for local photos (JPEG ≤ 480 px; full = original bytes), Pillow missing → original, remote skill picture and remote video (download once, cached, served), Petiht poster for a remote video, foreign host refused with nothing fetched, size cap, `MEDIA_PREPARING` then ready, ffmpeg poster from a real tiny MP4 (skipped without ffmpeg), not-a-video → `NO_POSTER`, delete local removes the preview, every new route signed.
+- Browser: upload previews (single: thumbnail contain + rounded, name, size, Replace, Remove; batch: count, grid, per-photo Remove) with real files set through DevTools, every gallery tile shows a loaded picture (local and Petiht), video tiles have a play mark, preview opens on click with Download/Open folder/Close, Escape closes and focus returns, the selected Video chip's icon is drawn with contrast ≥ 3:1.

@@ -43,8 +43,14 @@ export const STYLE_SHEET = `
 .ps-chip { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid ${C.border}; background: ${C.panel2}; color: ${C.text}; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .ps-chip:hover { border-color: ${C.yellow}; }
 .ps-chip[aria-checked="true"] { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; font-weight: 700; }
-.ps-chip svg { color: ${C.yellow}; }
+.ps-chip svg { color: ${C.yellow}; flex: none; }
 .ps-chip[aria-checked="true"] svg { color: ${C.onYellow}; }
+.ps-tile-media:hover img { transform: scale(1.03); }
+.ps-tile-media img { transition: transform .15s; }
+.ps-thumb { background: ${C.page}; border: 1px solid ${C.border}; border-radius: 10px; object-fit: contain; display: block; }
+.ps-x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 999px; border: 1px solid ${C.border}; background: rgba(15,18,22,.88); color: ${C.text}; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.ps-x:hover { border-color: ${C.yellow}; }
+@media (prefers-reduced-motion: reduce) { .ps-tile-media img { transition: none; } }
 .ps-input { width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid ${C.border}; background: ${C.page}; color: ${C.text}; }
 .ps-input:focus-visible { border-color: ${C.yellow}; }
 .ps-drop { border: 2px dashed #5B6573; border-radius: 12px; padding: 20px; text-align: center; color: ${C.muted}; cursor: pointer; background: ${C.page}; }

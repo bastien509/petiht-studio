@@ -54,8 +54,11 @@ def call(base, method, path, body=None, signed=True, secret=PROXY_SECRET, raw_an
 
 
 def concrete(rx):
-    return (rx.replace("(?P<id>[a-z0-9][a-z0-9_-]{5,63})", "cr-0123456789abcdef")
+    out = (rx.replace(server.MID, "pp-1")
+             .replace("(?P<id>[a-z0-9][a-z0-9_-]{5,63})", "cr-0123456789abcdef")
               .replace("(?P<action>series-get|series-save|character-save|episode-new|episode-save)", "series-get"))
+    assert "(" not in out and "\\" not in out, f"route pattern not made concrete: {out}"
+    return out
 
 
 def test_health_is_the_only_unsigned_route(app):
@@ -151,6 +154,35 @@ def test_full_flow_and_no_secret_ever_leaves(app, fake, caplog):
     for p in (st.store.root / "jobs").glob("*.json"):
         text = p.read_text(encoding="utf-8")
         assert all(s_ not in text for s_ in secrets_)
+
+
+def test_media_routes(app, fake):
+    from test_media import local_photo, ppv_item, skill_run
+
+    base, st = app
+    st.account.save_settings(baseUrl=fake.base_url, apiKey=API_KEY, apiSecret=API_SECRET)
+    st.account.sign_in(USERNAME, PASSWORD)
+    cid, path = local_photo(st)
+    s, body, h = call(base, "GET", f"/api/media/{cid}/thumb", raw_answer=True)
+    assert s == 200 and h["Content-Type"] == "image/jpeg" and body[:3] == b"\xff\xd8\xff"
+    s, body, h = call(base, "GET", f"/api/media/{cid}/full", raw_answer=True)
+    assert s == 200 and h["Content-Type"] == "image/png" and body == path.read_bytes()
+    assert int(h["Content-Length"]) == len(body)
+    mid = ppv_item(fake, poster=False)
+    s, out, _ = call(base, "GET", f"/api/media/{mid}/thumb")
+    assert (s, out["code"]) == (404, "NO_POSTER")
+    sk, _ = skill_run(fake)
+    fake.media_delay = 0.5
+    st.media.wait = 0.05
+    s, out, _ = call(base, "GET", f"/api/media/{sk}/full")
+    assert (s, out["code"]) == (202, "MEDIA_PREPARING")
+    time.sleep(0.8)
+    s, body, h = call(base, "GET", f"/api/media/{sk}/full", raw_answer=True)
+    assert s == 200 and h["Content-Type"] == "image/png"
+    assert call(base, "GET", "/api/media/..%2Fcredentials/full")[0] == 404
+    # Keep a copy accepts the short Petiht ids.
+    s, out, _ = call(base, "POST", f"/api/creations/{mid}/download", {})
+    assert s == 200 and out["item"]["hasLocal"]
 
 
 def test_body_caps_and_bad_json(app):

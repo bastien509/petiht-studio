@@ -99,6 +99,20 @@ def main() -> int:
         items = call("GET", "/api/creations?filter=photos")[1]["items"]
         steps["gallery photos"] = len(items)
         steps["media bytes"] = call("GET", f"/api/creations/{items[0]['id']}/file")[1] if items else None
+        # Gallery media routes (R14) with this interpreter's Pillow.
+        try:
+            import PIL  # noqa: F401
+            steps["pillow"] = PIL.__version__
+        except ImportError:
+            steps["pillow"] = None
+        cid = items[0]["id"]
+        for which in ("thumb", "full"):
+            req = urllib.request.Request(base + f"/api/media/{cid}/{which}")
+            ts = str(int(time.time()))
+            msg = f"{ts}:GET:/api/media/{cid}/{which}:{hashlib.sha256(b'').hexdigest()}"
+            req.add_header("X-KiroCrew-Proxy", f"{ts}:{hmac.new(proxy.encode(), msg.encode(), hashlib.sha256).hexdigest()}")
+            with urllib.request.urlopen(req, timeout=30) as r:
+                steps[f"media {which}"] = {"status": r.status, "type": r.headers.get("Content-Type"), "bytes": len(r.read())}
         steps["petiht generate calls"] = len(fake.calls("ai/quick-post/generate"))
         steps["header failures at fake Petiht"] = fake.header_failures
 
@@ -136,6 +150,9 @@ def main() -> int:
         ok = (
             steps["unsigned /api/status"] == 401
             and steps["confirmed job"]["state"] == "done"
+            and steps["media thumb"]["status"] == 200
+            and steps["media thumb"]["type"] == ("image/jpeg" if steps["pillow"] else "image/png")
+            and steps["media full"]["type"] == "image/png"
             and steps["job without confirmation"][0] == 409
             and steps["petiht generate calls"] == 1
             and steps["petiht generate calls after mcp"] == 1

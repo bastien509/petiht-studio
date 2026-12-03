@@ -1,6 +1,6 @@
 /** Small shared pieces: fields, drop zone, prompt box, choice cards, price card, notices. */
-import { AlertTriangle, CheckCircle2, ImagePlus, Loader2 } from 'lucide-react'
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { AlertTriangle, CheckCircle2, ImagePlus, Loader2, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import type { Quote } from './api'
 import { C } from './theme'
 import type { T } from './i18n'
@@ -62,7 +62,30 @@ export function Spinner({ label }: { label: string }) {
   )
 }
 
-/** Dashed drop zone. Keyboard: Enter or Space opens the file picker. */
+/** Object URLs for the chosen files (this computer only), revoked when the files change (R16.3). */
+function useFileUrls(files: File[]): Map<File, string> {
+  const [urls, setUrls] = useState<Map<File, string>>(new Map())
+  useEffect(() => {
+    const m = new Map(files.map((f) => [f, URL.createObjectURL(f)] as const))
+    setUrls(m)
+    return () => m.forEach((u) => URL.revokeObjectURL(u))
+  }, [files])
+  return urls
+}
+
+export function fileSize(bytes: number): string {
+  const nf = (n: number, d: number) => n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d })
+  return bytes >= 1024 * 1024 ? `${nf(bytes / 1048576, 1)} MB` : `${nf(Math.max(1, Math.round(bytes / 1024)), 0)} KB`
+}
+
+const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
+
+/**
+ * Dashed drop zone with a preview of what was chosen (R16).
+ * Empty: the dashed zone (Enter or Space opens the picker). One photo: a sharp thumbnail
+ * (contain, rounded, dark), name, size, Replace, Remove. Several: count, a grid of small
+ * thumbnails with a Remove each, Add more, Remove all.
+ */
 export function DropZone({
   t,
   label,
@@ -82,44 +105,92 @@ export function DropZone({
   const folderInput = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const id = useId()
+  const urls = useFileUrls(files)
+  const appendRef = useRef(false)
   const pick = (list: FileList | null) => {
-    const all = Array.from(list ?? []).filter((f) => /^image\/(jpeg|png|gif|webp)$/.test(f.type))
-    onFiles(multiple ? all : all.slice(0, 1))
+    const chosen = Array.from(list ?? []).filter((f) => /^image\/(jpeg|png|gif|webp)$/.test(f.type))
+    if (!multiple) return chosen[0] ? onFiles([chosen[0]]) : undefined
+    if (chosen.length === 0) return
+    const base = appendRef.current ? files : []
+    appendRef.current = false
+    onFiles([...base, ...chosen.filter((c) => !base.some((b) => sameFile(b, c)))])
   }
+  const open = (append = false) => {
+    appendRef.current = append
+    if (input.current) input.current.value = ''
+    input.current?.click()
+  }
+  const dropHandlers = {
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault()
+      setOver(true)
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      setOver(false)
+      appendRef.current = multiple && files.length > 0
+      pick(e.dataTransfer.files)
+    },
+  }
+  const one = files.length === 1 ? files[0]! : null
   return (
-    <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-      <div
-        role="button"
-        tabIndex={0}
-        aria-describedby={`${id}-d`}
-        aria-label={label}
-        className="ps-drop"
-        data-over={over}
-        onClick={() => input.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            input.current?.click()
-          }
-        }}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setOver(true)
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setOver(false)
-          pick(e.dataTransfer.files)
-        }}
-      >
-        <ImagePlus size={26} color={C.yellow} aria-hidden />
-        <div style={{ fontWeight: 600, color: C.text, marginTop: 6 }}>{label}</div>
-        <div id={`${id}-d`} style={{ fontSize: 13 }}>
-          {files.length === 0 ? t('drop.hint') : files.length === 1 ? files[0]!.name : t('drop.count', { n: files.length })}
+    <div style={{ display: 'grid', gap: 8, marginBottom: 12 }} data-testid="dropzone" data-count={files.length}>
+      {files.length === 0 ? (
+        <div
+          role="button"
+          tabIndex={0}
+          aria-describedby={`${id}-d`}
+          aria-label={label}
+          className="ps-drop"
+          data-over={over}
+          onClick={() => open()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              open()
+            }
+          }}
+          {...dropHandlers}
+        >
+          <ImagePlus size={26} color={C.yellow} aria-hidden />
+          <div style={{ fontWeight: 600, color: C.text, marginTop: 6 }}>{label}</div>
+          <div id={`${id}-d`} style={{ fontSize: 13 }}>{t('drop.hint')}</div>
         </div>
-      </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple={multiple} hidden onChange={(e) => pick(e.target.files)} />
+      ) : one ? (
+        <div className="ps-drop" data-over={over} {...dropHandlers} style={{ cursor: 'default', textAlign: 'left', display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', borderStyle: 'solid' }} data-testid="drop-single">
+          {urls.get(one) && <img src={urls.get(one)} alt={t('drop.previewOf', { name: one.name })} className="ps-thumb" style={{ width: 160, height: 120 }} data-testid="drop-thumb" />}
+          <div style={{ flex: '1 1 180px', minWidth: 0 }}>
+            <div style={{ fontWeight: 600, color: C.text }}>{label}</div>
+            <div style={{ color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={one.name} data-testid="drop-name">{one.name}</div>
+            <div style={{ color: C.muted, fontSize: 13 }} data-testid="drop-size">{fileSize(one.size)}</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="ps-btn" onClick={() => open()} aria-label={t('drop.replaceOf', { name: one.name })}>{t('drop.replace')}</button>
+              <button type="button" className="ps-btn" onClick={() => onFiles([])} aria-label={t('drop.removeOf', { name: one.name })}>{t('drop.remove')}</button>
+              {multiple && <button type="button" className="ps-btn" onClick={() => open(true)}>{t('drop.addMore')}</button>}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="ps-drop" data-over={over} {...dropHandlers} style={{ cursor: 'default', textAlign: 'left', borderStyle: 'solid' }} data-testid="drop-grid">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+            <div style={{ fontWeight: 600, color: C.text, flex: '1 1 auto' }} aria-live="polite" data-testid="drop-count">{t('drop.count', { n: files.length })}</div>
+            <button type="button" className="ps-btn" onClick={() => open(true)}>{t('drop.addMore')}</button>
+            <button type="button" className="ps-btn" onClick={() => onFiles([])}>{t('drop.removeAll')}</button>
+          </div>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))' }}>
+            {files.map((f, i) => (
+              <li key={`${f.name}-${f.size}-${f.lastModified}-${i}`} style={{ position: 'relative' }} data-testid="drop-cell" title={`${f.name} · ${fileSize(f.size)}`}>
+                {urls.get(f) && <img src={urls.get(f)} alt={f.name} className="ps-thumb" style={{ width: '100%', aspectRatio: '1 / 1' }} />}
+                <button type="button" className="ps-x" onClick={() => onFiles(files.filter((x) => x !== f))} aria-label={t('drop.removeOf', { name: f.name })}>
+                  <X size={14} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple={multiple} hidden onChange={(e) => pick(e.target.files)} data-testid="drop-input" />
       {folder && (
         <>
           <input

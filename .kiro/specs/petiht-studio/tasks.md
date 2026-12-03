@@ -39,3 +39,17 @@ Tick a task only when its tests pass. Record each in `docs/kiro-journal.md`.
   - [x] 10.2 README (incl. MCP tools, security notes, weekly content plan, how it was built), `docs/img/` placeholders
   - [x] 10.3 `kirocrew app install`, `kirocrew app info petiht-studio` (not enabled, not trusted)
   - [x] 10.4 Final journal entry with test counts
+
+## After the live test in Kiro Crew (3 Dec 2026)
+- [x] 11. Investigate: gateway proxy and binary answers, `api.raw`, CSP, the live page (read-only) _(R14 findings)_
+- [x] 12. Media backend
+  - [x] 12.1 `studio/media.py`: full and thumb for local and Petiht items, cache under `data/cache/`, allowed hosts, size cap, Petiht poster, ffmpeg poster, Pillow thumbnails with fallback, preparing state, cache budget _(R14.1-R14.7)_
+  - [x] 12.2 Routes `/api/media/<mid>/thumb|full`, short Petiht ids for keep-a-copy _(R14.1)_
+  - [x] 12.3 Tests _(R14)_
+- [x] 13. Page
+  - [x] 13.1 Gallery tiles: thumb via `api.raw`, 202 retry, Retry on error, play mark, abort on unmount, no reload loop _(R14.8-R14.10, R15.3)_
+  - [x] 13.2 Preview dialog _(R15)_
+  - [x] 13.3 Upload previews in every drop zone, batch grid _(R16)_
+  - [x] 13.4 Chip icon color from state _(R17)_
+  - [x] 13.5 Browser test covers the new states; rebuild `ui/dist/index.mjs` _(R14-R17)_
+- [x] 14. Screenshots, README, journal

@@ -7,9 +7,10 @@
  * (gridAutoRows: max-content), the fix Dokiman Desk found for squeezed sections.
  * Checked in a real browser by test/layout.test.mjs.
  */
-import { Brush, Clapperboard, Copy, Download, Film, FolderOpen, Image as ImageIcon, LogOut, Settings, Sparkles, Trash2, Wand2, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { toStudioError, type Creation, type Job, type Lang, type RouteResult, type Status, type StudioApi, type Tool } from './api'
+import { Brush, Clapperboard, Film, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toStudioError, type Job, type Lang, type RouteResult, type Status, type StudioApi, type Tool } from './api'
+import { Gallery } from './gallery'
 import { errorText, LANG_NAMES, LANGS, translator, type MessageKey, type T } from './i18n'
 import { BrandKitPanel, RestorePanel, SkillsPanel, TelenovelaPanel, VideoPanel, type Ctx } from './panels'
 import { C, STYLE_SHEET } from './theme'
@@ -35,7 +36,6 @@ const TOOLS: { id: Tool; icon: typeof Wand2; key: MessageKey }[] = [
   { id: 'skills', icon: Sparkles, key: 'tool.skills' },
   { id: 'brandkit', icon: Brush, key: 'tool.brandkit' },
 ]
-const FILTERS = ['all', 'photos', 'videos', 'episodes'] as const
 
 export interface PageProps {
   studio: StudioApi
@@ -43,11 +43,14 @@ export interface PageProps {
   /** Test hook: open a tool at start. */
   initialTool?: Tool | null
   pollMs?: number
+  /** Test hook: how long to wait before asking again for media Petiht Studio is still fetching. */
+  mediaRetryMs?: number
 }
 
-export default function StudioPage({ studio, initialLang = 'en', initialTool = null, pollMs = 2000 }: PageProps) {
+export default function StudioPage({ studio, initialLang = 'en', initialTool = null, pollMs = 2000, mediaRetryMs }: PageProps) {
   const [lang, setLang] = useState<Lang>(initialLang)
-  const t = translator(lang)
+  // One function per language: a new one each render made the gallery reload every 2 s (R14.10).
+  const t = useMemo(() => translator(lang), [lang])
   const [status, setStatus] = useState<Status | null>(null)
   const [balance, setBalance] = useState<number | null>(null)
   const [backendDown, setBackendDown] = useState(false)
@@ -271,7 +274,8 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
                     }
                   }}
                 >
-                  <Icon size={16} aria-hidden /> {t(x.key)}
+                  {/* Color from state (R17): dark on the selected yellow chip, yellow otherwise. */}
+                  <Icon size={16} color={tool === x.id ? C.onYellow : C.yellow} aria-hidden data-testid={`chip-icon-${x.id}`} /> {t(x.key)}
                 </button>
               )
             })}
@@ -299,7 +303,7 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
 
         {jobs.length > 0 && <JobsStrip t={t} jobs={jobs} />}
 
-        <Gallery t={t} studio={studio} refreshKey={galleryKey} signedIn={!!status?.signedIn} />
+        <Gallery t={t} studio={studio} refreshKey={galleryKey} signedIn={!!status?.signedIn} retryMs={mediaRetryMs} />
       </div>
     </div>
   )
@@ -466,152 +470,3 @@ function JobsStrip({ t, jobs }: { t: T; jobs: Job[] }) {
   )
 }
 
-// ---------------------------------------------------------------- Gallery
-function Gallery({ t, studio, refreshKey, signedIn }: { t: T; studio: StudioApi; refreshKey: number; signedIn: boolean }) {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all')
-  const [items, setItems] = useState<Creation[] | null>(null)
-  const [remoteError, setRemoteError] = useState<string | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
-  const load = useCallback(async () => {
-    try {
-      const d = await studio.creations(filter)
-      setItems(d.items)
-      setRemoteError(d.remoteError)
-    } catch (e) {
-      const err = toStudioError(e)
-      setMsg(errorText(t, err.code, err.message))
-      setItems([])
-    }
-  }, [studio, filter, t])
-  useEffect(() => void load(), [load, refreshKey, signedIn])
-  const act = async (f: () => Promise<unknown>, ok?: string) => {
-    setMsg(null)
-    try {
-      await f()
-      if (ok) setMsg(ok)
-      await load()
-    } catch (e) {
-      const err = toStudioError(e)
-      setMsg(errorText(t, err.code, err.message))
-    }
-  }
-  const filterKeys: Record<string, MessageKey> = { all: 'filter.all', photos: 'filter.photos', videos: 'filter.videos', episodes: 'filter.episodes' }
-  return (
-    <section aria-labelledby="ps-gallery-h" style={SECTION} data-testid="gallery">
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 12 }}>
-        <h2 id="ps-gallery-h" style={{ margin: 0, fontSize: 18, flex: '1 1 auto' }}>{t('gallery.title')}</h2>
-        <div role="radiogroup" aria-label={t('gallery.filter')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {FILTERS.map((f) => (
-            <button key={f} type="button" role="radio" aria-checked={filter === f} className="ps-chip" onClick={() => setFilter(f)}>
-              {t(filterKeys[f]!)}
-            </button>
-          ))}
-        </div>
-      </div>
-      {msg && <div style={{ marginBottom: 10 }}><Notice tone="info">{msg}</Notice></div>}
-      {remoteError && <div style={{ marginBottom: 10 }}><Notice tone="warn">{t('gallery.remoteError', { why: errorText(t, remoteError, '') })}</Notice></div>}
-      {items === null ? (
-        <Spinner label={t('loading')} />
-      ) : items.length === 0 ? (
-        <div data-testid="gallery-empty" style={{ textAlign: 'center', padding: '28px 12px', color: C.muted }}>
-          <Sparkles size={28} color={C.yellow} aria-hidden />
-          <p style={{ color: C.text, fontWeight: 600, margin: '8px 0 4px' }}>{t('gallery.emptyTitle')}</p>
-          <p style={{ margin: 0 }}>{t('gallery.empty')}</p>
-        </div>
-      ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
-          {items.map((it) => (
-            <Tile key={it.id} t={t} studio={studio} item={it} act={act} />
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
-
-function Tile({ t, studio, item, act }: { t: T; studio: StudioApi; item: Creation; act: (f: () => Promise<unknown>, ok?: string) => Promise<void> }) {
-  const [url, setUrl] = useState<string | null>(null)
-  const [visible, setVisible] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const ref = useRef<HTMLLIElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') return setVisible(true)
-    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setVisible(true), { rootMargin: '200px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  useEffect(() => {
-    if (!visible || !item.hasLocal || item.origin !== 'local') return setUrl(null)
-    let u: string | null = null
-    studio.mediaUrl(item.id).then((x) => { u = x; setUrl(x) }).catch(() => setUrl(null))
-    return () => { if (u) URL.revokeObjectURL(u) }
-  }, [visible, item.id, item.hasLocal, item.origin, studio])
-  const isVideo = item.kind !== 'photo'
-  const kindKey: MessageKey = item.kind === 'photo' ? 'kind.photo' : item.kind === 'video' ? 'kind.video' : 'kind.episode'
-  const media: CSSProperties = { width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', display: 'block', background: C.page }
-  const save = () => {
-    if (!url) return
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${item.title || item.id}.${item.mediaType ?? (isVideo ? 'mp4' : 'png')}`.replace(/[\\/:*?"<>|]/g, '_')
-    a.click()
-  }
-  let body: ReactNode
-  if (url) body = isVideo ? <video src={url} controls preload="metadata" style={media} aria-label={item.title} /> : <img src={url} alt={item.title || t(kindKey)} style={media} />
-  else
-    body = (
-      <div style={{ ...media, display: 'grid', placeItems: 'center', color: C.muted }}>
-        <div style={{ textAlign: 'center', padding: 8 }}>
-          {isVideo ? <Film size={28} color={C.yellow} aria-hidden /> : <ImageIcon size={28} color={C.yellow} aria-hidden />}
-          <div style={{ fontSize: 13 }}>{item.origin === 'petiht' ? t('gallery.onPetiht') : item.hasLocal ? t('loading') : t('gallery.noLocal')}</div>
-        </div>
-      </div>
-    )
-  return (
-    <li ref={ref} className="ps-tile" data-testid="tile">
-      {body}
-      <div style={{ padding: '8px 10px' }}>
-        <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.title}>{item.title || t(kindKey)}</div>
-        <div style={{ color: C.muted, fontSize: 12 }}>
-          {t(kindKey)} · {item.createdAt.slice(0, 10)} · {item.origin === 'petiht' ? t('gallery.petiht') : item.source === 'mcp' ? t('gallery.byAgent') : t('gallery.local')}
-        </div>
-      </div>
-      <div className="ps-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 10px 10px' }}>
-        {item.hasLocal ? (
-          <button type="button" className="ps-act" onClick={save} disabled={!url} aria-label={t('act.downloadOf', { title: item.title || t(kindKey) })}>
-            <Download size={14} aria-hidden /> {t('act.download')}
-          </button>
-        ) : (
-          <button type="button" className="ps-act" onClick={() => void act(() => studio.keepCopy(item.id), t('act.kept'))} disabled={!item.remoteUrl} aria-label={t('act.keepOf', { title: item.title || t(kindKey) })}>
-            <Download size={14} aria-hidden /> {t('act.keep')}
-          </button>
-        )}
-        <button type="button" className="ps-act" onClick={() => void act(() => studio.openFolder(item.hasLocal ? item.id : undefined))} aria-label={t('act.folder')}>
-          <FolderOpen size={14} aria-hidden /> {t('act.folder')}
-        </button>
-        <button
-          type="button"
-          className="ps-act"
-          disabled={!item.remoteUrl}
-          onClick={() => void act(() => navigator.clipboard.writeText(item.remoteUrl ?? ''), t('act.copied'))}
-          aria-label={t('act.copyOf', { title: item.title || t(kindKey) })}
-        >
-          <Copy size={14} aria-hidden /> {t('act.copy')}
-        </button>
-        {item.hasLocal && !confirmDelete && (
-          <button type="button" className="ps-act" onClick={() => setConfirmDelete(true)} aria-label={t('act.deleteOf', { title: item.title || t(kindKey) })}>
-            <Trash2 size={14} aria-hidden /> {t('act.delete')}
-          </button>
-        )}
-        {confirmDelete && (
-          <span role="group" aria-label={t('act.deleteAsk')} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-            <span style={{ fontSize: 12 }}>{t('act.deleteAsk')}</span>
-            <button type="button" className="ps-act" autoFocus onClick={() => void act(() => studio.deleteLocal(item.id), t('act.deleted'))}>{t('yes')}</button>
-            <button type="button" className="ps-act" onClick={() => setConfirmDelete(false)}>{t('no')}</button>
-          </span>
-        )}
-      </div>
-    </li>
-  )
-}

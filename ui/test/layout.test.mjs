@@ -22,7 +22,51 @@ import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
+import { deflateSync } from 'node:zlib'
+import { writeFileSync } from 'node:fs'
+
 const here = fileURLToPath(new URL('.', import.meta.url))
+
+/** A real PNG file (sky over a field) to put in the file inputs, like a user's photo. */
+function pngFile(path, w, h, [r1, g1, b1], [r2, g2, b2]) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    return c >>> 0
+  })
+  const crc = (buf) => {
+    let c = 0xffffffff
+    for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8)
+    return (c ^ 0xffffffff) >>> 0
+  }
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4)
+    len.writeUInt32BE(data.length)
+    const td = Buffer.concat([Buffer.from(type), data])
+    const c = Buffer.alloc(4)
+    c.writeUInt32BE(crc(td))
+    return Buffer.concat([len, td, c])
+  }
+  const rows = []
+  for (let y = 0; y < h; y++) {
+    const row = Buffer.alloc(1 + w * 3)
+    const f = y / h
+    for (let x = 0; x < w; x++) {
+      const field = y > h * 0.62 + Math.sin(x / 20) * 8
+      row[1 + x * 3] = field ? 46 : Math.round(r1 + (r2 - r1) * f)
+      row[2 + x * 3] = field ? 125 : Math.round(g1 + (g2 - g1) * f)
+      row[3 + x * 3] = field ? 79 : Math.round(b1 + (b2 - b1) * f)
+    }
+    rows.push(row)
+  }
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(w, 0)
+  ihdr.writeUInt32BE(h, 4)
+  ihdr[8] = 8
+  ihdr[9] = 2
+  writeFileSync(path, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]))
+  return path
+}
 const out = join(here, '.harness')
 await build({ configFile: join(here, 'vite.harness.config.ts') })
 
@@ -67,6 +111,21 @@ const evaluate = async (expression) => {
   const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
   if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? 'evaluate failed')
   return r.result.result.value
+}
+/** Optional (PS_SHOT_DIR): a picture of one element of the stub-host page for docs/img (fake data, not Kiro Crew). */
+const shotOf = async (selector, name) => {
+  const { writeFileSync: write } = await import('node:fs')
+  await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 1700, deviceScaleFactor: 1, mobile: false })
+  await evaluate(`document.getElementById('shell').style.height = '1700px'; document.activeElement?.blur?.(); document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'start' })`)
+  await sleep(600)
+  const r = await evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height } })()`)
+  const pad = 12
+  const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: Math.min(1200, r.w + 2 * pad), height: Math.min(1700, r.h + 2 * pad), scale: 1 } })
+  write(join(process.env.PS_SHOT_DIR, name), Buffer.from(shot.result.data, 'base64'))
+  console.log(`screenshot: ${name}`)
+  await evaluate(`document.getElementById('shell').style.height = '600px'`)
+  await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false })
+  await sleep(200)
 }
 const key = async (k, code, keyCode) => {
   // Enter needs its text ("\r") for the browser to submit the form, as a real key press does.
@@ -170,6 +229,121 @@ try {
   const F = await evaluate(`(() => { const el = document.activeElement; const cs = getComputedStyle(el); return { tag: el.tagName, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 20), style: cs.outlineStyle, width: cs.outlineWidth, color: cs.outlineColor } })()`)
   check(F.style === 'solid' && F.width === '3px', `Tab shows a 3 px focus ring on ${F.tag} "${F.text}" (${F.style} ${F.width} ${F.color})`)
 
+  // 8. Upload previews (R16), with real files set on the Restore drop zone's input.
+  const files = mkdtempSync(join(tmpdir(), 'ps-files-'))
+  const photos = [
+    pngFile(join(files, 'grann-1962.png'), 640, 480, [126, 200, 227], [252, 233, 178]),
+    pngFile(join(files, 'lakay-jakmel.png'), 480, 640, [247, 178, 103], [252, 233, 178]),
+    pngFile(join(files, 'fanmi-a.png'), 600, 400, [111, 177, 252], [232, 241, 255]),
+  ]
+  const setFiles = async (paths) => {
+    const { result } = await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="panel-restore"] [data-testid="drop-input"]')` })
+    await send('DOM.setFileInputFiles', { objectId: result.result.objectId, files: paths })
+  }
+  const waitFor = async (expr, tries = 30) => {
+    for (let i = 0; i < tries; i++) {
+      const v = await evaluate(expr)
+      if (v) return v
+      await sleep(100)
+    }
+    return null
+  }
+  await send('DOM.enable')
+  await setFiles([photos[0]])
+  const single = await waitFor(`(() => { ${PAGE_HELPERS}
+    const z = document.querySelector('[data-testid="panel-restore"] [data-testid="drop-single"]'); if (!z) return null
+    const img = z.querySelector('[data-testid="drop-thumb"]'); if (!img || !img.complete || !img.naturalWidth) return null
+    const cs = getComputedStyle(img); const buttons = [...z.querySelectorAll('button')].map((b) => b.textContent.trim())
+    return { fit: cs.objectFit, radius: parseFloat(cs.borderTopLeftRadius), bg: cs.backgroundColor, w: img.clientWidth, h: img.clientHeight, nw: img.naturalWidth, src: img.src.slice(0, 5),
+      name: z.querySelector('[data-testid="drop-name"]').textContent, size: z.querySelector('[data-testid="drop-size"]').textContent, buttons,
+      dark: lum(rgb(cs.backgroundColor)) < 0.05 }
+  })()`)
+  check(!!single, 'one photo: the drop zone shows its thumbnail')
+  if (single) {
+    check(single.fit === 'contain' && single.radius >= 8 && single.dark, `thumbnail is contained, rounded, on the dark card (${single.fit}, ${single.radius}px, ${single.bg})`)
+    check(single.src === 'blob:' && single.nw === 640, `thumbnail is the chosen file itself, full sharpness (${single.src} ${single.nw}px wide in a ${single.w}×${single.h} box)`)
+    check(single.name === 'grann-1962.png' && /^\d[\d.,]* (KB|MB)$/.test(single.size), `file name and size shown ("${single.name}", "${single.size}")`)
+    check(single.buttons.includes('Replace') && single.buttons.includes('Remove'), `Replace and Remove buttons (${single.buttons.join(', ')})`)
+  }
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-restore"]', 'stub-host-upload-single.png')
+  await evaluate(`[...document.querySelectorAll('[data-testid="panel-restore"] [data-testid="drop-single"] button')].find((b) => b.textContent.trim() === 'Remove').click()`)
+  const emptyAgain = await waitFor(`!document.querySelector('[data-testid="panel-restore"] [data-testid="drop-single"]') && !!document.querySelector('[data-testid="panel-restore"] .ps-drop[role="button"]')`)
+  check(!!emptyAgain, 'Remove empties the drop zone')
+  await setFiles(photos)
+  const grid = await waitFor(`(() => {
+    const z = document.querySelector('[data-testid="panel-restore"] [data-testid="drop-grid"]'); if (!z) return null
+    const cells = [...z.querySelectorAll('[data-testid="drop-cell"]')]
+    if (!cells.every((c) => { const i = c.querySelector('img'); return i && i.complete && i.naturalWidth > 0 })) return null
+    return { count: z.querySelector('[data-testid="drop-count"]').textContent, cells: cells.length, removes: cells.map((c) => c.querySelector('button').getAttribute('aria-label')),
+      price: document.querySelector('[data-testid="panel-restore"] [data-testid="price-card"]').textContent }
+  })()`)
+  check(!!grid && grid.cells === 3 && grid.count === '3 photos chosen', `batch: count and a grid of 3 thumbnails (${JSON.stringify(grid && { count: grid.count, cells: grid.cells })})`)
+  check(!!grid && grid.removes.join('|') === 'Remove grann-1962.png|Remove lakay-jakmel.png|Remove fanmi-a.png', `a Remove button on each thumbnail, named after its file (${grid?.removes.join(', ')})`)
+  check(!!grid && grid.price.includes('3 × 21 credits'), `batch price is N × Petiht's price ("${grid?.price.slice(0, 40)}")`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-restore"]', 'stub-host-upload-batch.png')
+  await evaluate(`document.querySelector('[data-testid="panel-restore"] [aria-label="Remove lakay-jakmel.png"]').click()`)
+  const after = await waitFor(`(() => { const z = document.querySelector('[data-testid="panel-restore"] [data-testid="drop-grid"]'); return z && z.querySelectorAll('[data-testid="drop-cell"]').length === 2 && z.querySelector('[data-testid="drop-count"]').textContent })()`)
+  check(after === '2 photos chosen', `removing one thumbnail leaves 2 ("${after}")`)
+  rmSync(files, { recursive: true, force: true })
+
+  // 9. Gallery pictures (R14): every tile, local and Petiht, gets its picture through the loader.
+  const G = await waitFor(`(async () => {
+    const sc = document.querySelector('[data-testid="ps-scroll"]'); sc.scrollTop = sc.scrollHeight
+    const tiles = [...document.querySelectorAll('[data-testid="tile"]')]
+    const out = tiles.map((t) => { const img = t.querySelector('[data-testid="tile-img"]'); return { kind: t.dataset.kind, origin: t.dataset.origin, ok: !!img && img.complete && img.naturalWidth > 0, placeholder: !img && /No picture yet/.test(t.textContent), play: !!t.querySelector('[data-testid="play-mark"]'), label: t.querySelector('.ps-tile-media').getAttribute('aria-label') } })
+    return out.filter((x) => x.ok || x.placeholder).length === tiles.length ? out : null
+  })()`, 50)
+  check(!!G, 'every gallery tile shows its picture or a "No picture yet" placeholder')
+  if (G) {
+    check(G.filter((x) => x.ok).length === 7 && G.filter((x) => x.placeholder).length === 1, `7 pictures loaded, 1 video without a poster (${G.filter((x) => x.ok).length} + ${G.filter((x) => x.placeholder).length})`)
+    check(G.filter((x) => x.origin === 'petiht').every((x) => x.ok), 'Petiht gallery items have pictures too')
+    check(G.filter((x) => x.kind !== 'photo').every((x) => x.play) && G.filter((x) => x.kind === 'photo').every((x) => !x.play), 'videos and episodes have a play mark, photos do not')
+    check(G.every((x) => /^(Open .+ large|Play .+)$/.test(x.label)), 'every picture is a named button (open or play)')
+  }
+  const media = await evaluate(`({ ...window.__media })`)
+  check(media['thumb:cr-0000000000000003'] === 3, `a picture still being fetched is asked again until ready (${media['thumb:cr-0000000000000003']} tries)`)
+  check(Object.keys(media).every((k) => !k.startsWith('full:')), 'cards load only the small preview, not the full file')
+  const before = media.creations
+  await sleep(2500) // the active job polls every 900 ms in the harness
+  const reloads = (await evaluate(`window.__media.creations`)) - before
+  check(reloads === 0, `the gallery does not reload while the page polls a job (${reloads} reloads in 2.5 s)`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="gallery"]', 'stub-host-gallery.png')
+  // Card actions: hidden at rest, shown on hover and on keyboard focus.
+  const tileBox = await evaluate(`(() => { const t = document.querySelector('[data-testid="tile"]'); t.scrollIntoView({ block: 'center' }); const r = t.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.width / 2 } })()`)
+  const actOpacity = `Number(getComputedStyle(document.querySelector('[data-testid="tile"] .ps-actions')).opacity)`
+  const rest = await evaluate(actOpacity)
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: tileBox.x, y: tileBox.y })
+  await sleep(350)
+  const hover = await evaluate(actOpacity)
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 })
+  await evaluate(`document.querySelector('[data-testid="tile"] .ps-actions button').focus()`)
+  await sleep(350)
+  const focused = await evaluate(actOpacity)
+  const names = await evaluate(`[...document.querySelector('[data-testid="tile"] .ps-actions').querySelectorAll('button')].map((b) => b.getAttribute('aria-label')).join(' | ')`)
+  check(rest === 0 && hover === 1 && focused === 1, `card actions hidden at rest, shown on hover and focus (${rest} / ${hover} / ${focused}): ${names}`)
+
+  // 10. Large preview (R15).
+  await evaluate(`document.querySelector('[data-testid="tile"][data-kind="photo"] .ps-tile-media').click()`)
+  const P = await waitFor(`(() => { const d = document.querySelector('[role="dialog"][data-testid="preview"]'); if (!d) return null; const img = d.querySelector('[data-testid="preview-img"]'); if (!img || !img.complete || !img.naturalWidth) return null
+    return { buttons: [...d.querySelectorAll('button')].map((b) => b.textContent.trim()), focus: document.activeElement.getAttribute('aria-label'), w: img.clientWidth, modal: d.getAttribute('aria-modal'), fit: getComputedStyle(img).objectFit } })()`)
+  check(!!P, 'clicking a photo opens the large preview with the full photo')
+  check(!!P && ['Download', 'Open folder', 'Close'].every((b) => P.buttons.includes(b)), `preview has Download, Open folder, Close (${P?.buttons.join(', ')})`)
+  check(!!P && P.focus === 'Close the preview' && P.modal === 'true' && P.w > 400, `focus on Close, aria-modal, large picture (${P?.focus}, ${P?.w}px)`)
+  check((await evaluate(`window.__media['full:cr-0000000000000000']`)) === 1, 'the preview loads the full file once')
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="preview"]', 'stub-host-preview.png')
+  await evaluate(`[...document.querySelectorAll('[data-testid="preview"] button')].find((b) => b.textContent.trim() === 'Open folder').click()`)
+  check((await waitFor(`window.__media.openFolder === 1`)) === true, 'Open folder in the preview asks the backend to open it')
+  await key('Escape', 'Escape', 27)
+  const closed = await waitFor(`!document.querySelector('[data-testid="preview"]') && document.activeElement?.classList.contains('ps-tile-media') && document.activeElement.getAttribute('aria-label')`)
+  check(typeof closed === 'string', `Escape closes the preview and focus returns to the card ("${closed}")`)
+  // Tile 6 is the local "Market video" (with a poster).
+  await evaluate(`document.querySelectorAll('[data-testid="tile"]')[5].querySelector('.ps-tile-media').click()`)
+  const V = await waitFor(`(() => { const v = document.querySelector('[data-testid="preview"] [data-testid="preview-video"]'); return v && { controls: v.controls, autoplay: v.autoplay, src: v.src.slice(0, 11) } })()`)
+  check(!!V && V.controls && V.autoplay && V.src === 'data:video/', `clicking a video opens it playing, with controls (${JSON.stringify(V)})`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="preview"] button')].find((b) => b.textContent.trim() === 'Close').click()`)
+  check(!!(await waitFor(`!document.querySelector('[data-testid="preview"]')`)), 'Close closes the preview')
+  await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0`)
+
   // 7. Command bar.
   await evaluate(`document.getElementById('ps-bar').focus()`)
   await send('Input.insertText', { text: 'a 10 second video of my shop' })
@@ -189,15 +363,21 @@ try {
   check(!!panel && panel.checked.includes('10 s') && panel.prompt === 'a 10 second video of my shop', `Video panel has 10 s chosen and the text as prompt (${JSON.stringify(panel)})`)
   const price = await evaluate(`(async () => { for (let i = 0; i < 20; i++) { const t = document.querySelector('[data-testid="panel-video"] [data-testid="price-card"]')?.textContent || ''; if (t.includes('57')) return t; await new Promise((r) => setTimeout(r, 100)) } return '' })()`)
   check(price.includes('57 credits'), `Video panel shows the price from the API ("${price.slice(0, 50)}")`)
-  if (process.env.PS_SHOT) {
-    // Optional: a picture of the stub-host page (docs/img), not of Kiro Crew itself.
-    const { writeFileSync } = await import('node:fs')
+  // 11. The selected Video chip draws its icon (R17; the owner saw an empty spot there).
+  const chip = await evaluate(`(() => { ${PAGE_HELPERS}
+    const c = [...document.querySelectorAll('.ps-chip')].find((x) => x.textContent.trim() === 'Video'); const s = c.querySelector('svg'); const r = s.getBoundingClientRect()
+    return { checked: c.getAttribute('aria-checked'), parts: s.querySelectorAll('path, rect, line, circle, polyline').length, w: r.width, ratio: ratio(rgb(getComputedStyle(s).color), rgb(getComputedStyle(c).backgroundColor)) }
+  })()`)
+  check(chip.checked === 'true' && chip.parts > 0 && chip.w >= 14 && chip.ratio >= 3, `selected Video chip shows its icon (${chip.parts} shapes, ${chip.w}px, contrast ${chip.ratio.toFixed(2)}:1)`)
+  if (process.env.PS_SHOT_DIR) {
+    // The whole page: header, command bar with the Video panel, jobs, the top of the gallery.
+    const { writeFileSync: write } = await import('node:fs')
     await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 1500, deviceScaleFactor: 1, mobile: false })
     await evaluate(`document.getElementById('shell').style.height = '1500px'; document.activeElement.blur(); document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0`)
-    await sleep(500)
+    await sleep(600)
     const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 1500, scale: 1 } })
-    writeFileSync(process.env.PS_SHOT, Buffer.from(shot.result.data, 'base64'))
-    console.log(`screenshot: ${process.env.PS_SHOT}`)
+    write(join(process.env.PS_SHOT_DIR, 'stub-host-video-panel.png'), Buffer.from(shot.result.data, 'base64'))
+    console.log('screenshot: stub-host-video-panel.png')
   }
 } catch (e) {
   console.log(`FAIL ${e.message}`)
