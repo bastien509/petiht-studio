@@ -1,0 +1,138 @@
+# Petiht Studio · a Kiro Crew app
+
+**Petiht's creative AI tools on your computer, inside Kiro Crew.** Restore old family photos, turn a photo into a short Kreyòl video, make Telenovela Kreyòl episodes with a saved cast, and run Petiht Skills, with your existing Petiht account and credits. Your Kiro Crew agents can make content too, and they can never spend a credit without a price you confirmed.
+
+Kiroween 2026 · Built with **Kiro** (IDE) for **Kiro Crew** · MIT license · Author: Petit Sebastien
+
+![The Petiht Studio page in the layout test's stub host: command bar, Video panel with Petiht's price, jobs, gallery](docs/img/stub-host-video-panel.png)
+
+*Screenshot of the page in the **stub host** used by the browser test (fake data), not in Kiro Crew. Screenshots inside Kiro Crew are placeholders until the app is trusted and enabled; see [`docs/img/README.md`](docs/img/README.md).*
+
+## Who it is for
+
+Small creators, shops and families in Haiti and the diaspora already use **Petiht** (petiht.com, a Haitian social and AI-creation platform) on their phones. Petiht Studio gives them the same tools on their computer: a shop owner makes a 10-second video of the shop, a family restores a whole folder of grandparents' photos, a creator writes the next episode of a Kreyòl telenovela. Same account, same credits, same Petiht gallery.
+
+## What it does
+
+| | |
+|---|---|
+| **One command bar** | "What do you want to make?" Type *restore grandma's photo*, *une vidéo de 10 secondes pour ma boutique* or *fè yon videyo 10 segonn pou boutik mwen*: keyword routing in Kreyòl, French and English (no AI) picks the tool and reads hints like the length, the shape and the quality. The picked tool is shown; the chips change it. |
+| **Restore** | A photo goes to Petiht's restoration (`ai/quick-post/*`): scratches, fading and blur repaired, the person's face kept. Optional extra request, 50 words. |
+| **Batch restore** (new) | Drop several photos or a whole folder. The page shows **N × Petiht's price**, asks once, and Petiht restores them one by one. One failure does not stop the others; running out of credits or a price change stops the rest before anything more is spent. |
+| **Video** | Photo (optional) and words → a short Video kreyol (`ai/petiht-pro/*`): 5, 8, 10 or 15 s, portrait, landscape or square, 360p to 1080p. |
+| **Telenovela** | Series with a saved cast (`ai/telenovela/*`): create a series, add characters from photos (Petiht describes them), write the next episode with @Tags (free), then make the video. |
+| **Skills** | Petiht's one-tap recipes (`ai/skills/*`), with their image, text, choice and date inputs. |
+| **Brand kit** (new) | A shop's name, logo, colours, slogan and preferred style, saved on this computer only. One toggle adds it to any prompt, so every video and photo stays on brand. The counters include it. |
+| **Gallery** | Local copies plus your Petiht gallery, newest first, filters All / Photos / Videos / Episodes. On hover or keyboard focus: Download (or Keep a copy), Open folder, Copy link, Delete local copy. |
+| **Live jobs** | Every generation runs as a job with a live status: sending the photo, checking Petiht's price, Petiht is making it, saving a copy, done. |
+| **Agents (MCP)** (new) | Five tools for Kiro Crew agents. Paid tools need `confirm_price` equal to the price Petiht just returned. |
+| **Three languages** | English (default), Kreyòl, French. |
+
+Errors are in plain words: not enough credits, signed out, Petiht can't be reached, the price changed, check your gallery.
+
+## Credits belong to Petiht
+
+- **Petiht prices and charges every generation.** The app shows the price Petiht's own config endpoint returns (Restore: `ai/quick-post/config`; Video and Telenovela: `ai/telenovela/config`, whose `costs_by_duration` table the Petiht server builds with the same function `ai/petiht-pro/generate` charges with; Skills: `ai/skills/catalog`). It never computes a price; a batch shows the count times Petiht's unit price, labelled as such.
+- **Nothing is spent before you confirm**, and the confirmation must equal Petiht's price. Right before the paid call the backend asks Petiht again; if the price moved, it stops with the new price and nothing is charged. Restore also sends `price_seen`, so Petiht itself refuses a raised price.
+- **A paid request is never sent twice.** If Petiht does not answer after a paid request left, the job ends as "check your Petiht gallery", never as a retry. Status polling (free) may repeat.
+
+## Install in Kiro Crew
+
+Requires Kiro Crew 0.14.1 or later (the `credentials/` directory mask needs it). The UI bundle `ui/dist/index.mjs` is committed, so no build is needed.
+
+```bash
+kirocrew app install ./petiht
+```
+
+Then open the Kiro Crew dashboard, **trust** and **enable** "Petiht Studio" (third-party app backends stay off until you trust them).
+
+## Set up
+
+1. **Settings → Petiht API**: the API address (`https://petiht.com/apis/php`), the system API key and secret. Typed once; the fields are write-only.
+2. **Settings → Petiht account**: your username or email and password. If your account uses two-factor sign-in, enter the code Petiht sends you (or finish in the Petiht app).
+3. The header shows your video credits and username. Type what you want to make.
+
+## MCP tools for Kiro Crew agents
+
+Declared in `app.json` as an `mcpServers` stdio entry (`python backend/mcp_server.py`; Kiro Crew runs it with its own interpreter from the install folder).
+
+| Tool | Paid | What it does |
+|---|---|---|
+| `petiht_credits` | no | Video credits balance and username |
+| `petiht_restore_photo` | **yes** | `photo_path`, `prompt?`, `aspect_ratio?`, `use_brand_kit?`, `confirm_price?` |
+| `petiht_make_video` | **yes** | `prompt`, `photo_path?`, `duration?`, `aspect_ratio?`, `resolution?`, `use_brand_kit?`, `confirm_price?` |
+| `petiht_job_status` | no | State of a job, and the local files when done |
+| `petiht_list_creations` | no | Creations, newest first: local copies plus the Petiht gallery |
+
+A paid tool called without `confirm_price` spends nothing and returns Petiht's price with "ask the user, then call again with `confirm_price=<price>`". A `confirm_price` that differs from Petiht's current price spends nothing and returns the new price. What agents make shows up in the page's gallery ("Made by an agent").
+
+The MCP server reads the same data folder as the backend. Where Kiro Crew's sandbox hides the masked `credentials/` folder from agent processes, the tools answer that Petiht Studio is not reachable from the agent and point to the dashboard. This was tested on Windows, not under a Linux sandbox.
+
+### Weekly content plan (an idea, with a Kiro Crew schedule)
+
+A shop can ask an agent to prepare one video every Monday, and still decide about every credit:
+
+```bash
+kirocrew cron add 'petiht-weekly-shop-video' \
+  'Use the petiht_make_video tool to plan this week'"'"'s shop video: a 10 second 360p portrait video of the shop with the Brand kit on (use_brand_kit true). Call it WITHOUT confirm_price, then send me the prompt you chose and Petiht'"'"'s price, and stop. Never pass confirm_price unless I answer yes with that exact price.' \
+  --cron '0 9 * * MON' --timezone America/Port-au-Prince
+```
+
+The job only asks; the owner answers in chat, and only then does the agent call again with `confirm_price`. Not registered by the installer, and not run during this build.
+
+## Security
+
+| Rule | How |
+|---|---|
+| No secrets in the repo | The API key, secret and sign-in token live only in `data/credentials/petiht.json`. `credentialMasks: ["credentials/"]` (a directory mask) hides that folder from other sandboxed processes; atomic writes stage their temp file inside it. `data/` is git-ignored. |
+| Secrets never reach the page, the logs or error text | The page only learns `configured` and `signedIn`. Key and secret fields are write-only. The Petiht client removes known secrets from every Petiht message. The backend logs method and path only. Tested over HTTP: no key, secret, token or password in any page answer, log record, job file or MCP stderr. |
+| The password is never stored | Sent once to `auth/signin` with `device_type: D` (Desktop) and dropped; the page clears the field as it sends. Sign out ends the session on Petiht and deletes the local token. |
+| All Petiht calls go through the backend | The page talks only to `/apps/petiht-studio/api/*`. Media comes from the backend as bytes (`api.raw()` → blob URLs); the page never loads a Petiht URL. |
+| Gateway signature | Every route except `/health` checks `X-KiroCrew-Proxy` (and v2 with a replay cache when present) with Kiro Crew's own `verify_proxy_request`, as Dokiman Desk does. Tested on each of the 26 signed routes: missing, wrong and stale signatures get 401 and Petiht receives nothing. |
+| Only Petiht | The API address must be https on `petiht.com` or a subdomain (loopback allowed for tests and local development). Redirects are followed only to the same origin, so the API key header never goes to another host. Media is downloaded only from Petiht, the API host, or a host Petiht returned for your own uploads, without Petiht headers, size-capped. |
+| Input checks | Body caps (64 KiB JSON, 16 MiB for a photo), photo type by magic bytes, enums for durations, shapes and qualities, files served only from `data/creations/`. |
+| Tests never call Petiht | A fake Petiht on 127.0.0.1 checks every header the real server checks. |
+
+Two assumptions to know about:
+- Skills: `ai/skills/catalog` is empty without an `x-app-build` header, so the app sends `42`, the Flutter app's build number (`1.2.37+42`). Petiht Studio supports the same skill input types and hides any skill that needs another one.
+- Petiht's Video kreyol endpoint does not re-check the price; the backend re-reads Petiht's price just before the call, but a price change in the second between that check and Petiht's charge would not be caught.
+
+## Tests
+
+| Suite | Result (3 Dec 2026, this machine) |
+|---|---|
+| `pytest tests -q` (Python 3.12.10 venv, includes the real-browser test) | **145 passed** |
+| `pytest tests -q -m "not browser"` (the save hook's command) | **144 passed**, 1 deselected |
+| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 113 kB, host modules only |
+| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed (21 checks: layout, colors, contrast ≥ 4.5:1, no purple, names, focus ring, command bar) |
+| `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 | passed |
+
+Covered: sign-in success and failure, two-factor (code and fallback message), password never stored, secrets never returned or logged, price shown equals the fake Petiht's price, paid call refused without or with a wrong confirmation, price change between quote and job, lost answer on a paid call never retried, polling to done, download to `data/creations/`, batch restore with one failure, batch stopping when credits run out, resume after restart (poll only), brand kit and word limits, gallery merge, filters, keep and delete local copies, foreign media host refused, MCP paid tools refused without `confirm_price`, gateway signature on every route except `/health`, keyword routing in Kreyòl, French and English, i18n catalogs complete, no purple in sources, icon and screenshots, layout in a real browser.
+
+```bash
+python -m venv .venv && .venv/Scripts/python -m pip install pytest   # macOS/Linux: .venv/bin/python
+cd ui && npm ci && cd ..                                              # only for the browser test
+.venv/Scripts/python -m pytest tests -q
+"C:\Program Files\KiroCrew\resources\backend-dist\kirocrew-backend\python.exe" tools/smoke_run.py
+```
+
+## Layout
+
+```
+app.json                Kiro Crew manifest (backend, page, credentialMasks, mcpServers)
+backend/server.py       HTTP server: gateway check, route table, media
+backend/mcp_server.py   MCP server for agents (stdio)
+backend/studio/         Petiht client, data folder, account, routing, prices, jobs, gallery, brand kit, telenovela
+ui/                     the dashboard page (React + Kiro Crew SDK) -> ui/dist/index.mjs; ui/test: stub host + browser test
+tests/                  pytest suite and the fake Petiht server
+tools/                  smoke run on Kiro Crew's Python, icon generator
+.kiro/                  steering, spec (requirements, design, tasks), the save hook
+docs/                   build journal, screenshots
+```
+
+## How it was built
+
+- **With Kiro (IDE agent), the Kiro way**: steering files first (`.kiro/steering/`: product, tech, structure, and security with the eight hard rules), then a spec (`.kiro/specs/petiht-studio/`: EARS requirements, design, tasks), then an agent hook that runs the backend tests whenever a backend file is saved, then the tasks one by one, each ticked only when its tests passed. The build log with every failure is in [`docs/kiro-journal.md`](docs/kiro-journal.md).
+- **Kiro Crew** was used as the platform and reference: its CLI (`kirocrew app init` to compare with the scaffold, `kirocrew app install`, `kirocrew app info`), its bundled Python for the smoke run and manifest validation, and its installed code read (read-only) to learn how apps declare MCP servers, credential masks and the proxy signature.
+- **Outside Kiro Crew**: the page was built with Node/Vite on this machine; tests ran in a local Python venv and headless Chrome; the Petiht source (`community2`) and Dokiman Desk were only read. Petiht's live API was never called. Nothing was run inside the Kiro Crew dashboard during this build: the app is installed, but trusting and enabling it is the owner's step, so behaviour inside the dashboard (and the screenshots there) is not verified yet.
+- The Kreyòl and French texts were written during this build and need a native speaker's review.

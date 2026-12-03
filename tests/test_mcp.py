@@ -14,7 +14,9 @@ from test_jobs import JPEG
 
 class Mcp:
     def __init__(self, data_dir):
-        env = {**os.environ, "PETIHT_STUDIO_DATA": str(data_dir), "PETIHT_STUDIO_POLL_SCALE": "0", "PYTHONIOENCODING": "utf-8"}
+        # No PYTHONIOENCODING: the server must speak UTF-8 on its own, as kiro-cli spawns it.
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+        env.update({"PETIHT_STUDIO_DATA": str(data_dir), "PETIHT_STUDIO_POLL_SCALE": "0"})
         self.p = subprocess.Popen([sys.executable, str(APP_ROOT / "backend" / "mcp_server.py")], stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True, encoding="utf-8")
         self.n = 0
@@ -62,7 +64,9 @@ def photo_file(tmp_path):
 
 
 def test_lists_the_five_tools(mcp):
-    names = [t["name"] for t in mcp.rpc("tools/list")["result"]["tools"]]
+    tools = mcp.rpc("tools/list")["result"]["tools"]
+    names = [t["name"] for t in tools]
+    assert "Kreyòl" in next(t for t in tools if t["name"] == "petiht_make_video")["description"]  # UTF-8 on the wire
     assert names == ["petiht_credits", "petiht_restore_photo", "petiht_make_video", "petiht_job_status", "petiht_list_creations"]
 
 

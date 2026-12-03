@@ -48,7 +48,7 @@ One entry per step: what was done, what failed, test results. Only things that w
 - `pytest tests -q -m "not browser"`: **131 passed, 1 failed** (`test_bundle_imports_only_host_modules`, the UI is task 9), 72 s. Task 8 ticked.
 
 ## Step 6 · Page (task 9)
-- `ui/`: same toolchain as Dokiman Desk (React 18.3.1, Vite 8.3.4, TypeScript 5.9.3, lucide-react 1.7.0), host modules external. Files: `api.ts` (client over `useAppApi()`, media through `api.raw()` as blob URLs), `theme.ts` (Haiti palette and one scoped stylesheet for hover and `:focus-visible`), `ui.tsx` (drop zone, prompt box with counter, choice cards, price card, notices), `panels.tsx` (Restore with batch, Video, Telenovela, Skills, Brand kit; one shared "Petiht price → Make → Confirm and make" flow), `StudioPage.tsx` (header with credits badge, Settings, command bar, chips, jobs, gallery), catalogs `en`, `ht`, `fr` (163 keys each).
+- `ui/`: same toolchain as Dokiman Desk (React 18.3.1, Vite 8.3.4, TypeScript 5.9.3, lucide-react 1.7.0), host modules external. Files: `api.ts` (client over `useAppApi()`, media through `api.raw()` as blob URLs), `theme.ts` (Haiti palette and one scoped stylesheet for hover and `:focus-visible`), `ui.tsx` (drop zone, prompt box with counter, choice cards, price card, notices), `panels.tsx` (Restore with batch, Video, Telenovela, Skills, Brand kit; one shared "Petiht price → Make → Confirm and make" flow), `StudioPage.tsx` (header with credits badge, Settings, command bar, chips, jobs, gallery), catalogs `en`, `ht`, `fr` (202 keys each).
 - The page does not use `@kirocrew/app-sdk/ui`: its buttons carry the host's accent color. Checked that the host's `/vendor/lucide-react.mjs` exports every icon the bundle imports (19 of 19).
 - `npm run typecheck`: clean. `npm run build`: `dist/index.mjs` 113 kB, imports only `@kirocrew/app-sdk`, `react`, `react/jsx-runtime`, `lucide-react`.
 - `ui/test/layout.test.mjs` (headless Chrome, 600 px shell): sections not clipped, scrolls, no horizontal overflow, last gallery tile reachable; Make is `#D21034` with white text (5.43:1); credits badge `#F5C518` (11.33:1); every visible text ≥ 4.5:1; no purple in any computed color; every control named; Tab shows a 3 px focus ring; typing "a 10 second video of my shop" shows "Tool picked: Video · 10 s", Enter opens Video with 10 s chosen and the price from the API.
@@ -57,3 +57,34 @@ One entry per step: what was done, what failed, test results. Only things that w
 - **Failed, fixed:** the new `tests/test_ui_source.py` found purple pixels: 8 in the icon, where the red dot's anti-aliased edge blended with Haiti blue (red + blue = purple), and 129 in the screenshot (sub-pixel text anti-aliasing fringes). The icon's red dot now has a yellow ring; the browser runs with `--disable-lcd-text`. The source checks also flagged the word "purple" in two comments (reworded).
 - `docs/img/stub-host-video-panel.png`: a screenshot of the page in the **stub host** (fake data), not in Kiro Crew.
 - Result: `pytest tests -q` (browser test included): **145 passed** in 76 s. Tasks 1.2 and 9 ticked.
+
+## Step 7 · Smoke run on Kiro Crew's Python (task 10.1)
+- `tools/smoke_run.py` starts the fake Petiht, the real `backend/server.py` and `backend/mcp_server.py` as child processes on Kiro Crew's bundled Python (3.12.16), and signs requests like the gateway.
+- **Failed, fixed (tool):** the first run timed out polling the job. The smoke script piped the backend's log output and never read it; once the pipe filled, the backend blocked on logging. The script now writes the log to a file.
+- **Failed, fixed (real bug):** the MCP server answered `tools/list` with bytes that were not UTF-8 ("Kreyòl" in cp1252). On Windows a piped stdout uses the locale code page; the pytest MCP tests had passed only because they set `PYTHONIOENCODING=utf-8`. The server now sets UTF-8 on stdin/stdout itself; the tests no longer set the variable and check that "Kreyòl" arrives intact.
+- Smoke result: **passed**. `hostGaps: []` (the backend used Kiro Crew's own `verify_proxy_request`), unsigned `/api/status` → 401, sign-in, credits 500, Kreyòl routing → video, quote 21 credits ($0.21), unconfirmed job → 409 `CONFIRM_PRICE_REQUIRED`, confirmed restore → done, 1 photo in the gallery, media bytes served, 1 generate call at the fake Petiht, no header failures; MCP lists the 5 tools and the unconfirmed restore returns the price without a generate call; no password in the data folder, the secret only in `credentials/`, no key, secret or password in either log.
+- `pytest tests -q -m "not browser"` (the hook's command) after the fix: **144 passed, 1 deselected** (the browser test).
+
+## Step 8 · README, install (tasks 10.2, 10.3)
+- README.md (what, who, features, credits rules, install, setup, MCP tools, weekly content plan as a `kirocrew cron add` example that only asks, security, tests, how it was built), `docs/img/README.md` (one real stub-host screenshot, four placeholders for Kiro Crew screenshots).
+- **Caught before it shipped:** the README first said the browser test makes 24 checks; counted the PASS lines: 21. Corrected.
+- Manifest validated with Kiro Crew's `AppManifest.validate(app_root)`: no errors, nothing unchecked.
+- `kirocrew app install ./petiht` (Kiro Crew 0.14.1): `✅ installed petiht-studio v0.1.0`. `kirocrew app info petiht-studio`: `enabled: false`, origin local, `credentialMasks: ["credentials/"]`, `mcpServers` entry present. Installed copy: `C:\Users\admin\.kiro\crew\apps\petiht-studio`, 1.2 MB (the installer skips `.venv`, `node_modules`, `.git`). Not enabled, not trusted: that is the owner's step in the dashboard.
+
+## Final entry
+**Works (run and verified here):**
+- Backend on Kiro Crew's own Python with Kiro Crew's own gateway check; every signed route refuses unsigned, wrong and stale requests.
+- Settings, sign-in, two-factor, sign-out against a fake Petiht that checks the real headers; password never stored; secrets never in page answers, logs, job files or MCP output.
+- Prices from Petiht's endpoints; nothing paid without a matching confirmation; price changes stop before the paid call; a paid request is never sent twice.
+- Restore, batch restore, Video, Telenovela (series, cast, free write, paid video), Skills, Brand kit, gallery (local + Petiht, filters, keep, delete, open folder), live jobs, resume after restart.
+- MCP server with five tools; paid tools refuse without `confirm_price`.
+- Page: typecheck, build, real-browser test (layout, contrast, no purple, labels, focus ring, command bar flow) in a stub host.
+
+**Not verified:**
+- Anything against the live Petiht API (by rule; field names and shapes come from reading the Petiht PHP and Flutter source).
+- The page inside the Kiro Crew dashboard, and the MCP tools from a real Kiro Crew agent session: the app is installed but not trusted or enabled.
+- The MCP server under a Linux sandbox that masks `credentials/` from agent processes (the tools then say so; that message is tested, the masking is not).
+- Kreyòl and French texts by a native speaker.
+- The weekly cron example was not registered or run.
+
+**Test counts (last runs):** `pytest tests -q`: **145 passed** (includes the real-browser test); `pytest tests -q -m "not browser"`: **144 passed, 1 deselected**; `node ui/test/layout.test.mjs`: **passed, 21 checks**; `tools/smoke_run.py` on Kiro Crew's Python 3.12.16: **passed**.

@@ -258,6 +258,13 @@ def _err(mid: Any, code: int, message: str) -> dict[str, Any]:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # MCP stdio is UTF-8. On Windows a piped stdin/stdout defaults to the locale code page
+    # (cp1252), which sent "Kreyòl" as invalid UTF-8 (found by tools/smoke_run.py).
+    for stream in (sys.stdin, sys.stdout):
+        try:
+            stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[attr-defined]
+        except (AttributeError, ValueError):
+            pass
     scale = float(os.environ.get("PETIHT_STUDIO_POLL_SCALE", "1"))
     studio = Studio(data_dir(), owner="mcp", poll_scale=scale, workers=1)
     tools = Tools(studio)

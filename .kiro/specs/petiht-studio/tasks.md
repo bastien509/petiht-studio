@@ -34,8 +34,8 @@ Tick a task only when its tests pass. Record each in `docs/kiro-journal.md`.
   - [x] 9.2 Page: header, command bar, chips, panels, price confirm, jobs, gallery, settings _(R6.1, R7, R8, R9, R10, R12)_
   - [x] 9.3 Build `ui/dist/index.mjs`, typecheck
   - [x] 9.4 Tests: bundle imports, no purple, no arbitrary Tailwind values, i18n keys match, real-browser layout test _(R12, R13.2)_
-- [ ] 10. Finish
-  - [ ] 10.1 `tools/smoke_run.py` on Kiro Crew's Python against the fake Petiht
-  - [ ] 10.2 README (incl. MCP tools, security notes, weekly content plan, how it was built), `docs/img/` placeholders
-  - [ ] 10.3 `kirocrew app install`, `kirocrew app info petiht-studio` (not enabled, not trusted)
-  - [ ] 10.4 Final journal entry with test counts
+- [x] 10. Finish
+  - [x] 10.1 `tools/smoke_run.py` on Kiro Crew's Python against the fake Petiht
+  - [x] 10.2 README (incl. MCP tools, security notes, weekly content plan, how it was built), `docs/img/` placeholders
+  - [x] 10.3 `kirocrew app install`, `kirocrew app info petiht-studio` (not enabled, not trusted)
+  - [x] 10.4 Final journal entry with test counts
