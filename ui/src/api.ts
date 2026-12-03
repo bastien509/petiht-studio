@@ -13,6 +13,8 @@ export type Lang = 'en' | 'ht' | 'fr'
 
 export interface Status {
   configured: boolean
+  /** 'account': the Petiht Studio bridge, no key (default); 'key': the direct API with a key. */
+  mode?: 'account' | 'key'
   signedIn: boolean
   username: string | null
   baseUrl: string
@@ -392,7 +394,7 @@ export function studioApi(api: AppApi) {
   }
   return {
     status: () => get<Status>('/status'),
-    saveSettings: (s: { baseUrl?: string; apiKey?: string; apiSecret?: string; language?: Lang }) => post<Status>('/settings', s),
+    saveSettings: (s: { baseUrl?: string; apiKey?: string; apiSecret?: string; language?: Lang; useAccount?: boolean }) => post<Status>('/settings', s),
     forgetKeys: () => post<Status>('/settings/forget-keys', {}),
     signIn: (usernameEmail: string, password: string) => post<Status>('/signin', { usernameEmail, password }),
     twoFactor: (code: string) => post<Status>('/signin/two-factor', { code }),

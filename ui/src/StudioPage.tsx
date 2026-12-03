@@ -384,37 +384,9 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }: { t: T; s
       </div>
       {msg && <div style={{ marginBottom: 12 }}><Notice tone={msg.tone}>{msg.text}</Notice></div>}
       <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            void run(async () => {
-              const s = await studio.saveSettings({ baseUrl, apiKey, apiSecret })
-              setApiKey('')
-              setApiSecret('')
-              return s
-            }, t('settings.saved'))
-          }}
-        >
-          <h3 style={{ marginTop: 0, fontSize: 15 }}>{t('settings.keys')}</h3>
-          <Field label={t('settings.baseUrl')}>{(id) => <input id={id} className="ps-input" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} autoComplete="off" spellCheck={false} />}</Field>
-          <Field label={t('settings.apiKey')} hint={status.configured ? t('settings.keySaved') : t('settings.keyHint')}>
-            {(id, h) => <input id={id} aria-describedby={h} className="ps-input" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />}
-          </Field>
-          <Field label={t('settings.apiSecret')} hint={status.configured ? t('settings.keySaved') : undefined}>
-            {(id, h) => <input id={id} aria-describedby={h} className="ps-input" type="password" autoComplete="off" value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} />}
-          </Field>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="submit" className="ps-btn" disabled={busy}>{t('settings.save')}</button>
-            {status.configured && (
-              <button type="button" className="ps-btn" disabled={busy} onClick={() => void run(() => studio.forgetKeys(), t('settings.forgot'))}>
-                {t('settings.forget')}
-              </button>
-            )}
-          </div>
-        </form>
-
         <div>
           <h3 style={{ marginTop: 0, fontSize: 15 }}>{t('settings.account')}</h3>
+          {status.mode === 'account' && !status.signedIn && <p style={{ color: C.muted, marginTop: 0 }}>{t('settings.accountHint')}</p>}
           {status.signedIn ? (
             <>
               <p>{t('header.signedInAs', { name: status.username ?? '' })}</p>
@@ -461,6 +433,55 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }: { t: T; s
             </Field>
           </div>
         </div>
+        <details open={status.mode === 'key'} data-testid="settings-advanced">
+          <summary style={{ cursor: 'pointer', color: C.yellow, fontWeight: 600 }}>{t('settings.advanced')}</summary>
+          <p style={{ color: C.muted, fontSize: 13 }}>{t('settings.advancedHint')}</p>
+          {status.mode === 'key' && (
+            <button
+              type="button"
+              className="ps-btn"
+              disabled={busy}
+              style={{ marginBottom: 12 }}
+              onClick={() =>
+                void run(async () => {
+                  const s = await studio.saveSettings({ useAccount: true })
+                  setBaseUrl(s.baseUrl)
+                  return s
+                }, t('settings.saved'))
+              }
+            >
+              {t('settings.useAccount')}
+            </button>
+          )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(async () => {
+              const s = await studio.saveSettings({ baseUrl, apiKey, apiSecret })
+              setApiKey('')
+              setApiSecret('')
+              return s
+            }, t('settings.saved'))
+          }}
+        >
+          <h3 style={{ marginTop: 0, fontSize: 15 }}>{t('settings.keys')}</h3>
+          <Field label={t('settings.baseUrl')}>{(id) => <input id={id} className="ps-input" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} autoComplete="off" spellCheck={false} />}</Field>
+          <Field label={t('settings.apiKey')} hint={status.configured ? t('settings.keySaved') : t('settings.keyHint')}>
+            {(id, h) => <input id={id} aria-describedby={h} className="ps-input" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />}
+          </Field>
+          <Field label={t('settings.apiSecret')} hint={status.configured ? t('settings.keySaved') : undefined}>
+            {(id, h) => <input id={id} aria-describedby={h} className="ps-input" type="password" autoComplete="off" value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} />}
+          </Field>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="submit" className="ps-btn" disabled={busy}>{t('settings.save')}</button>
+            {status.configured && (
+              <button type="button" className="ps-btn" disabled={busy} onClick={() => void run(() => studio.forgetKeys(), t('settings.forgot'))}>
+                {t('settings.forget')}
+              </button>
+            )}
+          </div>
+        </form>
+        </details>
       </div>
     </div>
   )

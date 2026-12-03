@@ -108,7 +108,9 @@ def test_full_flow_and_no_secret_ever_leaves(app, fake, caplog):
         return out
 
     s, out, _ = c("GET", "/api/status")
-    assert s == 200 and out["configured"] is False
+    assert s == 200 and out["configured"] is True and out["mode"] == "account"  # the bridge by default
+    s, out, _ = c("POST", "/api/settings", {"baseUrl": "https://petiht.com/apis/php"})
+    assert s == 200 and out["configured"] is False and out["mode"] == "key"
     s, out, _ = c("GET", "/api/credits")
     assert (s, out["code"]) == (409, "NOT_CONFIGURED")
     s, out, _ = c("POST", "/api/settings", {"baseUrl": fake.base_url, "apiKey": API_KEY, "apiSecret": API_SECRET})

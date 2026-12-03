@@ -17,7 +17,7 @@ from .drafts import Drafts
 from .gateway import Gateway
 from .jobs import JobManager
 from .media import Media
-from .petiht import PetihtClient, PetihtError, sniff_image
+from .petiht import PetihtClient, PetihtError, is_bridge, sniff_image
 from .room import Rooms
 from .router import route
 from .schedules import Schedules
@@ -61,11 +61,14 @@ class Studio:
     def client(self, signed: bool = True) -> PetihtClient:
         c = self.store.credentials()
         s = self.store.settings()
-        if not c.get("apiKey") or not c.get("apiSecret"):
+        bridge = is_bridge(s["baseUrl"])
+        if not bridge and (not c.get("apiKey") or not c.get("apiSecret")):
             raise PetihtError("NOT_CONFIGURED", "Add the Petiht API key and secret in Settings.")
         if signed and not c.get("token"):
             raise PetihtError("NOT_SIGNED_IN", "Sign in to Petiht in Settings.")
-        return PetihtClient(s["baseUrl"], c["apiKey"], c["apiSecret"], c.get("token") if signed else None,
+        # Through the bridge no key is sent, even if one is stored (petiht.com signs).
+        key, secret = ("", "") if bridge else (c["apiKey"], c["apiSecret"])
+        return PetihtClient(s["baseUrl"], key, secret, c.get("token") if signed else None,
                             lang=s["language"], media_hosts=s["mediaHosts"])
 
     def on_error(self, e: PetihtError) -> None:

@@ -756,7 +756,11 @@ var en_default = {
 	"room.part.outlines": "The outlines",
 	"room.part.scripts": "The scripts (scenes and dialogue)",
 	"room.pageFile": "The page is ready. Download it to share it.",
-	"room.pageSave": "Save the season page"
+	"room.pageSave": "Save the season page",
+	"settings.accountHint": "Sign in with the same username and password as in the Petiht app. No key needed.",
+	"settings.advanced": "Advanced: connect with an API key",
+	"settings.advancedHint": "For Petiht developers only. Everyone else signs in with their Petiht account above.",
+	"settings.useAccount": "Use my Petiht account instead (recommended)"
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
@@ -1314,7 +1318,11 @@ var fr_default = {
 	"room.part.outlines": "Les plans d'épisodes",
 	"room.part.scripts": "Les scripts (scènes et dialogues)",
 	"room.pageFile": "La page est prête. Téléchargez-la pour la partager.",
-	"room.pageSave": "Enregistrer la page de la saison"
+	"room.pageSave": "Enregistrer la page de la saison",
+	"settings.accountHint": "Connectez-vous avec le même nom d'utilisateur et mot de passe que dans l'application Petiht. Aucune clé nécessaire.",
+	"settings.advanced": "Avancé : se connecter avec une clé API",
+	"settings.advancedHint": "Réservé aux développeurs Petiht. Tous les autres se connectent avec leur compte Petiht ci-dessus.",
+	"settings.useAccount": "Utiliser plutôt mon compte Petiht (recommandé)"
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
@@ -1872,7 +1880,11 @@ var ht_default = {
 	"room.part.outlines": "Plan epizòd yo",
 	"room.part.scripts": "Script yo (sèn ak dyalòg)",
 	"room.pageFile": "Paj la pare. Telechaje l pou pataje l.",
-	"room.pageSave": "Anrejistre paj sezon an"
+	"room.pageSave": "Anrejistre paj sezon an",
+	"settings.accountHint": "Konekte ak menm non itilizatè ak modpas ou genyen nan aplikasyon Petiht la. Pa bezwen kle.",
+	"settings.advanced": "Avanse: konekte ak yon kle API",
+	"settings.advancedHint": "Se pou devlopè Petiht sèlman. Tout lòt moun konekte ak kont Petiht yo anlè a.",
+	"settings.useAccount": "Sèvi ak kont Petiht mwen pito (rekòmande)"
 };
 // src/i18n.ts
 /**
@@ -10165,92 +10177,20 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
 				gap: 20,
 				gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))"
 			},
-			children: [/* @__PURE__ */ jsxs("form", {
-				onSubmit: (e) => {
-					e.preventDefault();
-					run(async () => {
-						const s = await studio.saveSettings({
-							baseUrl,
-							apiKey,
-							apiSecret
-						});
-						setApiKey("");
-						setApiSecret("");
-						return s;
-					}, t("settings.saved"));
-				},
-				children: [
-					/* @__PURE__ */ jsx("h3", {
-						style: {
-							marginTop: 0,
-							fontSize: 15
-						},
-						children: t("settings.keys")
-					}),
-					/* @__PURE__ */ jsx(Field, {
-						label: t("settings.baseUrl"),
-						children: (id) => /* @__PURE__ */ jsx("input", {
-							id,
-							className: "ps-input",
-							value: baseUrl,
-							onChange: (e) => setBaseUrl(e.target.value),
-							autoComplete: "off",
-							spellCheck: false
-						})
-					}),
-					/* @__PURE__ */ jsx(Field, {
-						label: t("settings.apiKey"),
-						hint: status.configured ? t("settings.keySaved") : t("settings.keyHint"),
-						children: (id, h) => /* @__PURE__ */ jsx("input", {
-							id,
-							"aria-describedby": h,
-							className: "ps-input",
-							type: "password",
-							autoComplete: "off",
-							value: apiKey,
-							onChange: (e) => setApiKey(e.target.value)
-						})
-					}),
-					/* @__PURE__ */ jsx(Field, {
-						label: t("settings.apiSecret"),
-						hint: status.configured ? t("settings.keySaved") : void 0,
-						children: (id, h) => /* @__PURE__ */ jsx("input", {
-							id,
-							"aria-describedby": h,
-							className: "ps-input",
-							type: "password",
-							autoComplete: "off",
-							value: apiSecret,
-							onChange: (e) => setApiSecret(e.target.value)
-						})
-					}),
-					/* @__PURE__ */ jsxs("div", {
-						style: {
-							display: "flex",
-							gap: 8,
-							flexWrap: "wrap"
-						},
-						children: [/* @__PURE__ */ jsx("button", {
-							type: "submit",
-							className: "ps-btn",
-							disabled: busy,
-							children: t("settings.save")
-						}), status.configured && /* @__PURE__ */ jsx("button", {
-							type: "button",
-							className: "ps-btn",
-							disabled: busy,
-							onClick: () => void run(() => studio.forgetKeys(), t("settings.forgot")),
-							children: t("settings.forget")
-						})]
-					})
-				]
-			}), /* @__PURE__ */ jsxs("div", { children: [
+			children: [/* @__PURE__ */ jsxs("div", { children: [
 				/* @__PURE__ */ jsx("h3", {
 					style: {
 						marginTop: 0,
 						fontSize: 15
 					},
 					children: t("settings.account")
+				}),
+				status.mode === "account" && !status.signedIn && /* @__PURE__ */ jsx("p", {
+					style: {
+						color: C.muted,
+						marginTop: 0
+					},
+					children: t("settings.accountHint")
 				}),
 				status.signedIn ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("p", { children: t("header.signedInAs", { name: status.username ?? "" }) }), /* @__PURE__ */ jsxs("button", {
 					type: "button",
@@ -10360,7 +10300,119 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
 						})
 					})
 				})
-			] })]
+			] }), /* @__PURE__ */ jsxs("details", {
+				open: status.mode === "key",
+				"data-testid": "settings-advanced",
+				children: [
+					/* @__PURE__ */ jsx("summary", {
+						style: {
+							cursor: "pointer",
+							color: C.yellow,
+							fontWeight: 600
+						},
+						children: t("settings.advanced")
+					}),
+					/* @__PURE__ */ jsx("p", {
+						style: {
+							color: C.muted,
+							fontSize: 13
+						},
+						children: t("settings.advancedHint")
+					}),
+					status.mode === "key" && /* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						disabled: busy,
+						style: { marginBottom: 12 },
+						onClick: () => void run(async () => {
+							const s = await studio.saveSettings({ useAccount: true });
+							setBaseUrl(s.baseUrl);
+							return s;
+						}, t("settings.saved")),
+						children: t("settings.useAccount")
+					}),
+					/* @__PURE__ */ jsxs("form", {
+						onSubmit: (e) => {
+							e.preventDefault();
+							run(async () => {
+								const s = await studio.saveSettings({
+									baseUrl,
+									apiKey,
+									apiSecret
+								});
+								setApiKey("");
+								setApiSecret("");
+								return s;
+							}, t("settings.saved"));
+						},
+						children: [
+							/* @__PURE__ */ jsx("h3", {
+								style: {
+									marginTop: 0,
+									fontSize: 15
+								},
+								children: t("settings.keys")
+							}),
+							/* @__PURE__ */ jsx(Field, {
+								label: t("settings.baseUrl"),
+								children: (id) => /* @__PURE__ */ jsx("input", {
+									id,
+									className: "ps-input",
+									value: baseUrl,
+									onChange: (e) => setBaseUrl(e.target.value),
+									autoComplete: "off",
+									spellCheck: false
+								})
+							}),
+							/* @__PURE__ */ jsx(Field, {
+								label: t("settings.apiKey"),
+								hint: status.configured ? t("settings.keySaved") : t("settings.keyHint"),
+								children: (id, h) => /* @__PURE__ */ jsx("input", {
+									id,
+									"aria-describedby": h,
+									className: "ps-input",
+									type: "password",
+									autoComplete: "off",
+									value: apiKey,
+									onChange: (e) => setApiKey(e.target.value)
+								})
+							}),
+							/* @__PURE__ */ jsx(Field, {
+								label: t("settings.apiSecret"),
+								hint: status.configured ? t("settings.keySaved") : void 0,
+								children: (id, h) => /* @__PURE__ */ jsx("input", {
+									id,
+									"aria-describedby": h,
+									className: "ps-input",
+									type: "password",
+									autoComplete: "off",
+									value: apiSecret,
+									onChange: (e) => setApiSecret(e.target.value)
+								})
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								style: {
+									display: "flex",
+									gap: 8,
+									flexWrap: "wrap"
+								},
+								children: [/* @__PURE__ */ jsx("button", {
+									type: "submit",
+									className: "ps-btn",
+									disabled: busy,
+									children: t("settings.save")
+								}), status.configured && /* @__PURE__ */ jsx("button", {
+									type: "button",
+									className: "ps-btn",
+									disabled: busy,
+									onClick: () => void run(() => studio.forgetKeys(), t("settings.forgot")),
+									children: t("settings.forget")
+								})]
+							})
+						]
+					})
+				]
+			})]
 		})
 	] });
 }

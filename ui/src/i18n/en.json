@@ -554,5 +554,9 @@
   "room.part.outlines": "The outlines",
   "room.part.scripts": "The scripts (scenes and dialogue)",
   "room.pageFile": "The page is ready. Download it to share it.",
-  "room.pageSave": "Save the season page"
+  "room.pageSave": "Save the season page",
+  "settings.accountHint": "Sign in with the same username and password as in the Petiht app. No key needed.",
+  "settings.advanced": "Advanced: connect with an API key",
+  "settings.advancedHint": "For Petiht developers only. Everyone else signs in with their Petiht account above.",
+  "settings.useAccount": "Use my Petiht account instead (recommended)"
 }

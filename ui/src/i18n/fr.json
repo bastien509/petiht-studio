@@ -554,5 +554,9 @@
   "room.part.outlines": "Les plans d'épisodes",
   "room.part.scripts": "Les scripts (scènes et dialogues)",
   "room.pageFile": "La page est prête. Téléchargez-la pour la partager.",
-  "room.pageSave": "Enregistrer la page de la saison"
+  "room.pageSave": "Enregistrer la page de la saison",
+  "settings.accountHint": "Connectez-vous avec le même nom d'utilisateur et mot de passe que dans l'application Petiht. Aucune clé nécessaire.",
+  "settings.advanced": "Avancé : se connecter avec une clé API",
+  "settings.advancedHint": "Réservé aux développeurs Petiht. Tous les autres se connectent avec leur compte Petiht ci-dessus.",
+  "settings.useAccount": "Utiliser plutôt mon compte Petiht (recommandé)"
 }

@@ -13,13 +13,26 @@ def all_text(data_dir):
 
 
 def test_status_before_setup(data_dir):
+    # Default since the Petiht Studio bridge: the user only signs in with their Petiht account.
     s = Studio(data_dir)
     st = s.account.status()
-    assert st == {"configured": False, "signedIn": False, "username": None, "baseUrl": "https://petiht.com/apis/php",
+    assert st == {"configured": True, "mode": "account", "signedIn": False, "username": None, "baseUrl": "https://petiht.com/apis/studio",
                   "language": "en", "twoFactorPending": None}
     with pytest.raises(PetihtError) as e:
         s.credits()
+    assert e.value.code == "NOT_SIGNED_IN"
+    s.close()
+
+
+def test_direct_api_still_needs_the_key(data_dir):
+    s = Studio(data_dir)
+    st = s.account.save_settings(baseUrl="https://petiht.com/apis/php")
+    assert st["configured"] is False and st["mode"] == "key"
+    with pytest.raises(PetihtError) as e:
+        s.credits()
     assert e.value.code == "NOT_CONFIGURED"
+    back = s.account.save_settings(useAccount=True)
+    assert back["mode"] == "account" and back["configured"] and back["baseUrl"] == "https://petiht.com/apis/studio"
     s.close()
 
 

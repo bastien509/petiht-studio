@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from .petiht import PetihtClient, PetihtError, check_base_url
+from .petiht import DEFAULT_BASE_URL, PetihtClient, PetihtError, check_base_url, is_bridge
 from .store import LANGS, DataStore
 
 TWO_FACTOR_TTL = 600
@@ -43,7 +43,8 @@ class Account:
         s = self.store.settings()
         pending = self._pending if self._pending and time.time() - self._pending["at"] < TWO_FACTOR_TTL else None
         return {
-            "configured": bool(c.get("apiKey") and c.get("apiSecret")),
+            "configured": is_bridge(s["baseUrl"]) or bool(c.get("apiKey") and c.get("apiSecret")),
+            "mode": "account" if is_bridge(s["baseUrl"]) else "key",
             "signedIn": bool(c.get("token")),
             "username": c.get("username") if c.get("token") else None,
             "baseUrl": s["baseUrl"],
@@ -58,8 +59,11 @@ class Account:
         apiKey: str | None = None,  # noqa: N803
         apiSecret: str | None = None,  # noqa: N803
         language: str | None = None,
+        useAccount: bool = False,  # noqa: N803: back to the Petiht Studio bridge (no key)
     ) -> dict[str, Any]:
         changes: dict[str, Any] = {}
+        if useAccount:
+            baseUrl = DEFAULT_BASE_URL
         if baseUrl is not None and baseUrl.strip():
             url = check_base_url(baseUrl)
             if url != self.store.settings()["baseUrl"]:

@@ -36,7 +36,18 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-DEFAULT_BASE_URL = "https://petiht.com/apis/php"
+# The Petiht Studio bridge on petiht.com (apis/studio): users sign in with their own
+# Petiht account and no API key; petiht.com signs the requests on the server.
+DEFAULT_BASE_URL = "https://petiht.com/apis/studio"
+DIRECT_BASE_URL = "https://petiht.com/apis/php"
+
+
+def is_bridge(url: str) -> bool:
+    """True for the Petiht Studio bridge (no API key needed), false for the direct API."""
+    try:
+        return urllib.parse.urlsplit(url.strip()).path.rstrip("/").endswith("/apis/studio")
+    except (AttributeError, ValueError):
+        return False
 # ai/skills/catalog is empty without a build number (skills.php _skAppBuild). 42 is the
 # Flutter build (pubspec 1.2.37+42); this app supports the same skill input types.
 APP_BUILD = "42"
@@ -142,7 +153,8 @@ class PetihtClient:
         media_hosts: Iterable[str] = (),
     ) -> None:
         self.base_url = check_base_url(base_url)
-        if not api_key or not api_secret:
+        self.bridge = is_bridge(self.base_url)
+        if not self.bridge and (not api_key or not api_secret):
             raise PetihtError("NOT_CONFIGURED", "Add the Petiht API key and secret in Settings.")
         self._key = api_key
         self._secret = api_secret
@@ -171,14 +183,14 @@ class PetihtClient:
     def headers(self, auth: bool = True) -> dict[str, str]:
         ts = str(int(self.clock()))
         h = {
-            "x-api-key": self._key,
-            "x-timestamp": ts,
-            "x-signature": sign(self._secret, ts),
             "x-app-build": APP_BUILD,
             "x-lang": LANG_HEADER[self.lang],
             "Accept": "application/json",
             "User-Agent": "PetihtStudio/0.1 (Kiro Crew app)",
         }
+        if self._key and self._secret:
+            # Direct API mode. Through the bridge, petiht.com signs on the server instead.
+            h.update({"x-api-key": self._key, "x-timestamp": ts, "x-signature": sign(self._secret, ts)})
         if auth and self._token:
             h["x-auth-token"] = self._token
         return h

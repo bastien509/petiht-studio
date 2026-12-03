@@ -121,7 +121,8 @@ def test_not_set_up_says_so(fake, tmp_path):
     m.rpc("initialize", {})
     err, out = m.tool("petiht_credits")
     m.close()
-    assert err and out["code"] == "NOT_CONFIGURED" and "Kiro Crew dashboard" in out["message"]
+    # With the bridge (default) nothing needs configuring: the user only has to sign in.
+    assert err and out["code"] == "NOT_SIGNED_IN" and "Kiro Crew dashboard" in out["message"]
 
 
 def test_bad_inputs(mcp, tmp_path):

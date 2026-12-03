@@ -144,7 +144,7 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("GET", r"/api/status", lambda st, b, p, q: st.account.status(), 0),
     ("POST", r"/api/settings", lambda st, b, p, q: st.account.save_settings(
         baseUrl=_s(b, "baseUrl", False), apiKey=_s(b, "apiKey", False), apiSecret=_s(b, "apiSecret", False),
-        language=_s(b, "language", False)), MAX_JSON),
+        language=_s(b, "language", False), useAccount=b.get("useAccount") is True), MAX_JSON),
     ("POST", r"/api/settings/forget-keys", lambda st, b, p, q: st.account.forget_keys(), MAX_JSON),
     ("POST", r"/api/signin", lambda st, b, p, q: st.account.sign_in(_s(b, "usernameEmail"), _s(b, "password")), MAX_JSON),
     ("POST", r"/api/signin/two-factor", lambda st, b, p, q: st.account.two_factor(_s(b, "code")), MAX_JSON),

@@ -450,6 +450,8 @@ def handle(tools: Tools, msg: dict[str, Any]) -> dict[str, Any] | None:
             body = e.to_dict()
             if e.code in ("NOT_CONFIGURED",):
                 body["message"] = NOT_REACHABLE
+            elif e.code == "NOT_SIGNED_IN":
+                body["message"] = "Open Petiht Studio in the Kiro Crew dashboard and sign in with your Petiht account."
             if e.code == "CONFIRM_PRICE_REQUIRED":
                 body["how_to_confirm"] = "Ask the user, then call again with confirm_price set to the price above."
             return _ok(mid, {"content": [{"type": "text", "text": json.dumps(body, ensure_ascii=False)}], "isError": True})
