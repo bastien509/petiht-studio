@@ -7,12 +7,15 @@
  * (gridAutoRows: max-content), the fix Dokiman Desk found for squeezed sections.
  * Checked in a real browser by test/layout.test.mjs.
  */
-import { Brush, Clapperboard, Film, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
+import { Brush, Clapperboard, Coins, Film, LogIn, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toStudioError, type Job, type Lang, type RouteResult, type Status, type StudioApi, type Tool } from './api'
 import { Gallery } from './gallery'
 import { errorText, LANG_NAMES, LANGS, translator, type MessageKey, type T } from './i18n'
-import { BrandKitPanel, RestorePanel, SkillsPanel, TelenovelaPanel, VideoPanel, type Ctx } from './panels'
+import { BrandKitPanel, RestorePanel, SkillsPanel, type Ctx } from './panels'
+import { VideoPanel } from './story'
+import { TelenovelaPanel } from './telenovela'
+import { LOGO_SRC } from './logo'
 import { C, STYLE_SHEET } from './theme'
 import { credits, Field, Notice, SECTION, Spinner } from './ui'
 
@@ -26,7 +29,7 @@ const SCROLL_STYLE = {
   gridAutoRows: 'max-content',
   alignContent: 'start',
   rowGap: 16,
-  padding: '0 24px 32px',
+  padding: '16px 24px 32px',
 } as const
 
 const TOOLS: { id: Tool; icon: typeof Wand2; key: MessageKey }[] = [
@@ -145,33 +148,50 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
   return (
     <div lang={lang} className="ps-root" style={PAGE_STYLE}>
       <style>{STYLE_SHEET}</style>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '14px 24px 12px' }}>
-        <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{t('app.title')}</h1>
-          <div style={{ color: C.muted, fontSize: 13 }}>{t('app.subtitle')}</div>
+      <header className="ps-head" data-testid="ps-header">
+        <div className="ps-head-brand">
+          <img src={LOGO_SRC} alt="" className="ps-head-logo" data-testid="ps-logo" />
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.2 }}>{t('app.title')}</h1>
+            <div style={{ color: C.muted, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('app.subtitle')}</div>
+          </div>
         </div>
-        {status?.signedIn && (
-          <span data-testid="credits-badge" aria-label={t('header.creditsLabel', { n: balance == null ? '…' : credits(balance) })} style={{ background: C.yellow, color: C.onYellow, borderRadius: 999, padding: '6px 12px', fontWeight: 800 }}>
-            {t('header.credits', { n: balance == null ? '…' : credits(balance) })}
-          </span>
-        )}
-        {status?.signedIn && status.username && (
-          <span style={{ color: C.text }} aria-label={t('header.signedInAs', { name: status.username })}>
-            @{status.username}
-          </span>
-        )}
-        <button
-          type="button"
-          className="ps-btn"
-          aria-expanded={settingsOpen}
-          aria-controls="ps-settings"
-          onClick={() => {
-            setSettingsOpen((o) => !o)
-            setTimeout(() => settingsRef.current?.focus(), 0)
-          }}
-        >
-          <Settings size={16} color={C.yellow} aria-hidden /> {t('header.settings')}
-        </button>
+        <div className="ps-head-tools">
+          {status?.signedIn && (
+            <span className="ps-pill" data-testid="credits-badge" aria-label={t('header.creditsLabel', { n: balance == null ? '…' : credits(balance) })} style={{ background: C.yellow, color: C.onYellow, borderColor: C.yellow }}>
+              <span className="ps-pill-ico" style={{ background: C.onYellow, color: C.yellow }} aria-hidden>
+                <Coins size={16} />
+              </span>
+              <strong>{t('header.credits', { n: balance == null ? '…' : credits(balance) })}</strong>
+            </span>
+          )}
+          {status?.signedIn && status.username && (
+            <span className="ps-pill" aria-label={t('header.signedInAs', { name: status.username })} data-testid="ps-user">
+              <span className="ps-pill-ico" style={{ background: C.blue, color: '#fff', fontWeight: 800 }} aria-hidden>
+                {status.username.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="ps-hide-sm">@{status.username}</span>
+            </span>
+          )}
+          {status && !status.signedIn && (
+            <button type="button" className="ps-btn ps-make" onClick={() => setSettingsOpen(true)}>
+              <LogIn size={16} aria-hidden /> {t('setup.signIn')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="ps-btn"
+            aria-expanded={settingsOpen}
+            aria-controls="ps-settings"
+            data-testid="settings-btn"
+            onClick={() => {
+              setSettingsOpen((o) => !o)
+              setTimeout(() => settingsRef.current?.focus(), 0)
+            }}
+          >
+            <Settings size={16} color={C.yellow} aria-hidden /> <span className="ps-hide-sm">{t('header.settings')}</span>
+          </button>
+        </div>
       </header>
 
       <div data-testid="ps-scroll" style={SCROLL_STYLE}>

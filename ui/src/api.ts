@@ -243,14 +243,19 @@ export function studioApi(api: AppApi) {
     saveBrandkit: (b: Partial<BrandKit> & { logoPhotoId?: string; removeLogo?: boolean }) =>
       post<{ brandkit: BrandKit; suffix: string }>('/brandkit', b),
     logoUrl: () => blobUrl('/brandkit/logo'),
+    /** A cast photo or episode video Petiht returned, fetched and cached by the backend (never loaded directly). */
+    urlMedia: (url: string, which: 'thumb' | 'full', signal?: AbortSignal) =>
+      blobUrl(`/media-url/${which}?u=${encodeURIComponent(url)}`, signal),
     skills: () => get<{ skills: Skill[]; balance: number | null }>('/skills'),
     tnConfig: () => get<{ durations: number[]; default_duration: number; max_speech_words_by_duration: Record<string, number> }>(
       '/telenovela/config',
     ),
     tnSeries: () => get<{ series: Series[] }>('/telenovela/series'),
     tnSeriesGet: (id: number) => post<{ series: Series; characters: Character[]; episodes: Episode[] }>('/telenovela/series-get', { id }),
-    tnSeriesSave: (title: string, setting: string) => post<{ series: Series }>('/telenovela/series-save', { title, setting }),
-    tnCharacterSave: (c: { seriesId: number; name: string; photoUrl: string; description: string; voice: string; personality: string }) =>
+    tnSeriesSave: (title: string, setting: string, id?: number) => post<{ series: Series }>('/telenovela/series-save', id ? { id, title, setting } : { title, setting }),
+    tnSeriesDelete: (id: number) => post<{ deleted: boolean }>('/telenovela/series-delete', { id }),
+    tnCharacterDelete: (id: number) => post<{ deleted: boolean }>('/telenovela/character-delete', { id }),
+    tnCharacterSave: (c: { id?: number; seriesId: number; name: string; photoUrl: string; description: string; voice: string; personality: string }) =>
       post<{ character: Character }>('/telenovela/character-save', c),
     tnEpisodeNew: (seriesId: number) => post<{ episode: Episode }>('/telenovela/episode-new', { seriesId }),
     tnEpisodeSave: (e: { id: number; idea?: string; scene?: string; lines?: Episode['lines'] }) =>

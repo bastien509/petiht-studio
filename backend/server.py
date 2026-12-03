@@ -156,11 +156,13 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("POST", r"/api/creations/open-folder", lambda st, b, p, q: {"opened": st.creations.open_folder(_s(b, "id", False))}, MAX_JSON),
     ("GET", r"/api/brandkit", lambda st, b, p, q: {"brandkit": st.brandkit.get(), "suffix": st.brandkit.suffix()}, 0),
     ("POST", r"/api/brandkit", lambda st, b, p, q: st.save_brandkit(b), MAX_JSON),
+    ("GET", r"/api/media-url/thumb", lambda st, b, p, q: _media_answer(st, lambda u: st.media.by_url(u, "thumb"), (q.get("u") or [""])[0]), 0),
+    ("GET", r"/api/media-url/full", lambda st, b, p, q: _media_answer(st, lambda u: st.media.by_url(u, "full"), (q.get("u") or [""])[0]), 0),
     ("GET", r"/api/brandkit/logo", lambda st, b, p, q: _media(st, st.brandkit.logo_path()), 0),
     ("GET", r"/api/skills", lambda st, b, p, q: st.skills(), 0),
     ("GET", r"/api/telenovela/config", lambda st, b, p, q: st.tn("config", b), 0),
     ("GET", r"/api/telenovela/series", lambda st, b, p, q: st.tn("series", b), 0),
-    ("POST", r"/api/telenovela/(?P<action>series-get|series-save|character-save|episode-new|episode-save)",
+    ("POST", r"/api/telenovela/(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)",
      lambda st, b, p, q: st.tn(p["action"], b), MAX_JSON),
 ]
 _COMPILED = [(m, re.compile(rx + r"$"), h, cap) for m, rx, h, cap in ROUTES]

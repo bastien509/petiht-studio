@@ -14,6 +14,10 @@ Kiroween 2026 · Built with **Kiro** (IDE) for **Kiro Crew** · MIT license · A
 |---|---|
 | ![Restore with one photo: thumbnail, file name, size, Replace, Remove](docs/img/stub-host-upload-single.png) | ![Restore with three photos: count, thumbnail grid with a Remove on each, N × Petiht price](docs/img/stub-host-upload-batch.png) |
 
+| Story video (Petiht Pro) | Telenovela: a series |
+|---|---|
+| ![Story video: the photo, Petiht's scene and place, two people with what they say, actions with @Person tags, length, shape, quality, Petiht's price](docs/img/stub-host-story.png) | ![A Telenovela series: cast with photos, episodes with Watch and Open](docs/img/stub-host-telenovela.png) |
+
 *Screenshots of the page in the **stub host** used by the browser test (fake data, drawn pictures), not in Kiro Crew; see [`docs/img/README.md`](docs/img/README.md).*
 
 ## Who it is for
@@ -27,11 +31,11 @@ Small creators, shops and families in Haiti and the diaspora already use **Petih
 | **One command bar** | "What do you want to make?" Type *restore grandma's photo*, *une vidéo de 10 secondes pour ma boutique* or *fè yon videyo 10 segonn pou boutik mwen*: keyword routing in Kreyòl, French and English (no AI) picks the tool and reads hints like the length, the shape and the quality. The picked tool is shown; the chips change it. |
 | **Restore** | A photo goes to Petiht's restoration (`ai/quick-post/*`): scratches, fading and blur repaired, the person's face kept. Optional extra request, 50 words. |
 | **Batch restore** (new) | Drop several photos or a whole folder. The page shows **N × Petiht's price**, asks once, and Petiht restores them one by one. One failure does not stop the others; running out of credits or a price change stops the rest before anything more is spent. |
-| **Video** | Photo (optional) and words → a short Video kreyol (`ai/petiht-pro/*`): 5, 8, 10 or 15 s, portrait, landscape or square, 360p to 1080p. |
-| **Telenovela** | Series with a saved cast (`ai/telenovela/*`): create a series, add characters from photos (Petiht describes them), write the next episode with @Tags (free), then make the video. |
+| **Video** | Two kinds. **Story video** (Petiht Pro, the mobile app's Story Studio, `ai/story-studio/*`): one photo, Petiht describes the scene, the place and up to four people; you say what each person says (or mark them silent), write what happens with @Person tags, pick length, shape and quality. **Quick video** (Video kreyol, `ai/petiht-pro/*`): words and an optional photo. 5, 8, 10 or 15 s, portrait, landscape or square, 360p to 1080p. |
+| **Telenovela** | The mobile app's flow (`ai/telenovela/*`): a list of your series; a series page with its cast (photos) and episodes (watch the finished ones); a character page (photo, Petiht describes it, name, voice, personality; edit or delete); an episode page (idea with @Tags, Petiht writes it for free, edit the scene and each line with its speaker, the spoken-word budget for the length, shape, quality, Petiht's price, make it). |
 | **Skills** | Petiht's one-tap recipes (`ai/skills/*`), with their image, text, choice and date inputs. |
 | **Brand kit** (new) | A shop's name, logo, colours, slogan and preferred style, saved on this computer only. One toggle adds it to any prompt, so every video and photo stays on brand. The counters include it. |
-| **Gallery** | Local copies plus your Petiht gallery, newest first, filters All / Photos / Videos / Episodes. Every card has a picture: a small JPEG preview for photos, a poster for videos (Petiht's own picture, or a frame when `ffmpeg` is installed) with a play mark. Click a card for a large preview: the full photo, or the video playing, with Download, Open folder and Close. On hover or keyboard focus: Download (or Keep a copy), Open folder, Copy link, Delete local copy. |
+| **Gallery** | Local copies plus your Petiht gallery, newest first, filters All / Photos / Videos / Episodes. Every card has a picture: a small JPEG preview for photos, a poster for videos (Petiht's own picture, or a frame when `ffmpeg` is installed) with a play mark. Click a card for a large viewer: the full photo, or the video playing, with Previous / Next through the gallery (arrow keys too), Download, Open folder and Close. A photo you add in any tool opens large too. On hover or keyboard focus: Download (or Keep a copy), Open folder, Copy link, Delete local copy. |
 | **Upload previews** | The photo you add shows in the drop zone: a sharp thumbnail, its name and size, Replace and Remove. Several photos for a batch show as a grid with a Remove on each and the count. |
 | **Live jobs** | Every generation runs as a job with a live status: sending the photo, checking Petiht's price, Petiht is making it, saving a copy, done. |
 | **Agents (MCP)** (new) | Five tools for Kiro Crew agents. Paid tools need `confirm_price` equal to the price Petiht just returned. |
@@ -113,10 +117,10 @@ Two assumptions to know about:
 
 | Suite | Result (3 Dec 2026, this machine) |
 |---|---|
-| `pytest tests -q` (Python 3.12.10 venv with Pillow 13.0.0, includes the real-browser test) | **167 passed** |
-| `pytest tests -q -m "not browser"` (the save hook's command) | **166 passed**, 1 deselected |
+| `pytest tests -q` (Python 3.12.10 venv with Pillow 13.0.0, includes the real-browser test) | **182 passed** |
+| `pytest tests -q -m "not browser"` (the save hook's command) | **181 passed**, 1 deselected |
 | `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 131 kB, host modules only |
-| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed (49 checks: layout, colors, contrast ≥ 4.5:1, no purple, names, focus ring, command bar, upload previews, gallery pictures, large preview, chip icon) |
+| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed (66 checks: layout, colors, contrast ≥ 4.5:1, no purple, names, focus ring, header and logo, command bar, upload previews and the large photo, gallery pictures, large preview, Story video, Telenovela series / episode / watch, chip icon) |
 | `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 (Pillow 13.0.0) | passed (including a JPEG preview from the media route) |
 
 Covered: sign-in success and failure, two-factor (code and fallback message), password never stored, secrets never returned or logged, price shown equals the fake Petiht's price, paid call refused without or with a wrong confirmation, price change between quote and job, lost answer on a paid call never retried, polling to done, download to `data/creations/`, batch restore with one failure, batch stopping when credits run out, resume after restart (poll only), brand kit and word limits, gallery merge, filters, keep and delete local copies, foreign media host refused, gallery previews for local and Petiht items (JPEG ≤ 480 px, Petiht poster, ffmpeg poster frame, fallback without Pillow, download once and cache, "still fetching" then ready, size cap, cache budget, preview deleted with the local copy), MCP paid tools refused without `confirm_price`, gateway signature on every route except `/health`, keyword routing in Kreyòl, French and English, i18n catalogs complete, no purple in sources, icon and screenshots, layout in a real browser.
@@ -144,6 +148,7 @@ docs/                   build journal, screenshots (stub host)
 
 ## How it was built
 
+- **Outside Kiro (3 Dec 2026)**: after the founder's live test in Kiro Crew, a pass done outside Kiro: the Petiht logo as icon and header, a new header, Story video (Story Studio), the Telenovela pages rebuilt like the mobile app, a large viewer for photos and videos, the gallery redesign, a URL media route for cast photos and episode videos, and their tests. Recorded in the journal as outside Kiro.
 - **With Kiro (IDE agent), the Kiro way**: steering files first (`.kiro/steering/`: product, tech, structure, and security with the eight hard rules), then a spec (`.kiro/specs/petiht-studio/`: EARS requirements, design, tasks), then an agent hook that runs the backend tests whenever a backend file is saved, then the tasks one by one, each ticked only when its tests passed. The build log with every failure is in [`docs/kiro-journal.md`](docs/kiro-journal.md).
 - **Kiro Crew** was used as the platform and reference: its CLI (`kirocrew app init` to compare with the scaffold, `kirocrew app install`, `kirocrew app info`), its bundled Python for the smoke run and manifest validation, and its installed code read (read-only) to learn how apps declare MCP servers, credential masks and the proxy signature.
 - **Outside Kiro Crew**: the page was built with Node/Vite on this machine; tests ran in a local Python venv and headless Chrome; the Petiht source (`community2`) and Dokiman Desk were only read. Tests never call Petiht's live API.

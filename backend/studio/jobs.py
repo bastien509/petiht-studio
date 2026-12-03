@@ -36,8 +36,18 @@ from .telenovela import clean_lines
 
 log = logging.getLogger("petiht-studio.jobs")
 
-PAID_TOOLS = ("restore", "batch_restore", "video", "telenovela", "skill")
-FREE_TOOLS = ("tn_write", "tn_describe")
+PAID_TOOLS = ("restore", "batch_restore", "video", "story", "telenovela", "skill")
+FREE_TOOLS = ("tn_write", "tn_describe", "story_analyze")
+STORY_MAX_CAST = 4
+
+
+def _petiht_https(url: str) -> bool:
+    """A media URL Petiht returned for an upload: https on petiht.com or a subdomain."""
+    p = urllib.parse.urlsplit(url)
+    h = (p.hostname or "").lower()
+    return p.scheme in ("https", "http") and bool(h) and (h == "petiht.com" or h.endswith(".petiht.com") or h in ("127.0.0.1", "localhost"))
+
+
 ACTIVE = ("queued", "uploading", "checking-price", "generating", "polling", "downloading")
 FINAL = ("done", "failed", "unknown", "partly-done")
 UNKNOWN_MSG = (
@@ -214,6 +224,42 @@ class JobManager:
                 if meta["type"] == "gif":
                     raise PetihtError("BAD_IMAGE", "Video needs a JPG, PNG or WebP photo.")
             return {"photoId": pid, "prompt": user, "useBrandKit": use, "duration": d, "resolution": r, "aspect": a}
+        if tool == "story_analyze":
+            pid = spec.get("photoId")
+            meta, _ = self.store.photo(pid)
+            if meta["type"] == "gif":
+                raise PetihtError("BAD_IMAGE", "Story video needs a JPG, PNG or WebP photo.")
+            return {"photoId": pid}
+        if tool == "story":
+            d, r = pricing.video_options(spec)
+            a = spec.get("aspect", "9:16")
+            if a not in pricing.ASPECTS_VIDEO:
+                raise PetihtError("BAD_REQUEST", "Choose 9:16, 16:9 or 1:1.")
+            url = _text(spec.get("imageUrl"), 800)
+            if not _petiht_https(url):
+                raise PetihtError("BAD_REQUEST", "Add the photo again: Petiht did not return it.")
+            chars = spec.get("characters") if isinstance(spec.get("characters"), list) else []
+            cast = []
+            for i, c in enumerate(chars[:STORY_MAX_CAST], 1):
+                c = c if isinstance(c, dict) else {}
+                desc = _text(c.get("description"), 400)
+                silent = c.get("silent") is True
+                speech = "" if silent else _text(c.get("speech"), 400)
+                if not desc:
+                    raise PetihtError("BAD_REQUEST", f"Describe Person {i}.")
+                if not silent and not speech:
+                    raise PetihtError("BAD_REQUEST", f"Write what Person {i} says, or mark them silent.")
+                cast.append({"description": desc, "silent": silent, "speech": speech})
+            if not cast:
+                raise PetihtError("BAD_REQUEST", "Add at least one person.")
+            actions = _text(spec.get("actions"), 1000)
+            if not actions:
+                raise PetihtError("BAD_REQUEST", "Write what happens in the video.")
+            for m in re.finditer(r"@person\s*(\d+)", actions, re.I):
+                if not 1 <= int(m.group(1)) <= len(cast):
+                    raise PetihtError("BAD_REQUEST", f"@Person{m.group(1)} is not in the cast.")
+            return {"imageUrl": url, "scene": _text(spec.get("scene"), 1200), "environment": _text(spec.get("environment"), 600),
+                    "characters": cast, "actions": actions, "duration": d, "resolution": r, "aspect": a}
         if tool == "telenovela":
             d, r = pricing.video_options(spec)
             a = spec.get("aspect", "9:16")
@@ -446,6 +492,40 @@ class JobManager:
         ids = self._keep(job, [out], kind="video", title=_short(s["prompt"]), prompt=s["prompt"])
         self._set(job, state="done", step="done", creationIds=ids)
 
+    # story video (Story Studio, Pro) ---------------------------------------------
+    def _run_story_analyze(self, job: dict[str, Any]) -> None:
+        client = self._client()
+        s = job["spec"]
+        url = self._upload_photo(job, client, s["photoId"], "ai/petiht-pro/upload")
+        self._set(job, state="generating", step="describing", result={"imageUrl": url})
+        d = client.post("ai/story-studio/analyze", {"image_url": url}, timeout=120).get("data") or {}
+        people = []
+        for p in (d.get("people") if isinstance(d.get("people"), list) else [])[:STORY_MAX_CAST]:
+            if isinstance(p, dict) and str(p.get("description") or "").strip():
+                desc = str(p["description"]).strip()
+                pos = str(p.get("position") or "").strip()
+                people.append(f"{desc} ({pos})" if pos else desc)
+        self._set(job, state="done", step="done", result={
+            "imageUrl": url, "scene": str(d.get("scene") or ""), "environment": str(d.get("environment") or ""), "people": people})
+
+    def _run_story(self, job: dict[str, Any]) -> None:
+        client = self._client()
+        s = job["spec"]
+        gid = job.get("generationId")
+        if not gid:
+            self._recheck_price(job, client)
+            body = {"image_url": s["imageUrl"], "scene": s["scene"], "environment": s["environment"],
+                    "characters": s["characters"], "actions": s["actions"], "duration": s["duration"],
+                    "aspect_ratio": s["aspect"], "resolution": s["resolution"]}
+            ans = self._paid(job, lambda: client.post("ai/story-studio/generate", body, timeout=60))
+            gid = (ans.get("data") or {}).get("generation_id")
+            if not gid:
+                raise _Stop("unknown", "UNKNOWN", UNKNOWN_MSG)
+            self._set(job, generationId=gid, charged=(ans.get("data") or {}).get("cost"))
+        out = self._poll(job, 5, lambda: _ppv_state(client.post("ai/petiht-pro/status", {"generation_id": gid})))
+        ids = self._keep(job, [out], kind="video", title=_short(s["actions"]), prompt=s["actions"])
+        self._set(job, state="done", step="done", creationIds=ids)
+
     # telenovela -------------------------------------------------------------
     def _run_telenovela(self, job: dict[str, Any]) -> None:
         client = self._client()
@@ -615,11 +695,12 @@ def _short(s: str) -> str:
 
 
 def _price_tool(tool: str) -> str:
-    return {"batch_restore": "restore"}.get(tool, tool)
+    # Story Studio runs through the Video kreyol pipeline at the same price (story_studio.php).
+    return {"batch_restore": "restore", "story": "video"}.get(tool, tool)
 
 
 def _price_opts(tool: str, spec: dict[str, Any]) -> dict[str, Any]:
-    if tool in ("video", "telenovela"):
+    if tool in ("video", "story", "telenovela"):
         return {"duration": spec["duration"], "resolution": spec["resolution"]}
     if tool == "skill":
         return {"slug": spec["slug"]}

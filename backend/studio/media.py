@@ -16,6 +16,7 @@ background; the page asks again.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import re
@@ -200,6 +201,29 @@ class Media:
         if src and ffmpeg_path():
             return self._video_poster(src, out)
         raise PetihtError("NO_POSTER", "No picture for this video yet.")
+
+    # -- by Petiht URL (Telenovela cast photos, episode videos) ------------------
+    def by_url(self, url: Any, which: str) -> Path:
+        """A Petiht media URL the page got from Petiht (cast photo, episode video), cached.
+
+        The page never loads Petiht URLs itself (security.md 4); it asks here, and the
+        URL must pass the same host rule as every download (https on petiht.com, a
+        subdomain, the configured base host, or a host Petiht returned for this user).
+        """
+        url = url if isinstance(url, str) else ""
+        if not url or len(url) > 800 or not self._client().media_allowed(url):
+            raise PetihtError("NOT_FOUND", "That picture is not from Petiht.")
+        key = "u-" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+        src = self._fetch(key, url)
+        if which == "full":
+            return src
+        out = self.thumb_dir / f"{key}.jpg"
+        kind = sniff_media(src.read_bytes()[:32])
+        if kind in VIDEO_EXT:
+            if ffmpeg_path():
+                return self._video_poster(src, out)
+            raise PetihtError("NO_POSTER", "No picture for this video yet.")
+        return self._photo_thumb(src, out)
 
     # -- images -----------------------------------------------------------------
     def _fresh(self, out: Path, src: Path) -> bool:

@@ -128,3 +128,19 @@ Fix plan (design §11): a media backend with previews and a cache for Petiht ite
 - `tools/smoke_run.py` on Kiro Crew's Python 3.12.16: **passed**, now including `/api/media/<id>/thumb` → 200 `image/jpeg` (its Pillow 13.0.0) and `/full` → 200 `image/png`.
 - Final runs: `pytest tests -q` (browser test included): **167 passed**; `pytest tests -q -m "not browser"` (the hook's command): **166 passed, 1 deselected**; `node ui/test/layout.test.mjs`: **passed, 49 checks**.
 - Not verified: the new build inside Kiro Crew (not re-installed, since this round must not touch anything outside this folder; it needs a Sync), Petiht's real `image_url` values as posters (shape read from `petiht_pro.php`, values not seen), ffmpeg on the owner's PATH as the gateway sees it, real Petiht videos through the 202 path.
+
+## 2026-12-03 · Live test feedback round (outside Kiro)
+
+**Tooling:** done outside Kiro, at the founder's request, after the founder tested the app live in Kiro Crew with a real Petiht account (sign-in, prices and generation worked).
+
+- **Logo:** `assets/icon.png` and the header logo now come from the founder's Petiht logo (`assets/brand/petiht-logo-128.png`, made by `tools/make_icon.py`). No purple pixels (checked).
+- **Header:** logo, title and subtitle on the left; credits pill (yellow, dark text), user chip and Settings on the right; wraps on narrow windows.
+- **Story video** (`ui/src/story.tsx`, jobs `story_analyze` and `story`): the mobile app's Story Studio. Photo → `ai/petiht-pro/upload` → `ai/story-studio/analyze` (scene, place, up to 4 people) → the user edits people (description, speech or silent), actions with @Person tags (checked against the cast), length/shape/quality → Petiht's video price → `ai/story-studio/generate` → `ai/petiht-pro/status`. Pro only: Petiht's `pro_required` answer becomes a plain `PRO_REQUIRED` message. Quick video (Video kreyol) is the second tab.
+- **Telenovela** (`ui/src/telenovela.tsx`): series list, series page (cast with photos, episodes, watch, edit, delete), character page (photo + describe, name, voice, personality, edit, delete), episode page (idea + tags, write, scene, line-by-line dialogue with speaker, word budget from `ai/telenovela/config`, shape, quality, price, make). New backend actions `series-delete`, `character-delete`.
+- **Media by URL:** `GET /api/media-url/thumb|full?u=` for cast photos and episode videos; the URL must pass `media_allowed` (same host rule as every download), cached under `data/cache/`.
+- **Large viewer** (`ui/src/lightbox.tsx`) for uploads, gallery, episodes: Previous/Next, arrow keys, Esc, focus kept inside.
+- **Gallery redesign:** picture-first 4:5 cards, title and source on the picture, type badge, filter counts from one list, Previous/Next in the preview. Fixed: the "No picture yet" text overlapped the play mark on videos without a poster.
+- **Tests added:** `tests/test_story.py` (analyze, generate fields, price, cast and tag checks, Pro-only, deletes, media-by-URL host rule): 10 passed. Browser test: header and logo, the chosen photo opens large, Story video (photo, Petiht's people, tag buttons, Make explains what is missing), Telenovela (series list, cast photos, episodes, watch, written episode lines and word budget).
+- **Found while testing:** the browser test reused a photo whose temporary folder had been deleted, so its blob could not be read; the Story check now has its own folder. Haiti red was used for a series icon (a source test caught it; red stays for Make only).
+- **Results:** `pytest tests -q -m "not browser"`: **181 passed, 1 deselected**; `node ui/test/layout.test.mjs`: **passed**.
+- **Not verified yet:** the new build inside Kiro Crew (needs Sync), Story video against the live Petiht with a Pro account.

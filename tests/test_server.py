@@ -56,7 +56,7 @@ def call(base, method, path, body=None, signed=True, secret=PROXY_SECRET, raw_an
 def concrete(rx):
     out = (rx.replace(server.MID, "pp-1")
              .replace("(?P<id>[a-z0-9][a-z0-9_-]{5,63})", "cr-0123456789abcdef")
-              .replace("(?P<action>series-get|series-save|character-save|episode-new|episode-save)", "series-get"))
+              .replace("(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)", "series-get"))
     assert "(" not in out and "\\" not in out, f"route pattern not made concrete: {out}"
     return out
 

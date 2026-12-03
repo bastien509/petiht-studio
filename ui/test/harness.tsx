@@ -56,6 +56,15 @@ const jobs = [
     batch: { total: 3, done: 2, failed: 1, items: [{ photoId: 'a', name: 'grann.jpg', state: 'failed', error: { code: 'GENERATION_FAILED', message: '' } }] } }),
 ]
 const never = () => new Promise<never>(() => {})
+const SERIES = { id: 3, title: 'Lakay Grann', setting: 'A family lakou in Jacmel, today', character_count: 2, episode_count: 2 }
+const CAST = [
+  { id: 11, name: 'Grann', tag: '@Grann', photo_url: 'https://petiht.com/content/uploads/petiht_pro/grann.png', description: 'A woman in her sixties, short grey hair, blue dress', voice: 'warm, slow', personality: 'strict but loving' },
+  { id: 12, name: 'Ti Jan', tag: '@TiJan', photo_url: 'https://petiht.com/content/uploads/petiht_pro/tijan.png', description: 'A boy of ten in a school uniform', voice: 'quick', personality: 'cheeky' },
+]
+const EPISODES = [
+  { id: 21, series_id: 3, number: 1, status: 'done', idea: '', title: 'Ti Jan an reta', scene: 'The lakou at noon.', lines: [], video_url: 'https://petiht.com/content/uploads/petiht_pro/ep1.mp4', error_message: '' },
+  { id: 22, series_id: 3, number: 2, status: 'draft', idea: '', title: '', scene: '', lines: [], video_url: '', error_message: '' },
+]
 const route = async (text: string) => {
   const s = text.toLowerCase()
   const tool = /vid(e|é)o|videyo/.test(s) ? 'video' : /restor|repare/.test(s) ? 'restore' : null
@@ -81,10 +90,30 @@ const fake = {
     return { opened: true }
   },
   skills: async () => ({ skills: [], balance: 479 }),
-  tnSeries: async () => ({ series: [] }),
-  startJob: never, job: never, saveSettings: never, forgetKeys: never, signIn: never, twoFactor: never, signOut: never,
-  addPhoto: never, keepCopy: never, deleteLocal: never, saveBrandkit: never, logoUrl: never,
-  tnConfig: never, tnSeriesGet: never, tnSeriesSave: never, tnCharacterSave: never, tnEpisodeNew: never, tnEpisodeSave: never,
+  // Story video and Telenovela: free AI steps answer at once; paid jobs never start here.
+  addPhoto: async () => ({ photoId: 'ph-1', name: 'x.png', size: 3, type: 'png' }),
+  startJob: async (tool: string) => {
+    if (!['story_analyze', 'tn_describe', 'tn_write'].includes(tool)) return never()
+    return { job: job({ id: `job-${tool}`, tool, state: 'queued', active: true }) }
+  },
+  job: async (id: string) => {
+    const result =
+      id === 'job-story_analyze'
+        ? { imageUrl: 'https://petiht.com/content/uploads/petiht_pro/street.png', scene: 'Two people talk in front of a small shop.', environment: 'A sunny street in Jacmel.', people: ['A woman in a yellow dress (left)', 'A man with a straw hat (right)'] }
+        : id === 'job-tn_describe'
+          ? { photoUrl: 'https://petiht.com/content/uploads/petiht_pro/grann.png', description: 'A woman in her sixties with short grey hair.' }
+          : { episode: { ...EPISODES[1], scene: 'Grann waits for Ti Jan in the lakou.', lines: [{ tag: '@Grann', line: 'Ou an reta ankò!' }, { tag: '@TiJan', line: 'Padon Grann.' }] } }
+    return { job: job({ id, state: 'done', active: false, result }) }
+  },
+  urlMedia: async (url: string, which: string) => (url.endsWith('.mp4') ? 'data:video/mp4;base64,AAAAGGZ0eXBtcDQy' : picture(url.length % 8, which === 'full' ? 900 : 200, which === 'full' ? 900 : 200)),
+  tnConfig: async () => ({ durations: [5, 8, 10, 15], default_duration: 10, max_speech_words_by_duration: { '5': 12, '8': 20, '10': 25, '15': 38 } }),
+  tnSeries: async () => ({ series: [SERIES] }),
+  tnSeriesGet: async () => ({ series: SERIES, characters: CAST, episodes: EPISODES }),
+  tnEpisodeNew: async () => ({ episode: EPISODES[1] }),
+  tnEpisodeSave: async () => ({ episode: EPISODES[1] }),
+  saveSettings: never, forgetKeys: never, signIn: never, twoFactor: never, signOut: never,
+  keepCopy: never, deleteLocal: never, saveBrandkit: never, logoUrl: never,
+  tnSeriesSave: never, tnSeriesDelete: never, tnCharacterSave: never, tnCharacterDelete: never,
 } as unknown as StudioApi
 
 // pollMs 900: the active job makes the page poll; the test checks the gallery does not reload with it.

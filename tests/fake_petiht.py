@@ -427,6 +427,33 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
                               "cost": str(g["cost"]), "created_at": g["created"]})
         raise _ok({"items": items, "has_more": False})
 
+    # ---- story studio (Pro): analyze a photo, then the Video kreyol pipeline ----
+    if path in ("ai/story-studio/analyze", "ai/story-studio/generate") and method == "POST" and not getattr(f, "is_pro", True):
+        raise _Reply(403, {"status": "error", "message": "Story Studio is for Pro members only", "pro_required": True})
+    if path == "ai/story-studio/analyze" and method == "POST":
+        img = str(body.get("image_url", ""))
+        if not img.startswith(f.uploads_base + "/"):
+            raise _err(400, "Please upload a photo first")
+        raise _ok({"scene": "Two people talk in front of a small shop.", "environment": "A sunny street in Jacmel.",
+                   "people": [{"position": "left", "description": "A woman in a yellow dress"},
+                              {"position": "right", "description": "A man with a straw hat"}]})
+    if path == "ai/story-studio/generate" and method == "POST":
+        img = str(body.get("image_url", ""))
+        chars = body.get("characters") if isinstance(body.get("characters"), list) else []
+        if not img.startswith(f.uploads_base + "/") or not chars or not str(body.get("actions", "")).strip():
+            raise _err(400, "Please fill the story")
+        d = int(body.get("duration", 8)); d = d if d in (5, 8, 10, 15) else 8
+        res = body.get("resolution", "360p") if body.get("resolution") in ("360p", "720p", "1080p") else "360p"
+        cost = f.omni_cost(d, res)
+        if f.video_credits < cost:
+            raise _err(402, f"Not enough video credits. Cost: {cost:g}")
+        f.video_credits -= cost
+        gid = f.next_id()
+        f.ppv[gid] = {"polls": 0, "fail": False, "prompt": str(body.get("actions")), "feature": "story", "image": img,
+                      "duration": d, "resolution": res, "cost": cost, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+                      "aspect": body.get("aspect_ratio", "9:16")}
+        raise _ok({"generation_id": gid, "cost": cost, "video_credits_balance": f.video_credits})
+
     # ---- telenovela ----
     if path.startswith("ai/telenovela/"):
         _telenovela(f, method, path[len("ai/telenovela/"):], body)
@@ -489,6 +516,11 @@ def _telenovela(f: FakePetiht, method: str, action: str, b: dict) -> None:
         raise _ok({"series": {"id": sid, **f.series[sid]},
                    "characters": [_char_out(c) for c in f.chars.values() if c["series_id"] == sid],
                    "episodes": [_ep_out(f, e) for e in f.episodes.values() if e["series_id"] == sid]})
+    if action == "series-delete" and method == "POST":
+        f.series.pop(int(b.get("id") or 0), None)
+        raise _ok({"deleted": True})
+    if action == "character-delete" and method == "POST":
+        raise _ok({"deleted": True})
     if action == "character-describe":
         photo = str(b.get("photo_url", ""))
         if f"/ppv_{f.user_id}_" not in photo:

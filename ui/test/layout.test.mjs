@@ -266,6 +266,15 @@ try {
     check(single.buttons.includes('Replace') && single.buttons.includes('Remove'), `Replace and Remove buttons (${single.buttons.join(', ')})`)
   }
   if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-restore"]', 'stub-host-upload-single.png')
+  // 2b. Header: logo, credits pill, user, Settings on one row; the uploaded photo opens big.
+  const H = await evaluate(`(() => { const h = document.querySelector('[data-testid="ps-header"]'); const logo = h.querySelector('[data-testid="ps-logo"]'); const r = h.getBoundingClientRect()
+    return { logo: !!logo && logo.complete && logo.naturalWidth >= 64, h: r.height, user: h.querySelector('[data-testid="ps-user"]')?.textContent, settings: !!h.querySelector('[data-testid="settings-btn"]') } })()`)
+  check(H.logo && H.settings && H.user?.includes('manmanjo') && H.h < 110, `header: Petiht logo, user, Settings, compact (${JSON.stringify(H)})`)
+  await evaluate(`document.querySelector('[data-testid="panel-restore"] button.ps-zoom').click()`)
+  const LB = await waitFor(`(() => { const d = document.querySelector('[data-testid="lightbox"]'); const img = d && d.querySelector('[data-testid="lightbox-img"]'); return img && img.complete && img.naturalWidth ? { w: img.clientWidth, modal: d.getAttribute('aria-modal'), focus: document.activeElement.getAttribute('aria-label') } : null })()`)
+  check(!!LB && LB.w > 300 && LB.modal === 'true' && LB.focus === 'Close the preview', `the chosen photo opens large (${JSON.stringify(LB)})`)
+  await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+  check(!!(await waitFor(`!document.querySelector('[data-testid="lightbox"]')`)), 'Escape closes the large photo')
   await evaluate(`[...document.querySelectorAll('[data-testid="panel-restore"] [data-testid="drop-single"] button')].find((b) => b.textContent.trim() === 'Remove').click()`)
   const emptyAgain = await waitFor(`!document.querySelector('[data-testid="panel-restore"] [data-testid="drop-single"]') && !!document.querySelector('[data-testid="panel-restore"] .ps-drop[role="button"]')`)
   check(!!emptyAgain, 'Remove empties the drop zone')
@@ -274,11 +283,12 @@ try {
     const z = document.querySelector('[data-testid="panel-restore"] [data-testid="drop-grid"]'); if (!z) return null
     const cells = [...z.querySelectorAll('[data-testid="drop-cell"]')]
     if (!cells.every((c) => { const i = c.querySelector('img'); return i && i.complete && i.naturalWidth > 0 })) return null
-    return { count: z.querySelector('[data-testid="drop-count"]').textContent, cells: cells.length, removes: cells.map((c) => c.querySelector('button').getAttribute('aria-label')),
+    return { count: z.querySelector('[data-testid="drop-count"]').textContent, cells: cells.length, removes: cells.map((c) => c.querySelector('button.ps-x').getAttribute('aria-label')), views: cells.map((c) => c.querySelector('button.ps-zoom')?.getAttribute('aria-label')),
       price: document.querySelector('[data-testid="panel-restore"] [data-testid="price-card"]').textContent }
   })()`)
   check(!!grid && grid.cells === 3 && grid.count === '3 photos chosen', `batch: count and a grid of 3 thumbnails (${JSON.stringify(grid && { count: grid.count, cells: grid.cells })})`)
   check(!!grid && grid.removes.join('|') === 'Remove grann-1962.png|Remove lakay-jakmel.png|Remove fanmi-a.png', `a Remove button on each thumbnail, named after its file (${grid?.removes.join(', ')})`)
+  check(!!grid && grid.views.join('|') === 'View grann-1962.png larger|View lakay-jakmel.png larger|View fanmi-a.png larger', `each thumbnail opens a larger view (${grid?.views.join(', ')})`)
   check(!!grid && grid.price.includes('3 × 21 credits'), `batch price is N × Petiht's price ("${grid?.price.slice(0, 40)}")`)
   if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-restore"]', 'stub-host-upload-batch.png')
   await evaluate(`document.querySelector('[data-testid="panel-restore"] [aria-label="Remove lakay-jakmel.png"]').click()`)
@@ -324,7 +334,7 @@ try {
 
   // 10. Large preview (R15).
   await evaluate(`document.querySelector('[data-testid="tile"][data-kind="photo"] .ps-tile-media').click()`)
-  const P = await waitFor(`(() => { const d = document.querySelector('[role="dialog"][data-testid="preview"]'); if (!d) return null; const img = d.querySelector('[data-testid="preview-img"]'); if (!img || !img.complete || !img.naturalWidth) return null
+  const P = await waitFor(`(() => { const d = document.querySelector('[data-testid="preview"] [role="dialog"]'); if (!d) return null; const img = d.querySelector('[data-testid="lightbox-img"]'); if (!img || !img.complete || !img.naturalWidth) return null
     return { buttons: [...d.querySelectorAll('button')].map((b) => b.textContent.trim()), focus: document.activeElement.getAttribute('aria-label'), w: img.clientWidth, modal: d.getAttribute('aria-modal'), fit: getComputedStyle(img).objectFit } })()`)
   check(!!P, 'clicking a photo opens the large preview with the full photo')
   check(!!P && ['Download', 'Open folder', 'Close'].every((b) => P.buttons.includes(b)), `preview has Download, Open folder, Close (${P?.buttons.join(', ')})`)
@@ -338,7 +348,7 @@ try {
   check(typeof closed === 'string', `Escape closes the preview and focus returns to the card ("${closed}")`)
   // Tile 6 is the local "Market video" (with a poster).
   await evaluate(`document.querySelectorAll('[data-testid="tile"]')[5].querySelector('.ps-tile-media').click()`)
-  const V = await waitFor(`(() => { const v = document.querySelector('[data-testid="preview"] [data-testid="preview-video"]'); return v && { controls: v.controls, autoplay: v.autoplay, src: v.src.slice(0, 11) } })()`)
+  const V = await waitFor(`(() => { const v = document.querySelector('[data-testid="preview"] [data-testid="lightbox-video"]'); return v && { controls: v.controls, autoplay: v.autoplay, src: v.src.slice(0, 11) } })()`)
   check(!!V && V.controls && V.autoplay && V.src === 'data:video/', `clicking a video opens it playing, with controls (${JSON.stringify(V)})`)
   await evaluate(`[...document.querySelectorAll('[data-testid="preview"] button')].find((b) => b.textContent.trim() === 'Close').click()`)
   check(!!(await waitFor(`!document.querySelector('[data-testid="preview"]')`)), 'Close closes the preview')
@@ -357,7 +367,7 @@ try {
   let panel = null
   for (let i = 0; i < 20 && !panel; i++) {
     await sleep(100)
-    panel = await evaluate(`(() => { const p = document.querySelector('[data-testid="panel-video"]'); if (!p) return null; const r = [...p.querySelectorAll('[role=radio][aria-checked=true]')].map((b) => b.textContent); return { checked: r, prompt: p.querySelector('textarea').value } })()`)
+    panel = await evaluate(`(() => { const p = document.querySelector('[data-testid="panel-video"]'); if (!p) return null; const r = [...p.querySelectorAll('[role=radio][aria-checked=true]')].map((b) => b.textContent); const a = p.querySelector('[data-testid="story-actions"]'); return { checked: r, prompt: a ? a.value : '' } })()`)
   }
   check(!!panel, 'Enter in the command bar opens the Video panel')
   check(!!panel && panel.checked.includes('10 s') && panel.prompt === 'a 10 second video of my shop', `Video panel has 10 s chosen and the text as prompt (${JSON.stringify(panel)})`)
@@ -369,6 +379,41 @@ try {
     return { checked: c.getAttribute('aria-checked'), parts: s.querySelectorAll('path, rect, line, circle, polyline').length, w: r.width, ratio: ratio(rgb(getComputedStyle(s).color), rgb(getComputedStyle(c).backgroundColor)) }
   })()`)
   check(chip.checked === 'true' && chip.parts > 0 && chip.w >= 14 && chip.ratio >= 3, `selected Video chip shows its icon (${chip.parts} shapes, ${chip.w}px, contrast ${chip.ratio.toFixed(2)}:1)`)
+  // 12. Story video (the app's Story Studio): a photo, Petiht's description, people, @Person tags.
+  const { result: storyIn } = await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="story-panel"] [data-testid="drop-input"]')` })
+  const storyFiles = mkdtempSync(join(tmpdir(), 'ps-story-'))
+  const streetPhoto = pngFile(join(storyFiles, 'lari-jakmel.png'), 640, 480, [126, 200, 227], [252, 233, 178])
+  await send('DOM.setFileInputFiles', { objectId: storyIn.result.objectId, files: [streetPhoto] })
+  const ST = await waitFor(`(() => { const p = document.querySelector('[data-testid="story-panel"]'); const people = p.querySelectorAll('[data-testid="story-person"]'); if (people.length < 2) return null
+    return { people: people.length, who: people[0].querySelector('textarea').value, scene: p.querySelector('textarea').value, tags: [...p.querySelectorAll('.ps-tag')].map((b) => b.textContent) } })()`)
+  check(!!ST && ST.people === 2 && ST.who.startsWith('A woman') && ST.scene.includes('shop') && ST.tags.join() === '@Person1,@Person2', `Story video: Petiht's scene and 2 people from the photo, tag buttons (${JSON.stringify(ST)})`)
+  await evaluate(`(() => { const a = document.querySelector('[data-testid="story-actions"]'); a.focus(); a.setSelectionRange(0, 0); [...document.querySelectorAll('[data-testid="story-panel"] .ps-tag')][1].click() })()`)
+  const tagged = await waitFor(`document.querySelector('[data-testid="story-actions"]').value.startsWith('@Person2 ') && document.querySelector('[data-testid="story-actions"]').value`)
+  const storyThumb = await waitFor(`(() => { const i = document.querySelector('[data-testid="story-panel"] [data-testid="drop-thumb"]'); return i && i.complete && { nw: i.naturalWidth, src: i.src.slice(0, 30) } })()`)
+  check(!!storyThumb && storyThumb.nw > 0, `Story video shows the chosen photo (${JSON.stringify(storyThumb)})`)
+  check(!!tagged, `a tag button writes @Person2 where the cursor is ("${String(tagged).slice(0, 40)}")`)
+  const why = await evaluate(`document.querySelector('[data-testid="story-panel"] [id="story-blocked"]')?.textContent || ''`)
+  check(/Person 1/.test(why), `Make explains what is missing ("${why}")`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-video"]', 'stub-host-story.png')
+  rmSync(storyFiles, { recursive: true, force: true })
+  // 13. Telenovela: series list -> series (cast with photos, episodes) -> watch -> episode script.
+  await evaluate(`[...document.querySelectorAll('.ps-chip')].find((x) => x.textContent.trim() === 'Telenovela').click()`)
+  const S1 = await waitFor(`(() => { const b = document.querySelector('[data-testid="tn-series-list"] button'); return b && b.textContent })()`)
+  check(!!S1 && S1.includes('Lakay Grann') && S1.includes('2 characters'), `Telenovela: the series list ("${String(S1).slice(0, 60)}")`)
+  await evaluate(`document.querySelector('[data-testid="tn-series-list"] button').click()`)
+  const S2 = await waitFor(`(() => { const c = document.querySelectorAll('[data-testid="tn-cast"] img.ps-avatar'); const e = document.querySelectorAll('[data-testid="tn-episodes"] li'); return c.length === 2 && [...c].every((i) => i.complete && i.naturalWidth) && e.length === 2 && { cast: c.length, episodes: [...e].map((x) => x.textContent) } })()`)
+  check(!!S2, `a series shows its cast with photos and its episodes (${JSON.stringify(S2)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-telenovela"]', 'stub-host-telenovela.png')
+  await evaluate(`[...document.querySelectorAll('[data-testid="tn-episodes"] button')].find((b) => b.textContent.includes('Watch')).click()`)
+  check(!!(await waitFor(`!!document.querySelector('[data-testid="lightbox-video"]')`)), 'a finished episode plays large')
+  await evaluate(`document.querySelector('[data-testid="lightbox-close"]').click()`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="tn-episodes"] button')].find((b) => b.textContent.includes('Open')).click()`)
+  await waitFor(`!!document.querySelector('#ps-tn-idea')`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="panel-telenovela"] .ps-tag')][0].click()`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="panel-telenovela"] button')].find((b) => b.textContent.includes('Write the episode')).click()`)
+  const S3 = await waitFor(`(() => { const l = document.querySelectorAll('[data-testid="tn-lines"] li'); return l.length === 2 && { lines: [...l].map((x) => x.querySelector('select').value + ' ' + x.querySelector('textarea').value), words: document.querySelector('[data-testid="panel-telenovela"]').textContent.match(/\\d+ of \\d+ spoken words/)?.[0] } })()`)
+  check(!!S3 && S3.lines[0] === '@Grann Ou an reta ankò!' && !!S3.words, `the written episode: one line per speaker, editable, word budget (${JSON.stringify(S3)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-telenovela"]', 'stub-host-episode.png')
   if (process.env.PS_SHOT_DIR) {
     // The whole page: header, command bar with the Video panel, jobs, the top of the gallery.
     const { writeFileSync: write } = await import('node:fs')

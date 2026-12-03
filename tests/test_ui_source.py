@@ -113,10 +113,14 @@ def test_no_purple_pixels(png):
     assert purple == 0, f"{png.name}: {purple} purple pixels"
 
 
-def test_icon_is_haiti_blue_and_yellow():
+def test_icon_is_the_petiht_logo():
+    # Since 2026-12-03 the icon is the founder's Petiht logo (assets/brand/), made by tools/make_icon.py.
     w, h, bpp, rows = _png_pixels(APP_ROOT / "assets" / "icon.png")
-    colors = {bytes(rows[y][x * bpp : x * bpp + 3]) for y in range(0, h, 4) for x in range(0, w, 4) if rows[y][x * bpp + 3] == 255}
-    assert bytes((0x00, 0x20, 0x9F)) in colors and bytes((0xF5, 0xC5, 0x18)) in colors
+    assert (w, h) == (256, 256) and (APP_ROOT / "assets" / "brand" / "petiht-logo-128.png").is_file()
+    opaque = [rows[y][x * bpp : x * bpp + 3] for y in range(0, h, 4) for x in range(0, w, 4) if rows[y][x * bpp + 3] > 200]
+    # The logo's own colors: Haiti blue and the gold ring are both there.
+    assert any(b > 120 and b > r + 60 for r, g, b in opaque), "no blue in the icon"
+    assert any(r > 180 and g > 140 and b < 90 for r, g, b in opaque), "no gold in the icon"
 
 
 def test_no_tailwind_arbitrary_values():

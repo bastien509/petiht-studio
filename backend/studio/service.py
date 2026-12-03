@@ -118,6 +118,10 @@ class Studio:
             return telenovela.series_get(c, body.get("id"))
         if action == "series-save":
             return {"series": telenovela.series_save(c, body)}
+        if action == "series-delete":
+            return telenovela.series_delete(c, body.get("id"))
+        if action == "character-delete":
+            return telenovela.character_delete(c, body.get("id"))
         if action == "character-save":
             return {"character": telenovela.character_save(c, body)}
         if action == "episode-new":

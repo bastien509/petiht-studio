@@ -1,9 +1,10 @@
 /** Small shared pieces: fields, drop zone, prompt box, choice cards, price card, notices. */
-import { AlertTriangle, CheckCircle2, ImagePlus, Loader2, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ImagePlus, Loader2, Maximize2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import type { Quote } from './api'
 import { C } from './theme'
 import type { T } from './i18n'
+import { Lightbox } from './lightbox'
 
 export const SECTION: CSSProperties = {
   background: C.panel,
@@ -134,6 +135,15 @@ export function DropZone({
     },
   }
   const one = files.length === 1 ? files[0]! : null
+  const [big, setBig] = useState<number | null>(null)
+  const bigFile = big != null ? files[big] : undefined
+  const zoom = (f: File, i: number, style: CSSProperties, testid?: string) =>
+    urls.get(f) ? (
+      <button type="button" className="ps-zoom" onClick={() => setBig(i)} aria-label={t('drop.viewOf', { name: f.name })} title={t('drop.view')} style={{ flex: 'none' }}>
+        <img src={urls.get(f)} alt={t('drop.previewOf', { name: f.name })} className="ps-thumb" style={style} data-testid={testid} />
+        <span className="ps-zoom-tag" aria-hidden><Maximize2 size={14} /></span>
+      </button>
+    ) : null
   return (
     <div style={{ display: 'grid', gap: 8, marginBottom: 12 }} data-testid="dropzone" data-count={files.length}>
       {files.length === 0 ? (
@@ -159,7 +169,7 @@ export function DropZone({
         </div>
       ) : one ? (
         <div className="ps-drop" data-over={over} {...dropHandlers} style={{ cursor: 'default', textAlign: 'left', display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', borderStyle: 'solid' }} data-testid="drop-single">
-          {urls.get(one) && <img src={urls.get(one)} alt={t('drop.previewOf', { name: one.name })} className="ps-thumb" style={{ width: 160, height: 120 }} data-testid="drop-thumb" />}
+          {zoom(one, 0, { width: 'min(260px, 100%)', height: 190 }, 'drop-thumb')}
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <div style={{ fontWeight: 600, color: C.text }}>{label}</div>
             <div style={{ color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={one.name} data-testid="drop-name">{one.name}</div>
@@ -178,10 +188,10 @@ export function DropZone({
             <button type="button" className="ps-btn" onClick={() => open(true)}>{t('drop.addMore')}</button>
             <button type="button" className="ps-btn" onClick={() => onFiles([])}>{t('drop.removeAll')}</button>
           </div>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))' }}>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))' }}>
             {files.map((f, i) => (
               <li key={`${f.name}-${f.size}-${f.lastModified}-${i}`} style={{ position: 'relative' }} data-testid="drop-cell" title={`${f.name} · ${fileSize(f.size)}`}>
-                {urls.get(f) && <img src={urls.get(f)} alt={f.name} className="ps-thumb" style={{ width: '100%', aspectRatio: '1 / 1' }} />}
+                {zoom(f, i, { width: '100%', aspectRatio: '1 / 1' })}
                 <button type="button" className="ps-x" onClick={() => onFiles(files.filter((x) => x !== f))} aria-label={t('drop.removeOf', { name: f.name })}>
                   <X size={14} aria-hidden />
                 </button>
@@ -189,6 +199,18 @@ export function DropZone({
             ))}
           </ul>
         </div>
+      )}
+      {bigFile && (
+        <Lightbox
+          t={t}
+          title={bigFile.name}
+          src={urls.get(bigFile) ?? null}
+          position={files.length > 1 ? `${big! + 1} / ${files.length}` : undefined}
+          footer={fileSize(bigFile.size)}
+          onPrev={files.length > 1 ? () => setBig((b) => ((b ?? 0) - 1 + files.length) % files.length) : undefined}
+          onNext={files.length > 1 ? () => setBig((b) => ((b ?? 0) + 1) % files.length) : undefined}
+          onClose={() => setBig(null)}
+        />
       )}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple={multiple} hidden onChange={(e) => pick(e.target.files)} data-testid="drop-input" />
       {folder && (

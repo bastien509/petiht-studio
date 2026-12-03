@@ -86,3 +86,13 @@ def episode_save(c: PetihtClient, body: dict[str, Any]) -> dict[str, Any]:
     if "lines" in body:
         out["lines"] = clean_lines(body["lines"])
     return c.post(API + "episode-save", out).get("data") or {}
+
+
+def series_delete(c: PetihtClient, sid: Any) -> dict[str, Any]:
+    c.post(API + "series-delete", {"id": _id(sid)})
+    return {"deleted": True}
+
+
+def character_delete(c: PetihtClient, cid: Any) -> dict[str, Any]:
+    c.post(API + "character-delete", {"id": _id(cid)})
+    return {"deleted": True}
