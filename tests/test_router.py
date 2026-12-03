@@ -70,3 +70,22 @@ def test_accents_and_case_do_not_matter():
 )
 def test_week_plans_go_to_the_content_crew(text):
     assert route(text)["tool"] == "plan", route(text)
+
+
+@pytest.mark.parametrize(
+    "text,days,time",
+    [
+        ("Every Monday at 8:00, make a promo video from my Brand kit", ["mon"], "08:00"),
+        ("Chaque vendredi à 18h, une photo promo pour la boutique", ["fri"], "18:00"),
+        ("Chak lendi a 8è, fè yon videyo pou boutik la", ["mon"], "08:00"),
+        ("every day at 7pm a photo of today's special", ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "19:00"),
+    ],
+)
+def test_repeating_requests_go_to_schedules_with_day_and_time(text, days, time):
+    r = route(text)
+    assert r["tool"] == "schedules" and r["hints"]["days"] == days and r["hints"]["time"] == time, r
+
+
+def test_a_count_is_not_a_time():
+    assert "time" not in route("schedule 3 photos and 2 videos")["hints"]
+    assert route("a 10 second video of my shop")["tool"] == "video"

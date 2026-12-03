@@ -55,7 +55,7 @@ def call(base, method, path, body=None, signed=True, secret=PROXY_SECRET, raw_an
 
 def concrete(rx):
     out = (rx.replace(server.MID, "pp-1").replace(server.PID, "pl-0123456789abcdef").replace(server.DID, "dr-0123456789abcdef")
-             .replace("(?P<n>\\d{1,2})", "0")
+             .replace(server.SID, "sc-0123456789abcdef").replace("(?P<n>\\d{1,2})", "0")
              .replace("(?P<id>[a-z0-9][a-z0-9_-]{5,63})", "cr-0123456789abcdef")
               .replace("(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)", "series-get"))
     assert "(" not in out and "\\" not in out, f"route pattern not made concrete: {out}"
@@ -216,6 +216,39 @@ def test_content_crew_routes(app, fake):
     s, out, _ = call(base, "POST", f"/api/drafts/{did}/post", {"confirm": True})
     assert s == 200 and out["draft"]["status"] == "posted" and len(fake.posts) == 1
     assert call(base, "POST", f"/api/drafts/{drafts[1]['id']}/delete", {})[1]["deleted"] is True
+
+
+def test_schedule_routes(app, fake):
+    base, st = app
+    st.account.save_settings(baseUrl=fake.base_url, apiKey=API_KEY, apiSecret=API_SECRET)
+    st.account.sign_in(USERNAME, PASSWORD)
+    sched = {"name": "Monday promo", "tool": "video", "prompt": "A promo video for {brand}", "days": ["mon"], "time": "08:00",
+             "tz": "America/Port-au-Prince", "duration": 10, "capRun": 60, "capWeek": 120}
+    q = call(base, "POST", "/api/schedules/quote", {"schedule": sched})[1]
+    assert q["credits"] == 57.0
+    s, out, _ = call(base, "POST", "/api/schedules", {"schedule": sched})
+    assert (s, out["code"], out["extra"]["price"]) == (409, "CONFIRM_PRICE_REQUIRED", 57.0)
+    s, out, _ = call(base, "POST", "/api/schedules", {"schedule": {**sched, "capRun": 50}, "confirmPrice": 57})
+    assert (s, out["code"]) == (422, "CAP_TOO_LOW")
+    s, out, _ = call(base, "POST", "/api/schedules", {"schedule": sched, "confirmPrice": 57})
+    assert s == 200 and out["schedule"]["nextRun"][-6:] in ("-05:00", "-04:00")  # 08:00 in Port-au-Prince
+    sid = out["schedule"]["id"]
+    assert call(base, "POST", f"/api/schedules/{sid}", {"changes": {"paused": True}})[1]["schedule"]["paused"] is True
+    listed = call(base, "GET", "/api/schedules")[1]
+    assert [x["id"] for x in listed["schedules"]] == [sid] and listed["lastCheck"] is None
+    assert call(base, "POST", f"/api/schedules/{sid}/quote", {})[1]["credits"] == 57.0
+    fake.omni["360p"][10] = 70.0
+    s, out, _ = call(base, "POST", f"/api/schedules/{sid}/run", {"confirmPrice": 70})
+    assert (s, out["code"], out["extra"]["which"]) == (409, "OVER_CAP", "run")
+    fake.omni["360p"][10] = 57.0
+    s, out, _ = call(base, "POST", f"/api/schedules/{sid}/run", {"confirmPrice": 57})
+    assert s == 200 and out["schedule"]["runs"][0]["state"] == "making" and out["schedule"]["spentWeek"] == 57.0
+    for _ in range(300):  # the job sends its paid call in the background
+        if fake.calls("ai/petiht-pro/generate"):
+            break
+        time.sleep(0.03)
+    assert len(fake.calls("ai/petiht-pro/generate")) == 1
+    assert call(base, "POST", f"/api/schedules/{sid}/delete", {})[1]["deleted"] is True
 
 
 def test_body_caps_and_bad_json(app):

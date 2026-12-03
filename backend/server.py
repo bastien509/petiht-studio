@@ -88,6 +88,8 @@ STATUS_FOR = {
     # Content Crew (rules 9, 10)
     "CONFIRM_TOTAL_REQUIRED": 409, "NOT_PREVIEWED": 409, "CONFIRM_POST_REQUIRED": 409, "ALREADY_POSTED": 409,
     "CHECK_PETIHT": 409, "NOT_POSTABLE": 422, "BUSY": 409,
+    # Scheduled drops (rule 11)
+    "CAP_TOO_LOW": 422, "SCHEDULE_LIMIT": 422, "OVER_CAP": 409,
 }
 
 
@@ -126,6 +128,7 @@ ID = r"(?P<id>[a-z0-9][a-z0-9_-]{5,63})"
 MID = rf"(?P<id>{MEDIA_ID})"  # a local creation or a Petiht gallery item (pp-1 is shorter than ID allows)
 PID = r"(?P<pid>pl-[0-9a-f]{16})"  # a plan
 DID = r"(?P<did>dr-[0-9a-f]{16})"  # a post draft
+SID = r"(?P<sid>sc-[0-9a-f]{16})"  # a schedule
 
 
 def _health(st: Studio, *_: Any) -> dict[str, Any]:
@@ -178,6 +181,15 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("POST", r"/api/drafts/" + DID + r"/preview", lambda st, b, p, q: {"draft": st.drafts.preview(p["did"])}, MAX_JSON),
     ("POST", r"/api/drafts/" + DID + r"/post", lambda st, b, p, q: {"draft": st.drafts.post(p["did"], confirm=b.get("confirm"), via="page")}, MAX_JSON),
     ("POST", r"/api/drafts/" + DID + r"/delete", lambda st, b, p, q: st.drafts.delete(p["did"]), MAX_JSON),
+    # Scheduled drops: a confirmed price and caps per run and per week (rule 11).
+    ("GET", r"/api/schedules", lambda st, b, p, q: st.schedules.list(), 0),
+    ("POST", r"/api/schedules", lambda st, b, p, q: {"schedule": st.schedules.create(b.get("schedule"), b.get("confirmPrice"))}, MAX_JSON),
+    ("POST", r"/api/schedules/quote", lambda st, b, p, q: st.schedules.quote(b.get("schedule") if isinstance(b.get("schedule"), dict) else {}), MAX_JSON),
+    ("GET", r"/api/schedules/" + SID, lambda st, b, p, q: {"schedule": st.schedules.get(p["sid"])}, 0),
+    ("POST", r"/api/schedules/" + SID, lambda st, b, p, q: {"schedule": st.schedules.update(p["sid"], b.get("changes"), b.get("confirmPrice"))}, MAX_JSON),
+    ("POST", r"/api/schedules/" + SID + r"/quote", lambda st, b, p, q: st.schedules.quote(p["sid"]), MAX_JSON),
+    ("POST", r"/api/schedules/" + SID + r"/run", lambda st, b, p, q: {"schedule": st.schedules.run_now(p["sid"], b.get("confirmPrice"))}, MAX_JSON),
+    ("POST", r"/api/schedules/" + SID + r"/delete", lambda st, b, p, q: st.schedules.delete(p["sid"]), MAX_JSON),
     ("GET", r"/api/telenovela/config", lambda st, b, p, q: st.tn("config", b), 0),
     ("GET", r"/api/telenovela/series", lambda st, b, p, q: st.tn("series", b), 0),
     ("POST", r"/api/telenovela/(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)",

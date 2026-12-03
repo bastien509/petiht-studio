@@ -5,7 +5,7 @@
  * in pytest (tests/test_router.py).
  */
 import { createRoot } from 'react-dom/client'
-import { StudioError, type Creation, type Draft, type Job, type Plan, type PlanItem, type PlanQuote, type StudioApi } from '../src/api'
+import { StudioError, type Creation, type Draft, type Job, type Plan, type PlanItem, type PlanQuote, type Schedule, type ScheduleInput, type ScheduleRun, type StudioApi } from '../src/api'
 import StudioPage from '../src/StudioPage'
 
 // Stand-in pictures (sky, sun, hills) for media in the harness; each item gets its own sky.
@@ -109,8 +109,56 @@ const contentCrew = {
   deleteDraft: never,
 }
 
+// Scheduled drops: one saved schedule whose last run a cap stopped; window.__sched records
+// every create (with its confirmed price), pause, Run now and delete.
+const srec = ((window as unknown as { __sched: Record<string, unknown[]> }).__sched = { create: [], update: [], quote: [], run: [], del: [] } as Record<string, unknown[]>)
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString().replace(/\.\d+Z$/, 'Z')
+/** The next time this weekday (0 = Sunday) and hour come, in the browser's time zone, as the backend computes it. */
+const nextAt = (weekday: number, hour: number) => {
+  const d = new Date()
+  d.setHours(hour, 0, 0, 0)
+  while (d.getDay() !== weekday || d.getTime() <= Date.now()) d.setDate(d.getDate() + 1)
+  return d.toISOString()
+}
+let schedules: Schedule[] = [
+  {
+    id: 'sc-0000000000000001', name: 'Friday photo', tool: 'photo', prompt: "Today's special at {brand}", captionHt: '', caption: '', useBrandKit: true,
+    days: ['fri'], time: '17:00', tz: 'America/Port-au-Prince', aspect: '1:1', capRun: 8, capWeek: 16, autoPost: false, paused: false,
+    confirmedPrice: 8, createdAt: '2026-11-01T10:00:00Z', nextRun: nextAt(5, 17), spentWeek: 8, spentLabel: "Sum of Petiht's prices of this week's runs",
+    runs: [], lastRun: {
+      id: 'rn-0000000000000001', slot: minutesAgo(60), at: minutesAgo(60), trigger: 'cron', state: 'capped', price: 9, counted: false, draftId: null, postUrl: null,
+      error: { code: 'OVER_CAP', message: '' }, note: { title: 'Petiht Studio', text: "Friday photo: not made. Petiht's price is 9 credits, above your cap of 8 per run. Nothing was spent." },
+    },
+  },
+]
+const putSchedule = (id: string, over: Partial<Schedule>) => {
+  schedules = schedules.map((s) => (s.id === id ? { ...s, ...over } : s))
+  return { schedule: schedules.find((s) => s.id === id)! }
+}
+const scheduleApi = {
+  schedules: async () => ({ schedules, lastCheck: minutesAgo(10), spentLabel: "Sum of Petiht's prices of this week's runs" }),
+  quoteSchedule: async (s: Partial<ScheduleInput>) => ({ credits: s.tool === 'photo' ? 8 : 57, usd: null, source: 'fake' }),
+  quoteSavedSchedule: async (id: string) => (srec.quote!.push(id), { credits: schedules.find((s) => s.id === id)!.tool === 'photo' ? 8 : 57, usd: null, source: 'fake' }),
+  createSchedule: async (input: ScheduleInput, confirmPrice: number) => {
+    srec.create!.push({ input, confirmPrice })
+    const s: Schedule = { ...input, id: 'sc-0000000000000002', paused: false, confirmedPrice: confirmPrice, createdAt: minutesAgo(0), nextRun: nextAt(1, 8),
+      spentWeek: 0, spentLabel: "Sum of Petiht's prices of this week's runs", runs: [], lastRun: null }
+    schedules = [...schedules, s]
+    return { schedule: s }
+  },
+  updateSchedule: async (id: string, changes: { paused?: boolean }) => (srec.update!.push({ id, changes }), putSchedule(id, { ...changes, nextRun: changes.paused ? null : nextAt(1, 8) })),
+  runSchedule: async (id: string, confirmPrice: number) => {
+    srec.run!.push({ id, confirmPrice })
+    const run: ScheduleRun = { id: 'rn-0000000000000002', slot: null, at: minutesAgo(0), trigger: 'now', state: 'drafted', price: confirmPrice, counted: true,
+      draftId: null, postUrl: null, error: null, note: null }
+    return putSchedule(id, { lastRun: run, spentWeek: confirmPrice })
+  },
+  deleteSchedule: async (id: string) => (srec.del!.push(id), (schedules = schedules.filter((s) => s.id !== id)), { id, deleted: true }),
+}
+
 const route = async (text: string) => {
   const s = text.toLowerCase()
+  if (/^every monday/.test(s)) return { tool: 'schedules', hints: { days: ['mon'], time: '08:00' }, matched: [] } as Awaited<ReturnType<StudioApi['route']>>
   const tool = /\bplan\b/.test(s) ? 'plan' : /vid(e|é)o|videyo/.test(s) ? 'video' : /restor|repare/.test(s) ? 'restore' : null
   const m = s.match(/\b(5|8|10|15) ?(s|second|seconds|secondes|segonn)\b/)
   return { tool, hints: m ? { duration: Number(m[1]) } : {}, matched: [] } as Awaited<ReturnType<StudioApi['route']>>
@@ -159,6 +207,7 @@ const fake = {
   keepCopy: never, deleteLocal: never, saveBrandkit: never, logoUrl: never,
   tnSeriesSave: never, tnSeriesDelete: never, tnCharacterSave: never, tnCharacterDelete: never,
   ...contentCrew,
+  ...scheduleApi,
 } as unknown as StudioApi
 
 // pollMs 900: the active job makes the page poll; the test checks the gallery does not reload with it.

@@ -692,6 +692,7 @@ class JobManager:
 def public(job: dict[str, Any]) -> dict[str, Any]:
     out = {k: job.get(k) for k in ("id", "tool", "state", "step", "createdAt", "updatedAt", "price", "charged",
                                    "error", "creationIds", "result", "batch", "warnings", "owner")}
+    out["paidSent"] = bool(job.get("paidSent"))
     out["spec"] = {k: v for k, v in (job.get("spec") or {}).items() if k not in ("names",)}
     out["active"] = job.get("state") in ACTIVE
     return out

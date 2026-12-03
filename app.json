@@ -35,8 +35,21 @@
     "api": [
       "/apps/petiht-studio/api"
     ],
-    "network": true
+    "network": true,
+    "cron": true
   },
+  "crons": [
+    {
+      "name": "petiht-drops",
+      "every": 900,
+      "script": "backend/cron_drops.py:run",
+      "timeout": 1500,
+      "timeout_secs": 1560,
+      "silent": true,
+      "enabled": true,
+      "persistent_session": false
+    }
+  ],
   "backend": {
     "entryPoint": "backend/server.py",
     "port": "auto",

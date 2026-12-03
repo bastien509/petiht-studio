@@ -69,6 +69,7 @@ def test_lists_the_five_tools(mcp):
     assert "Kreyòl" in next(t for t in tools if t["name"] == "petiht_make_video")["description"]  # UTF-8 on the wire
     assert names[:5] == ["petiht_credits", "petiht_restore_photo", "petiht_make_video", "petiht_job_status", "petiht_list_creations"]
     assert {"petiht_plan_content", "petiht_make_plan", "petiht_list_drafts", "petiht_post_draft"} <= set(names)
+    assert {"petiht_run_due_schedules", "petiht_schedule_notes_sent"} <= set(names)
 
 
 def test_credits(mcp):

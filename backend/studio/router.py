@@ -12,7 +12,7 @@ import re
 import unicodedata
 from typing import Any
 
-TOOLS = ("restore", "video", "telenovela", "skills", "brandkit", "plan")
+TOOLS = ("restore", "video", "telenovela", "skills", "brandkit", "plan", "schedules")
 
 # Accent-free, lowercase. Phrases (with a space) weigh 3, words weigh 2, weak words 1.
 KEYWORDS: dict[str, dict[str, list[str]]] = {
@@ -64,6 +64,18 @@ KEYWORDS: dict[str, dict[str, list[str]]] = {
         ],
         "weak": ["week", "semaine", "semen", "plan", "posts", "publications", "pibliyasyon"],
     },
+    # Scheduled drops: the same thing again on some days at a time.
+    "schedules": {
+        "strong": [
+            "every day", "every week", "every monday", "every tuesday", "every wednesday", "every thursday", "every friday",
+            "every saturday", "every sunday", "each week", "schedule", "scheduled", "recurring",
+            "chaque jour", "tous les jours", "chaque semaine", "chaque lundi", "chaque mardi", "chaque mercredi", "chaque jeudi",
+            "chaque vendredi", "chaque samedi", "chaque dimanche", "tous les lundis", "programmer", "planifier chaque",
+            "chak jou", "chak semen", "chak lendi", "chak madi", "chak mekredi", "chak jedi", "chak vandredi", "chak samdi",
+            "chak dimanch", "pwograme", "tout lendi",
+        ],
+        "weak": [],
+    },
     "brandkit": {
         "strong": [
             "brand kit", "brandkit", "brand", "branding", "logo", "slogan", "brand colors", "brand colours",
@@ -74,7 +86,7 @@ KEYWORDS: dict[str, dict[str, list[str]]] = {
 }
 
 # When scores tie, the more specific tool wins.
-PRIORITY = ("plan", "telenovela", "brandkit", "restore", "video", "skills")
+PRIORITY = ("schedules", "plan", "telenovela", "brandkit", "restore", "video", "skills")
 
 _DUR = re.compile(r"\b(5|8|10|15)\s*(?:-|\s)?\s*(?:s|sec|secs|second|seconds|seconde|secondes|segonn|sgonn)\b")
 _RES = re.compile(r"\b(360|720|1080)\s*p\b")
@@ -83,6 +95,39 @@ _ASPECT = {
     "16:9": ["landscape", "paysage", "horizontal", "horizontale", "orizontal", "youtube", "16:9"],
     "1:1": ["square", "carre", "kare", "1:1"],
 }
+
+
+_DAY_WORDS = {
+    "mon": ["monday", "mondays", "lundi", "lundis", "lendi"], "tue": ["tuesday", "tuesdays", "mardi", "mardis", "madi"],
+    "wed": ["wednesday", "wednesdays", "mercredi", "mercredis", "mekredi"], "thu": ["thursday", "thursdays", "jeudi", "jeudis", "jedi"],
+    "fri": ["friday", "fridays", "vendredi", "vendredis", "vandredi"], "sat": ["saturday", "saturdays", "samedi", "samedis", "samdi"],
+    "sun": ["sunday", "sundays", "dimanche", "dimanches", "dimanch"],
+}
+_EVERY_DAY = ["every day", "each day", "daily", "chaque jour", "tous les jours", "chak jou", "tout jou"]
+_TIME = re.compile(r"\b(?:at|a|vers)?\s*([01]?\d|2[0-3])\s*(?::|h|e(?=\b|\s))\s*([0-5]\d)?\s*(am|pm)?(?![\w:])")
+
+
+_TIME_AMPM = re.compile(r"\b(1[0-2]|0?[1-9])()\s*(am|pm)\b")
+
+
+def _schedule_hints(t: str) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    if any(_has(t, w) for w in _EVERY_DAY):
+        out["days"] = days
+    else:
+        found = [d for d in days if any(_has(t, w) for w in _DAY_WORDS[d])]
+        if found:
+            out["days"] = found
+    m = _TIME.search(t) or _TIME_AMPM.search(t)
+    if m:
+        h, mm, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3)
+        if ap == "pm" and h < 12:
+            h += 12
+        if ap == "am" and h == 12:
+            h = 0
+        out["time"] = f"{h:02d}:{mm:02d}"
+    return out
 
 
 def fold(text: str) -> str:
@@ -124,7 +169,11 @@ def route(text: str) -> dict[str, Any]:
             break
     best = max(scores.values())
     tool = None
-    if any(_has(t, kw) for kw in KEYWORDS["plan"]["strong"]):
+    if any(_has(t, kw) for kw in KEYWORDS["schedules"]["strong"]):
+        # "Every Monday at 8:00, make a promo video" asks for a schedule; the video is what it makes.
+        tool = "schedules"
+        hints.update(_schedule_hints(t))
+    elif any(_has(t, kw) for kw in KEYWORDS["plan"]["strong"]):
         # "Plan my week: 3 photos and 2 videos" asks for a plan; the photos and videos are its content.
         tool = "plan"
     elif best >= 2:

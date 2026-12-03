@@ -1,6 +1,6 @@
 import { activeLocale, useAppApi, useChatLauncher } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Bot, Brush, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, Loader2, LogIn, LogOut, Maximize2, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bot, Brush, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, Loader2, LogIn, LogOut, Maximize2, Pause, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
 var API_BASE = "/apps/petiht-studio/api";
@@ -129,6 +129,16 @@ function studioApi(api) {
 		previewDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/preview`, {}),
 		postDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/post`, { confirm: true }),
 		deleteDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/delete`, {}),
+		schedules: () => get("/schedules"),
+		quoteSchedule: (schedule) => post("/schedules/quote", { schedule }),
+		createSchedule: (schedule, confirmPrice) => post("/schedules", {
+			schedule,
+			confirmPrice
+		}),
+		updateSchedule: (id, changes) => post(`/schedules/${encodeURIComponent(id)}`, { changes }),
+		quoteSavedSchedule: (id) => post(`/schedules/${encodeURIComponent(id)}/quote`, {}),
+		runSchedule: (id, confirmPrice) => post(`/schedules/${encodeURIComponent(id)}/run`, { confirmPrice }),
+		deleteSchedule: (id) => post(`/schedules/${encodeURIComponent(id)}/delete`, {}),
 		tnConfig: () => get("/telenovela/config"),
 		tnSeries: () => get("/telenovela/series"),
 		tnSeriesGet: (id) => post("/telenovela/series-get", { id }),
@@ -504,7 +514,73 @@ var en_default = {
 	"err.ALREADY_POSTED": "This is already on your Petiht feed.",
 	"err.CHECK_PETIHT": "Petiht may already have posted this. Check your Petiht profile before posting again.",
 	"err.NOT_POSTABLE": "This is only on this computer, so Petiht cannot post it.",
-	"err.BUSY": "Petiht Studio is busy with this. Try again in a moment."
+	"err.BUSY": "Petiht Studio is busy with this. Try again in a moment.",
+	"tool.schedules": "Schedules",
+	"sched.intro": "Make a photo or a video again and again, for example every Monday at 8:00. Kiro Crew's scheduler checks every 15 minutes while Kiro Crew runs. Petiht's price is read before each run; a run above your caps does not happen and spends nothing.",
+	"sched.add": "New schedule",
+	"sched.name": "Name",
+	"sched.namePh": "Monday promo",
+	"sched.kind": "What to make",
+	"sched.prompt": "What Petiht makes each time",
+	"sched.promptHint": "{brand} becomes your Brand kit name, {date} the day of the run.",
+	"sched.useBrand": "Use my Brand kit",
+	"sched.captionHt": "Caption in Kreyòl",
+	"sched.caption": "Caption in your language",
+	"sched.days": "Days",
+	"sched.time": "Time",
+	"sched.timeHint": "Your time zone: {tz}",
+	"sched.capRun": "Price cap per run (credits)",
+	"sched.capWeek": "Price cap per week (credits)",
+	"sched.capHint": "A run whose Petiht price passes a cap does not happen and spends nothing. You get a note.",
+	"sched.capRunLow": "The cap per run is below Petiht's price of {price} credits, so every run would stop.",
+	"sched.capWeekLow": "The cap per week is below the cap per run.",
+	"sched.autoPost": "Post to Petiht by itself",
+	"sched.autoPostHint": "Off: each run makes a draft you preview and post. On: each run within the cap per run is posted publicly on your Petiht feed without asking you.",
+	"sched.save": "Save schedule",
+	"sched.ask": "Petiht's price today is {price} credits a run. Runs stop, spending nothing, above {capRun} a run or {capWeek} a week. Save this schedule?",
+	"sched.yesSave": "Yes, save it",
+	"sched.saved": "Schedule saved.",
+	"sched.none": "No schedules yet.",
+	"sched.every": "Every {days} at {time}",
+	"sched.active": "Active",
+	"sched.paused": "Paused",
+	"sched.next": "Next run: {when}",
+	"sched.nextNone": "Next run: none while paused",
+	"sched.last": "Last run ({when}): {state}",
+	"sched.lastNone": "No run yet",
+	"sched.spent": "Credits this week: {spent} of {cap}",
+	"sched.caps": "Caps: {run} a run, {week} a week",
+	"sched.autoOn": "Posts by itself",
+	"sched.autoOff": "Makes drafts you post",
+	"sched.pause": "Pause",
+	"sched.resume": "Resume",
+	"sched.pauseOf": "Pause {name}",
+	"sched.resumeOf": "Resume {name}",
+	"sched.runNow": "Run now",
+	"sched.runOf": "Run {name} now",
+	"sched.runAsk": "Spend {price} credits to run {name} now?",
+	"sched.runStarted": "Started. You get a note when it is done.",
+	"sched.delete": "Delete",
+	"sched.deleteOf": "Delete {name}",
+	"sched.deleteAsk": "Delete {name}? A run being made still finishes into your gallery.",
+	"sched.yesDelete": "Yes, delete",
+	"sched.check": "Kiro Crew's scheduler last checked your schedules: {when}",
+	"sched.checkNever": "Kiro Crew's scheduler has not checked your schedules yet.",
+	"sched.checkStale": "If this stays, make sure Petiht Studio is enabled in Kiro Crew. In a terminal, kirocrew cron list shows the petiht-drops job.",
+	"run.starting": "Starting",
+	"run.capped": "Stopped by a cap, nothing spent",
+	"run.missed": "Missed, nothing spent",
+	"run.failed": "Not made",
+	"run.making": "Being made",
+	"run.drafted": "Draft ready to post",
+	"run.posting": "Posting",
+	"run.posted": "Posted on Petiht",
+	"run.post-failed": "Made, not posted",
+	"run.unknown": "Check your Petiht gallery",
+	"err.CAP_TOO_LOW": "A cap is too low for Petiht's price.",
+	"err.OVER_CAP": "Petiht's price is above this schedule's cap, so nothing was made. Raise the cap to run it.",
+	"err.SCHEDULE_LIMIT": "Petiht Studio keeps up to 20 schedules. Delete one first.",
+	"sched.spentLabel": "sum of Petiht's prices of this week's runs"
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
@@ -854,7 +930,73 @@ var fr_default = {
 	"err.ALREADY_POSTED": "C'est déjà sur votre fil Petiht.",
 	"err.CHECK_PETIHT": "Petiht l'a peut-être déjà publié. Vérifiez votre profil Petiht avant de republier.",
 	"err.NOT_POSTABLE": "Ce n'est que sur cet ordinateur, Petiht ne peut donc pas le publier.",
-	"err.BUSY": "Petiht Studio est occupé avec ceci. Réessayez dans un instant."
+	"err.BUSY": "Petiht Studio est occupé avec ceci. Réessayez dans un instant.",
+	"tool.schedules": "Programmes",
+	"sched.intro": "Faites une photo ou une vidéo à intervalles réguliers, par exemple chaque lundi à 8 h. Le planificateur de Kiro Crew vérifie toutes les 15 minutes tant que Kiro Crew tourne. Le prix Petiht est lu avant chaque passage ; un passage au-dessus de vos plafonds n'a pas lieu et ne dépense rien.",
+	"sched.add": "Nouveau programme",
+	"sched.name": "Nom",
+	"sched.namePh": "Promo du lundi",
+	"sched.kind": "Quoi faire",
+	"sched.prompt": "Ce que Petiht fait à chaque fois",
+	"sched.promptHint": "{brand} devient le nom de votre kit de marque, {date} le jour du passage.",
+	"sched.useBrand": "Utiliser mon kit de marque",
+	"sched.captionHt": "Légende en kreyòl",
+	"sched.caption": "Légende dans votre langue",
+	"sched.days": "Jours",
+	"sched.time": "Heure",
+	"sched.timeHint": "Votre fuseau horaire : {tz}",
+	"sched.capRun": "Plafond de prix par passage (crédits)",
+	"sched.capWeek": "Plafond de prix par semaine (crédits)",
+	"sched.capHint": "Un passage dont le prix Petiht dépasse un plafond n'a pas lieu et ne dépense rien. Vous recevez une note.",
+	"sched.capRunLow": "Le plafond par passage est sous le prix Petiht de {price} crédits : chaque passage s'arrêterait.",
+	"sched.capWeekLow": "Le plafond par semaine est sous le plafond par passage.",
+	"sched.autoPost": "Publier sur Petiht tout seul",
+	"sched.autoPostHint": "Désactivé : chaque passage fait un brouillon que vous regardez et publiez. Activé : chaque passage sous le plafond par passage est publié publiquement sur votre fil Petiht sans vous demander.",
+	"sched.save": "Enregistrer le programme",
+	"sched.ask": "Le prix Petiht aujourd'hui est de {price} crédits par passage. Les passages s'arrêtent, sans rien dépenser, au-dessus de {capRun} par passage ou {capWeek} par semaine. Enregistrer ce programme ?",
+	"sched.yesSave": "Oui, enregistrer",
+	"sched.saved": "Programme enregistré.",
+	"sched.none": "Aucun programme pour l'instant.",
+	"sched.every": "Chaque {days} à {time}",
+	"sched.active": "Actif",
+	"sched.paused": "En pause",
+	"sched.next": "Prochain passage : {when}",
+	"sched.nextNone": "Prochain passage : aucun tant qu'il est en pause",
+	"sched.last": "Dernier passage ({when}) : {state}",
+	"sched.lastNone": "Pas encore de passage",
+	"sched.spent": "Crédits cette semaine : {spent} sur {cap}",
+	"sched.caps": "Plafonds : {run} par passage, {week} par semaine",
+	"sched.autoOn": "Publie tout seul",
+	"sched.autoOff": "Fait des brouillons que vous publiez",
+	"sched.pause": "Pause",
+	"sched.resume": "Reprendre",
+	"sched.pauseOf": "Mettre {name} en pause",
+	"sched.resumeOf": "Reprendre {name}",
+	"sched.runNow": "Lancer maintenant",
+	"sched.runOf": "Lancer {name} maintenant",
+	"sched.runAsk": "Dépenser {price} crédits pour lancer {name} maintenant ?",
+	"sched.runStarted": "Lancé. Vous recevez une note quand c'est fait.",
+	"sched.delete": "Supprimer",
+	"sched.deleteOf": "Supprimer {name}",
+	"sched.deleteAsk": "Supprimer {name} ? Un passage en cours se termine quand même dans votre galerie.",
+	"sched.yesDelete": "Oui, supprimer",
+	"sched.check": "Dernière vérification de vos programmes par le planificateur de Kiro Crew : {when}",
+	"sched.checkNever": "Le planificateur de Kiro Crew n'a pas encore vérifié vos programmes.",
+	"sched.checkStale": "Si cela dure, vérifiez que Petiht Studio est activé dans Kiro Crew. Dans un terminal, kirocrew cron list montre la tâche petiht-drops.",
+	"run.starting": "Démarrage",
+	"run.capped": "Arrêté par un plafond, rien dépensé",
+	"run.missed": "Manqué, rien dépensé",
+	"run.failed": "Pas fait",
+	"run.making": "En cours",
+	"run.drafted": "Brouillon prêt à publier",
+	"run.posting": "Publication",
+	"run.posted": "Publié sur Petiht",
+	"run.post-failed": "Fait, pas publié",
+	"run.unknown": "Vérifiez votre galerie Petiht",
+	"err.CAP_TOO_LOW": "Un plafond est trop bas pour le prix Petiht.",
+	"err.OVER_CAP": "Le prix Petiht dépasse le plafond de ce programme : rien n'a été fait. Relevez le plafond pour le lancer.",
+	"err.SCHEDULE_LIMIT": "Petiht Studio garde jusqu'à 20 programmes. Supprimez-en un d'abord.",
+	"sched.spentLabel": "somme des prix Petiht des passages de la semaine"
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
@@ -1204,7 +1346,73 @@ var ht_default = {
 	"err.ALREADY_POSTED": "Sa deja sou fil Petiht ou.",
 	"err.CHECK_PETIHT": "Petiht ka deja pibliye l. Gade pwofil Petiht ou anvan ou pibliye ankò.",
 	"err.NOT_POSTABLE": "Sa sou òdinatè sa a sèlman, kidonk Petiht pa ka pibliye l.",
-	"err.BUSY": "Petiht Studio okipe ak sa. Eseye ankò nan yon ti moman."
+	"err.BUSY": "Petiht Studio okipe ak sa. Eseye ankò nan yon ti moman.",
+	"tool.schedules": "Pwogram",
+	"sched.intro": "Fè yon foto oswa yon videyo chak fwa, pa egzanp chak lendi a 8è. Orè Kiro Crew la tcheke chak 15 minit pandan Kiro Crew ap mache. Pri Petiht la li anvan chak fwa; si li depase limit ou yo, li pa fèt epi ou pa depanse anyen.",
+	"sched.add": "Nouvo pwogram",
+	"sched.name": "Non",
+	"sched.namePh": "Pwomo lendi",
+	"sched.kind": "Kisa pou fè",
+	"sched.prompt": "Sa Petiht fè chak fwa",
+	"sched.promptHint": "{brand} vin non Kit mak ou, {date} jou a.",
+	"sched.useBrand": "Sèvi ak Kit mak mwen",
+	"sched.captionHt": "Lejann an kreyòl",
+	"sched.caption": "Lejann nan lang ou",
+	"sched.days": "Jou",
+	"sched.time": "Lè",
+	"sched.timeHint": "Zòn lè ou: {tz}",
+	"sched.capRun": "Limit pri pa fwa (kredi)",
+	"sched.capWeek": "Limit pri pa semèn (kredi)",
+	"sched.capHint": "Si pri Petiht la depase yon limit, li pa fèt epi ou pa depanse anyen. Ou resevwa yon nòt.",
+	"sched.capRunLow": "Limit pa fwa a pi ba pase pri Petiht la ki se {price} kredi, kidonk chak fwa t ap kanpe.",
+	"sched.capWeekLow": "Limit pa semèn nan pi ba pase limit pa fwa a.",
+	"sched.autoPost": "Poste sou Petiht pou kont li",
+	"sched.autoPostHint": "Fèmen: chak fwa li fè yon bouyon ou gade epi ou poste. Louvri: chak fwa ki rete anba limit pa fwa a ap poste piblikman sou fil Petiht ou san li pa mande w.",
+	"sched.save": "Anrejistre pwogram nan",
+	"sched.ask": "Jodi a pri Petiht la se {price} kredi pa fwa. Li kanpe san depanse anyen si li depase {capRun} pa fwa oswa {capWeek} pa semèn. Anrejistre pwogram sa a?",
+	"sched.yesSave": "Wi, anrejistre l",
+	"sched.saved": "Pwogram nan anrejistre.",
+	"sched.none": "Poko gen pwogram.",
+	"sched.every": "Chak {days} a {time}",
+	"sched.active": "Aktif",
+	"sched.paused": "Kanpe",
+	"sched.next": "Pwochen fwa: {when}",
+	"sched.nextNone": "Pwochen fwa: okenn pandan li kanpe",
+	"sched.last": "Dènye fwa ({when}): {state}",
+	"sched.lastNone": "Poko fèt",
+	"sched.spent": "Kredi semèn sa a: {spent} sou {cap}",
+	"sched.caps": "Limit: {run} pa fwa, {week} pa semèn",
+	"sched.autoOn": "Poste pou kont li",
+	"sched.autoOff": "Fè bouyon ou poste",
+	"sched.pause": "Kanpe",
+	"sched.resume": "Relanse",
+	"sched.pauseOf": "Kanpe {name}",
+	"sched.resumeOf": "Relanse {name}",
+	"sched.runNow": "Fè l kounye a",
+	"sched.runOf": "Fè {name} kounye a",
+	"sched.runAsk": "Depanse {price} kredi pou fè {name} kounye a?",
+	"sched.runStarted": "Li kòmanse. Ou resevwa yon nòt lè li fini.",
+	"sched.delete": "Efase",
+	"sched.deleteOf": "Efase {name}",
+	"sched.deleteAsk": "Efase {name}? Sa k ap fèt deja ap fini kanmenm nan galri ou.",
+	"sched.yesDelete": "Wi, efase",
+	"sched.check": "Dènye fwa orè Kiro Crew la tcheke pwogram ou yo: {when}",
+	"sched.checkNever": "Orè Kiro Crew la poko tcheke pwogram ou yo.",
+	"sched.checkStale": "Si sa rete konsa, asire w Petiht Studio louvri nan Kiro Crew. Nan yon tèminal, kirocrew cron list montre travay petiht-drops la.",
+	"run.starting": "Ap kòmanse",
+	"run.capped": "Yon limit kanpe l, ou pa depanse anyen",
+	"run.missed": "Li pa t fèt, ou pa depanse anyen",
+	"run.failed": "Li pa fèt",
+	"run.making": "Ap fèt",
+	"run.drafted": "Bouyon pare pou poste",
+	"run.posting": "Ap poste",
+	"run.posted": "Poste sou Petiht",
+	"run.post-failed": "Li fèt, li pa poste",
+	"run.unknown": "Gade galri Petiht ou",
+	"err.CAP_TOO_LOW": "Yon limit twò ba pou pri Petiht la.",
+	"err.OVER_CAP": "Pri Petiht la depase limit pwogram sa a, kidonk anyen pa fèt. Monte limit lan pou fè l.",
+	"err.SCHEDULE_LIMIT": "Petiht Studio kenbe jiska 20 pwogram. Efase youn anvan.",
+	"sched.spentLabel": "total pri Petiht pou sa ki fèt semèn sa a"
 };
 // src/i18n.ts
 /**
@@ -2717,7 +2925,7 @@ function Preview({ t, studio, item, position, onPrev, onNext, onClose, act, retr
 * total, one confirmation for that total (rule 9), and post drafts the user previews and
 * posts (rule 10). `TotalConfirm` is shared by every "several paid items" flow.
 */
-var DAYS = [
+var DAYS$1 = [
 	"mon",
 	"tue",
 	"wed",
@@ -3190,7 +3398,7 @@ function PlanCard({ t, item, price, onSave, onRemove }) {
 							className: "ps-input",
 							value: item.day,
 							onChange: (e) => onSave({ day: e.target.value }),
-							children: DAYS.map((d) => /* @__PURE__ */ jsx("option", {
+							children: DAYS$1.map((d) => /* @__PURE__ */ jsx("option", {
 								value: d,
 								children: t(dayKey(d))
 							}, d))
@@ -3545,6 +3753,784 @@ function PostDialog({ t, studio, draft, onClose, onChanged, retryMs }) {
 				})
 			]
 		})
+	});
+}
+// src/schedules.tsx
+/**
+* Scheduled drops (spec scheduled-drops): make a schedule after seeing Petiht's price and
+* setting caps per run and per week; list schedules with the next run, the last result and
+* this week's credits; Pause/Resume, Run now (its own price confirmation) and Delete (rule 11).
+*/
+var DAYS = [
+	"mon",
+	"tue",
+	"wed",
+	"thu",
+	"fri",
+	"sat",
+	"sun"
+];
+var HOUR = 36e5;
+var LOCALES = {
+	en: "en-US",
+	fr: "fr-FR",
+	ht: "fr-HT"
+};
+var userZone = () => {
+	try {
+		return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+	} catch {
+		return "UTC";
+	}
+};
+function when(iso, lang) {
+	if (!iso) return "";
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "";
+	return d.toLocaleString(LOCALES[lang], {
+		weekday: "short",
+		day: "numeric",
+		month: "short",
+		hour: "2-digit",
+		minute: "2-digit"
+	});
+}
+/** The command bar's text asks for a photo, not a video (the tool can be changed in the form). */
+var photoAsked = (s) => /\b(photos?|foto|picture|image)\b/i.test(s) && !/vid[eé]o|videyo/i.test(s);
+var runKey = (s) => `run.${s}`;
+function SchedulesPanel({ ctx, lang, initialPrompt = "", hints = {} }) {
+	const { t, studio } = ctx;
+	const [list, setList] = useState(null);
+	const [lastCheck, setLastCheck] = useState(null);
+	const [adding, setAdding] = useState(!!initialPrompt);
+	useEffect(() => {
+		if (initialPrompt) setAdding(true);
+	}, [initialPrompt]);
+	const [msg, setMsg] = useState(null);
+	const load = useCallback(async () => {
+		try {
+			const d = await studio.schedules();
+			setList(d.schedules);
+			setLastCheck(d.lastCheck);
+			if (d.schedules.length === 0) setAdding(true);
+		} catch (e) {
+			const err = toStudioError(e);
+			setMsg({
+				tone: "warn",
+				text: errorText(t, err.code, err.message)
+			});
+		}
+	}, [studio, t]);
+	useEffect(() => {
+		if (ctx.signedIn) load();
+	}, [ctx.signedIn, load]);
+	const busy = list?.some((s) => s.runs.some((r) => r.state === "making" || r.state === "posting"));
+	useEffect(() => {
+		if (!busy) return;
+		const h = setInterval(() => void load(), 4e3);
+		return () => clearInterval(h);
+	}, [busy, load]);
+	if (!ctx.signedIn) return /* @__PURE__ */ jsx(Notice, {
+		tone: "warn",
+		children: t("err.NOT_SIGNED_IN")
+	});
+	const stale = !lastCheck || Date.now() - new Date(lastCheck).getTime() > HOUR;
+	return /* @__PURE__ */ jsxs("div", {
+		style: {
+			display: "grid",
+			gap: 14
+		},
+		children: [
+			/* @__PURE__ */ jsx("p", {
+				style: {
+					color: C.muted,
+					margin: 0
+				},
+				children: t("sched.intro")
+			}),
+			list && list.length > 0 && /* @__PURE__ */ jsxs("div", {
+				"data-testid": "sched-check",
+				style: {
+					fontSize: 13,
+					color: C.muted
+				},
+				children: [lastCheck ? t("sched.check", { when: when(lastCheck, lang) }) : t("sched.checkNever"), stale && /* @__PURE__ */ jsx("div", {
+					style: { marginTop: 4 },
+					children: /* @__PURE__ */ jsx(Notice, {
+						tone: "info",
+						children: t("sched.checkStale")
+					})
+				})]
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: msg.tone,
+				children: msg.text
+			}),
+			list && list.length === 0 && !adding && /* @__PURE__ */ jsx("p", {
+				style: { margin: 0 },
+				children: t("sched.none")
+			}),
+			list && list.length > 0 && /* @__PURE__ */ jsx("ul", {
+				style: {
+					listStyle: "none",
+					margin: 0,
+					padding: 0,
+					display: "grid",
+					gap: 10
+				},
+				"data-testid": "sched-list",
+				children: list.map((s) => /* @__PURE__ */ jsx(ScheduleCard, {
+					ctx,
+					lang,
+					s,
+					onChanged: load
+				}, s.id))
+			}),
+			adding ? /* @__PURE__ */ jsx(ScheduleForm, {
+				ctx,
+				initialPrompt,
+				hints,
+				onCancel: list && list.length > 0 ? () => setAdding(false) : void 0,
+				onSaved: () => {
+					setAdding(false);
+					setMsg({
+						tone: "ok",
+						text: t("sched.saved")
+					});
+					load();
+				}
+			}, initialPrompt) : /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "ps-btn",
+				style: { justifySelf: "start" },
+				"data-testid": "sched-add",
+				onClick: () => {
+					setMsg(null);
+					setAdding(true);
+				},
+				children: [
+					/* @__PURE__ */ jsx(CalendarClock, {
+						size: 16,
+						color: C.yellow,
+						"aria-hidden": true
+					}),
+					" ",
+					t("sched.add")
+				]
+			})
+		]
+	});
+}
+function ScheduleForm({ ctx, onSaved, onCancel, initialPrompt = "", hints = {} }) {
+	const { t, studio } = ctx;
+	const tz = useMemo(userZone, []);
+	const [f, setF] = useState({
+		name: "",
+		tool: photoAsked(initialPrompt) ? "photo" : "video",
+		prompt: initialPrompt,
+		captionHt: "",
+		caption: "",
+		useBrandKit: true,
+		days: hints.days?.length ? hints.days : ["mon"],
+		time: hints.time ?? "08:00",
+		tz,
+		duration: 10,
+		aspect: photoAsked(initialPrompt) ? "1:1" : "9:16",
+		capRun: 0,
+		capWeek: 0,
+		autoPost: false
+	});
+	const [price, setPrice] = useState(null);
+	const [loading, setLoading] = useState(false);
+	const [asking, setAsking] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState(null);
+	const set = (p) => {
+		setAsking(false);
+		setF((x) => ({
+			...x,
+			...p
+		}));
+	};
+	const priceKey = `${f.tool}:${f.duration}`;
+	useEffect(() => {
+		setLoading(true);
+		studio.quoteSchedule({
+			tool: f.tool,
+			duration: f.duration,
+			aspect: f.aspect,
+			days: f.days,
+			time: f.time,
+			tz
+		}).then((q) => {
+			setPrice(q);
+			setF((x) => x.capRun ? x : {
+				...x,
+				capRun: q.credits,
+				capWeek: q.credits * Math.max(1, x.days.length)
+			});
+		}).catch((e) => {
+			const err = toStudioError(e);
+			setError(errorText(t, err.code, err.message));
+		}).finally(() => setLoading(false));
+	}, [priceKey, studio]);
+	const blocked = !f.name.trim() || !f.prompt.trim() || f.days.length === 0 || !(f.capRun > 0) || !(f.capWeek > 0) || !price;
+	const save = async () => {
+		if (!price) return;
+		setBusy(true);
+		setError(null);
+		try {
+			await studio.createSchedule(f, price.credits);
+			onSaved();
+		} catch (e) {
+			const err = toStudioError(e);
+			if ((err.code === "PRICE_CHANGED" || err.code === "CONFIRM_PRICE_REQUIRED") && typeof err.extra.price === "number") setPrice((p) => ({
+				credits: err.extra.price,
+				usd: p?.usd ?? null
+			}));
+			setAsking(false);
+			setError(err.code === "CAP_TOO_LOW" ? err.extra.which === "run" ? t("sched.capRunLow", { price: credits(Number(err.extra.price)) }) : t("sched.capWeekLow") : errorText(t, err.code, err.message));
+		} finally {
+			setBusy(false);
+		}
+	};
+	return /* @__PURE__ */ jsxs("form", {
+		"data-testid": "sched-form",
+		onSubmit: (e) => e.preventDefault(),
+		style: {
+			display: "grid",
+			gap: 4,
+			background: C.panel2,
+			border: `1px solid ${C.border}`,
+			borderRadius: 12,
+			padding: 14
+		},
+		children: [
+			/* @__PURE__ */ jsx("h3", {
+				style: {
+					margin: "0 0 8px",
+					fontSize: 16
+				},
+				children: t("sched.add")
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("sched.name"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					value: f.name,
+					maxLength: 80,
+					placeholder: t("sched.namePh"),
+					onChange: (e) => set({ name: e.target.value })
+				})
+			}),
+			/* @__PURE__ */ jsx(ChoiceCards, {
+				label: t("sched.kind"),
+				value: f.tool,
+				onChange: (v) => set({
+					tool: v,
+					aspect: v === "video" ? "9:16" : "1:1",
+					capRun: 0,
+					capWeek: 0
+				}),
+				options: [{
+					value: "video",
+					label: t("kind.video")
+				}, {
+					value: "photo",
+					label: t("kind.photo")
+				}]
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("sched.prompt"),
+				hint: t("sched.promptHint"),
+				children: (id, h) => /* @__PURE__ */ jsx("textarea", {
+					id,
+					"aria-describedby": h,
+					className: "ps-input",
+					rows: 3,
+					maxLength: 1500,
+					value: f.prompt,
+					onChange: (e) => set({ prompt: e.target.value })
+				})
+			}),
+			/* @__PURE__ */ jsx(Toggle, {
+				label: t("sched.useBrand"),
+				checked: f.useBrandKit,
+				onChange: (v) => set({ useBrandKit: v })
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("sched.captionHt"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 400,
+					value: f.captionHt,
+					onChange: (e) => set({ captionHt: e.target.value })
+				})
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("sched.caption"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 400,
+					value: f.caption,
+					onChange: (e) => set({ caption: e.target.value })
+				})
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				role: "group",
+				"aria-labelledby": "ps-sched-days",
+				style: {
+					display: "grid",
+					gap: 6,
+					marginBottom: 12
+				},
+				children: [/* @__PURE__ */ jsx("div", {
+					id: "ps-sched-days",
+					style: { fontWeight: 600 },
+					children: t("sched.days")
+				}), /* @__PURE__ */ jsx("div", {
+					style: {
+						display: "flex",
+						flexWrap: "wrap",
+						gap: 8
+					},
+					children: DAYS.map((d) => {
+						const on = f.days.includes(d);
+						return /* @__PURE__ */ jsx("button", {
+							type: "button",
+							role: "checkbox",
+							"aria-checked": on,
+							className: "ps-card-choice",
+							"data-testid": `sched-day-${d}`,
+							onClick: () => set({ days: on ? f.days.filter((x) => x !== d) : DAYS.filter((x) => x === d || f.days.includes(x)) }),
+							children: t(`day.${d}`)
+						}, d);
+					})
+				})]
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("sched.time"),
+				hint: t("sched.timeHint", { tz }),
+				children: (id, h) => /* @__PURE__ */ jsx("input", {
+					id,
+					"aria-describedby": h,
+					type: "time",
+					className: "ps-input",
+					style: { maxWidth: 160 },
+					value: f.time,
+					onChange: (e) => set({ time: e.target.value })
+				})
+			}),
+			f.tool === "video" && /* @__PURE__ */ jsx(ChoiceCards, {
+				label: t("video.duration"),
+				value: f.duration ?? 10,
+				onChange: (v) => set({
+					duration: v,
+					capRun: 0,
+					capWeek: 0
+				}),
+				options: [
+					5,
+					8,
+					10,
+					15
+				].map((d) => ({
+					value: d,
+					label: t("seconds", { n: d })
+				}))
+			}),
+			/* @__PURE__ */ jsx(PriceCard, {
+				t,
+				quote: price ? {
+					tool: f.tool,
+					credits: price.credits,
+					usd: price.usd,
+					source: "",
+					count: 1
+				} : null,
+				loading
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 12,
+					flexWrap: "wrap"
+				},
+				children: [/* @__PURE__ */ jsx(Field, {
+					label: t("sched.capRun"),
+					children: (id) => /* @__PURE__ */ jsx("input", {
+						id,
+						type: "number",
+						min: 0,
+						step: "any",
+						className: "ps-input",
+						style: { maxWidth: 200 },
+						"data-testid": "sched-cap-run",
+						value: f.capRun || "",
+						onChange: (e) => set({ capRun: Number(e.target.value) })
+					})
+				}), /* @__PURE__ */ jsx(Field, {
+					label: t("sched.capWeek"),
+					children: (id) => /* @__PURE__ */ jsx("input", {
+						id,
+						type: "number",
+						min: 0,
+						step: "any",
+						className: "ps-input",
+						style: { maxWidth: 200 },
+						"data-testid": "sched-cap-week",
+						value: f.capWeek || "",
+						onChange: (e) => set({ capWeek: Number(e.target.value) })
+					})
+				})]
+			}),
+			/* @__PURE__ */ jsx("p", {
+				style: {
+					color: C.muted,
+					fontSize: 13,
+					margin: "0 0 10px"
+				},
+				children: t("sched.capHint")
+			}),
+			/* @__PURE__ */ jsx(Toggle, {
+				label: t("sched.autoPost"),
+				hint: t("sched.autoPostHint"),
+				checked: f.autoPost,
+				onChange: (v) => set({ autoPost: v })
+			}),
+			error && /* @__PURE__ */ jsx(Notice, {
+				tone: "warn",
+				children: error
+			}),
+			!asking ? /* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap"
+				},
+				children: [/* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ps-btn",
+					"data-testid": "sched-save",
+					disabled: blocked || loading,
+					onClick: () => {
+						setError(null);
+						setAsking(true);
+					},
+					children: t("sched.save")
+				}), onCancel && /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ps-btn",
+					onClick: onCancel,
+					children: t("cancel")
+				})]
+			}) : /* @__PURE__ */ jsxs("div", {
+				role: "group",
+				"aria-label": t("confirm.title"),
+				style: {
+					display: "grid",
+					gap: 8
+				},
+				children: [/* @__PURE__ */ jsx("span", {
+					style: { fontWeight: 600 },
+					"data-testid": "sched-ask",
+					children: t("sched.ask", {
+						price: credits(price.credits),
+						capRun: credits(f.capRun),
+						capWeek: credits(f.capWeek)
+					})
+				}), /* @__PURE__ */ jsxs("div", {
+					style: {
+						display: "flex",
+						gap: 8,
+						flexWrap: "wrap"
+					},
+					children: [/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						autoFocus: true,
+						disabled: busy,
+						onClick: () => void save(),
+						children: busy ? /* @__PURE__ */ jsx(Spinner, { label: t("confirm.starting") }) : t("sched.yesSave")
+					}), /* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						disabled: busy,
+						onClick: () => setAsking(false),
+						children: t("cancel")
+					})]
+				})]
+			})
+		]
+	});
+}
+function ScheduleCard({ ctx, lang, s, onChanged }) {
+	const { t, studio } = ctx;
+	const [ask, setAsk] = useState(null);
+	const [busy, setBusy] = useState(false);
+	const [msg, setMsg] = useState(null);
+	const fail = (e) => {
+		const err = toStudioError(e);
+		setMsg({
+			tone: "warn",
+			text: errorText(t, err.code, err.message)
+		});
+		return err;
+	};
+	const act = async (f) => {
+		setBusy(true);
+		setMsg(null);
+		try {
+			await f();
+			await onChanged();
+		} catch (e) {
+			fail(e);
+		} finally {
+			setBusy(false);
+		}
+	};
+	const days = s.days.map((d) => t(`day.${d}`)).join(", ");
+	const what = s.tool === "video" ? `${t("kind.video")} ${t("seconds", { n: s.duration ?? 10 })}` : t("kind.photo");
+	const last = s.lastRun;
+	return /* @__PURE__ */ jsxs("li", {
+		"data-testid": "sched-card",
+		style: {
+			background: C.panel2,
+			border: `1px solid ${C.border}`,
+			borderRadius: 12,
+			padding: 12,
+			display: "grid",
+			gap: 6
+		},
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					alignItems: "center",
+					flexWrap: "wrap"
+				},
+				children: [
+					/* @__PURE__ */ jsx("strong", {
+						style: { fontSize: 15 },
+						children: s.name
+					}),
+					/* @__PURE__ */ jsx("span", {
+						"data-testid": "sched-state",
+						style: {
+							fontSize: 12,
+							fontWeight: 700,
+							borderRadius: 999,
+							padding: "2px 10px",
+							background: s.paused ? C.border : C.yellow,
+							color: s.paused ? C.text : C.onYellow
+						},
+						children: s.paused ? t("sched.paused") : t("sched.active")
+					}),
+					/* @__PURE__ */ jsxs("span", {
+						style: { color: C.muted },
+						children: [
+							"· ",
+							what,
+							" · ",
+							s.autoPost ? t("sched.autoOn") : t("sched.autoOff")
+						]
+					})
+				]
+			}),
+			/* @__PURE__ */ jsx("div", { children: t("sched.every", {
+				days,
+				time: s.time
+			}) }),
+			/* @__PURE__ */ jsx("div", {
+				"data-testid": "sched-next",
+				children: s.nextRun ? t("sched.next", { when: when(s.nextRun, lang) }) : t("sched.nextNone")
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				"data-testid": "sched-last",
+				style: { color: C.muted },
+				children: [
+					last ? t("sched.last", {
+						when: when(last.at, lang),
+						state: t(runKey(last.state))
+					}) : t("sched.lastNone"),
+					last?.note && /* @__PURE__ */ jsx("div", {
+						style: {
+							color: C.text,
+							fontSize: 13,
+							marginTop: 2
+						},
+						children: last.note.text
+					}),
+					last?.postUrl && /* @__PURE__ */ jsx("a", {
+						href: last.postUrl,
+						target: "_blank",
+						rel: "noopener noreferrer",
+						className: "ps-link",
+						style: { fontSize: 13 },
+						children: t("drafts.open")
+					})
+				]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				"data-testid": "sched-spent",
+				children: [/* @__PURE__ */ jsx("strong", { children: t("sched.spent", {
+					spent: credits(s.spentWeek),
+					cap: credits(s.capWeek)
+				}) }), /* @__PURE__ */ jsxs("span", {
+					style: {
+						color: C.muted,
+						fontSize: 13
+					},
+					children: [" · ", t("sched.spentLabel")]
+				})]
+			}),
+			/* @__PURE__ */ jsx("div", {
+				style: {
+					color: C.muted,
+					fontSize: 13
+				},
+				children: t("sched.caps", {
+					run: credits(s.capRun),
+					week: credits(s.capWeek)
+				})
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: msg.tone,
+				children: msg.text
+			}),
+			!ask ? /* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap"
+				},
+				children: [
+					/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						className: "ps-btn",
+						disabled: busy,
+						"aria-label": t(s.paused ? "sched.resumeOf" : "sched.pauseOf", { name: s.name }),
+						"data-testid": "sched-pause",
+						onClick: () => void act(() => studio.updateSchedule(s.id, { paused: !s.paused })),
+						children: [
+							s.paused ? /* @__PURE__ */ jsx(Play, {
+								size: 16,
+								"aria-hidden": true
+							}) : /* @__PURE__ */ jsx(Pause, {
+								size: 16,
+								"aria-hidden": true
+							}),
+							" ",
+							s.paused ? t("sched.resume") : t("sched.pause")
+						]
+					}),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						disabled: busy,
+						"aria-label": t("sched.runOf", { name: s.name }),
+						"data-testid": "sched-run",
+						onClick: async () => {
+							setMsg(null);
+							try {
+								const q = await studio.quoteSavedSchedule(s.id);
+								setAsk({
+									kind: "run",
+									price: q.credits
+								});
+							} catch (e) {
+								fail(e);
+							}
+						},
+						children: t("sched.runNow")
+					}),
+					/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						className: "ps-btn",
+						disabled: busy,
+						"aria-label": t("sched.deleteOf", { name: s.name }),
+						"data-testid": "sched-delete",
+						onClick: () => {
+							setMsg(null);
+							setAsk({ kind: "delete" });
+						},
+						children: [
+							/* @__PURE__ */ jsx(Trash2, {
+								size: 16,
+								"aria-hidden": true
+							}),
+							" ",
+							t("sched.delete")
+						]
+					})
+				]
+			}) : /* @__PURE__ */ jsxs("div", {
+				role: "group",
+				"aria-label": t("confirm.title"),
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap",
+					alignItems: "center"
+				},
+				children: [
+					/* @__PURE__ */ jsx("span", {
+						style: { fontWeight: 600 },
+						"data-testid": "sched-confirm",
+						children: ask.kind === "run" ? t("sched.runAsk", {
+							price: credits(ask.price),
+							name: s.name
+						}) : t("sched.deleteAsk", { name: s.name })
+					}),
+					ask.kind === "run" ? /* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn ps-make",
+						autoFocus: true,
+						disabled: busy,
+						onClick: () => void act(async () => {
+							try {
+								await studio.runSchedule(s.id, ask.price);
+								setAsk(null);
+								setTimeout(() => setMsg({
+									tone: "ok",
+									text: t("sched.runStarted")
+								}));
+							} catch (e) {
+								const err = toStudioError(e);
+								if (err.code === "PRICE_CHANGED" && typeof err.extra.price === "number") setAsk({
+									kind: "run",
+									price: err.extra.price
+								});
+								else setAsk(null);
+								throw err;
+							}
+						}),
+						children: busy ? /* @__PURE__ */ jsx(Spinner, { label: t("confirm.starting") }) : t("confirm.yes")
+					}) : /* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						autoFocus: true,
+						disabled: busy,
+						onClick: () => void act(async () => {
+							await studio.deleteSchedule(s.id);
+							setAsk(null);
+						}),
+						children: t("sched.yesDelete")
+					}),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						disabled: busy,
+						onClick: () => setAsk(null),
+						children: t("cancel")
+					})
+				]
+			})
+		]
 	});
 }
 // src/panels.tsx
@@ -6141,6 +7127,11 @@ var TOOLS = [
 		id: "plan",
 		icon: CalendarDays,
 		key: "tool.plan"
+	},
+	{
+		id: "schedules",
+		icon: CalendarClock,
+		key: "tool.schedules"
 	}
 ];
 function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2e3, mediaRetryMs }) {
@@ -6603,6 +7594,12 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 								ctx,
 								initialPrompt: panelPrompt,
 								onDraftsChanged: bumpDrafts
+							}),
+							tool === "schedules" && /* @__PURE__ */ jsx(SchedulesPanel, {
+								ctx,
+								lang,
+								initialPrompt: panelPrompt,
+								hints
 							})
 						]
 					}),

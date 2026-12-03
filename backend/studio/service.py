@@ -17,6 +17,7 @@ from .jobs import JobManager
 from .media import Media
 from .petiht import PetihtClient, PetihtError, sniff_image
 from .router import route
+from .schedules import Schedules
 from .store import MAX_PHOTO, DataStore
 
 log = logging.getLogger("petiht-studio")
@@ -34,13 +35,19 @@ class Studio:
                                poll_scale=poll_scale, max_polls=max_polls, workers=workers, on_error=self.on_error)
         self.drafts = Drafts(self.store, self.creations, self.client)
         self.plans = Plans(self.store, self.client, self.jobs, self.drafts, self.brandkit)
+        self.schedules = Schedules(self.store, self.client, self.jobs, self.drafts, self.brandkit)
 
     def close(self) -> None:
         self.jobs.close()
 
     def list_drafts(self) -> dict[str, Any]:
-        """Drafts, after turning finished plan items into drafts."""
+        """Drafts, after turning finished plan items and schedule runs into drafts."""
         self.plans.sync_all()
+        for sid in self.schedules._ids():
+            try:
+                self.schedules.sync(sid)
+            except PetihtError:
+                pass
         return {"drafts": self.drafts.list()}
 
     # -- Petiht client ------------------------------------------------------

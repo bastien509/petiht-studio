@@ -23,7 +23,7 @@ export interface Status {
 
 export interface RouteResult {
   tool: Tool | null
-  hints: { duration?: number; resolution?: string; aspect?: string }
+  hints: { duration?: number; resolution?: string; aspect?: string; days?: string[]; time?: string }
   matched: string[]
 }
 
@@ -194,6 +194,50 @@ export interface Draft {
   error: { code: string; message: string } | null
 }
 
+/** Scheduled drops: what the page sends to make a schedule. */
+export interface ScheduleInput {
+  name: string
+  tool: 'photo' | 'video'
+  prompt: string
+  captionHt: string
+  caption: string
+  useBrandKit: boolean
+  days: string[]
+  time: string
+  tz: string
+  duration?: number
+  aspect: string
+  capRun: number
+  capWeek: number
+  autoPost: boolean
+}
+
+export interface ScheduleRun {
+  id: string
+  slot: string | null
+  at: string
+  trigger: 'cron' | 'now'
+  state: 'starting' | 'capped' | 'missed' | 'failed' | 'making' | 'drafted' | 'posting' | 'posted' | 'post-failed' | 'unknown'
+  price: number | null
+  counted: boolean
+  draftId: string | null
+  postUrl: string | null
+  error: { code: string; message: string } | null
+  note: { title: string; text: string } | null
+}
+
+export interface Schedule extends ScheduleInput {
+  id: string
+  paused: boolean
+  confirmedPrice: number
+  createdAt: string
+  nextRun: string | null
+  spentWeek: number
+  spentLabel: string
+  runs: ScheduleRun[]
+  lastRun: ScheduleRun | null
+}
+
 export class StudioError extends Error {
   readonly code: string
   readonly extra: Record<string, unknown>
@@ -311,6 +355,15 @@ export function studioApi(api: AppApi) {
     previewDraft: (id: string) => post<{ draft: Draft }>(`/drafts/${encodeURIComponent(id)}/preview`, {}),
     postDraft: (id: string) => post<{ draft: Draft }>(`/drafts/${encodeURIComponent(id)}/post`, { confirm: true }),
     deleteDraft: (id: string) => post<{ id: string; deleted: boolean }>(`/drafts/${encodeURIComponent(id)}/delete`, {}),
+    // Scheduled drops
+    schedules: () => get<{ schedules: Schedule[]; lastCheck: string | null; spentLabel: string }>('/schedules'),
+    quoteSchedule: (schedule: Partial<ScheduleInput>) => post<{ credits: number; usd: number | null; source: string }>('/schedules/quote', { schedule }),
+    createSchedule: (schedule: ScheduleInput, confirmPrice: number) => post<{ schedule: Schedule }>('/schedules', { schedule, confirmPrice }),
+    updateSchedule: (id: string, changes: { paused?: boolean; autoPost?: boolean }) =>
+      post<{ schedule: Schedule }>(`/schedules/${encodeURIComponent(id)}`, { changes }),
+    quoteSavedSchedule: (id: string) => post<{ credits: number; usd: number | null; source: string }>(`/schedules/${encodeURIComponent(id)}/quote`, {}),
+    runSchedule: (id: string, confirmPrice: number) => post<{ schedule: Schedule }>(`/schedules/${encodeURIComponent(id)}/run`, { confirmPrice }),
+    deleteSchedule: (id: string) => post<{ id: string; deleted: boolean }>(`/schedules/${encodeURIComponent(id)}/delete`, {}),
     tnConfig: () => get<{ durations: number[]; default_duration: number; max_speech_words_by_duration: Record<string, number> }>(
       '/telenovela/config',
     ),

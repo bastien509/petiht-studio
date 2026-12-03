@@ -494,6 +494,61 @@ try {
   await key('Escape', 'Escape', 27)
   const after2 = await waitFor(`!document.querySelector('[data-testid="lightbox"]') && document.querySelector('[data-testid="drafts"] h2').textContent`)
   check(after2 === 'Post drafts (0 to post)', `closing the preview reloads the drafts ("${after2}")`)
+
+  // 16. Scheduled drops (spec scheduled-drops): the command bar, Petiht's price, caps, one confirmation (rule 11).
+  await evaluate(`(() => { const b = document.getElementById('ps-bar'); b.focus(); b.select() })()`)
+  await send('Input.insertText', { text: 'Every Monday at 8:00, make a promo video from my Brand kit' })
+  check(!!(await waitFor(`document.querySelector('[data-testid="bar-picked"]').textContent.includes('Schedules')`)), 'command bar picks Schedules for "Every Monday at 8:00, …"')
+  await key('Enter', 'Enter', 13)
+  const SF = await waitFor(`(() => { const f = document.querySelector('[data-testid="panel-schedules"] [data-testid="sched-form"]'); if (!f) return null
+    const price = f.querySelector('[data-testid="price-card"]').textContent; if (!price.includes('57')) return null
+    return { prompt: f.querySelector('textarea').value, mon: f.querySelector('[data-testid="sched-day-mon"]').getAttribute('aria-checked'), tue: f.querySelector('[data-testid="sched-day-tue"]').getAttribute('aria-checked'),
+      time: f.querySelector('input[type="time"]').value, price, capRun: f.querySelector('[data-testid="sched-cap-run"]').value, capWeek: f.querySelector('[data-testid="sched-cap-week"]').value,
+      auto: [...f.querySelectorAll('input[type="checkbox"]')].map((c) => c.checked) } })()`)
+  check(!!SF && SF.prompt.startsWith('Every Monday at 8:00') && SF.mon === 'true' && SF.tue === 'false' && SF.time === '08:00', `the form takes the request, Monday and 08:00 (${JSON.stringify(SF && { prompt: SF.prompt.slice(0, 20), mon: SF.mon, time: SF.time })})`)
+  check(!!SF && SF.price.includes('57 credits') && SF.capRun === '57' && SF.capWeek === '57', `Petiht's price for one run, caps start at it (${SF?.capRun} / ${SF?.capWeek})`)
+  check(!!SF && SF.auto.join() === 'true,false', `Brand kit on, auto-post off by default (${SF?.auto.join()})`)
+  const SL = await evaluate(`(() => { const c = [...document.querySelectorAll('[data-testid="sched-card"]')]; return { n: c.length, text: c[0]?.textContent || '', check: document.querySelector('[data-testid="sched-check"]')?.textContent || '' } })()`)
+  check(SL.n === 1 && SL.text.includes('Friday photo') && SL.text.includes('Credits this week: 8 of 16') && SL.text.includes('above your cap of 8 per run'), `the saved schedule shows this week's credits and its last result (${SL.text.slice(0, 120)})`)
+  check(SL.check.includes("Kiro Crew's scheduler last checked") && !SL.check.includes('kirocrew cron list'), `when Kiro Crew's scheduler last checked ("${SL.check.slice(0, 70)}")`)
+  await evaluate(`document.querySelector('[data-testid="sched-form"] input.ps-input').focus()`)
+  await send('Input.insertText', { text: 'Monday promo' })
+  await evaluate(`(() => { const i = document.querySelector('[data-testid="sched-cap-week"]'); i.focus(); i.select() })()`)
+  await send('Input.insertText', { text: '120' })
+  await evaluate(`document.querySelector('[data-testid="sched-save"]').click()`)
+  const sAsk = await waitFor(`document.querySelector('[data-testid="sched-ask"]')?.textContent`)
+  check(sAsk === "Petiht's price today is 57 credits a run. Runs stop, spending nothing, above 57 a run or 120 a week. Save this schedule?" && (await evaluate(`window.__sched.create.length`)) === 0,
+    `Save asks with Petiht's price and the caps, nothing saved yet ("${sAsk}")`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="sched-form"]', 'stub-host-schedule-form.png')
+  await evaluate(`[...document.querySelectorAll('[data-testid="sched-form"] button')].find((b) => b.textContent.trim() === 'Yes, save it').click()`)
+  const created = await waitFor(`window.__sched.create.length === 1 && JSON.stringify(window.__sched.create[0])`)
+  const C1 = created ? JSON.parse(created) : null
+  check(!!C1 && C1.confirmPrice === 57 && C1.input.days.join() === 'mon' && C1.input.time === '08:00' && C1.input.capRun === 57 && C1.input.capWeek === 120 && C1.input.autoPost === false && C1.input.tool === 'video' && !!C1.input.tz,
+    `one yes saves it with the confirmed price (${created})`)
+  const card = `[...document.querySelectorAll('[data-testid="sched-card"]')].find((c) => c.textContent.includes('Monday promo'))`
+  const NC = await waitFor(`(() => { const c = ${card}; return c && { state: c.querySelector('[data-testid="sched-state"]').textContent, spent: c.querySelector('[data-testid="sched-spent"]').textContent, next: c.querySelector('[data-testid="sched-next"]').textContent } })()`)
+  check(!!NC && NC.state === 'Active' && NC.spent.startsWith('Credits this week: 0 of 120') && NC.spent.includes("sum of Petiht's prices") && NC.next.startsWith('Next run: '), `the new schedule: active, next run, credits this week (${JSON.stringify(NC)})`)
+  const SA = await evaluate(audit('[data-testid="panel-schedules"]'))
+  check(SA.low.length + SA.purples.length + SA.unnamed.length === 0, `schedules panel: contrast, no purple, every control named (${JSON.stringify(SA).slice(0, 160)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-schedules"]', 'stub-host-schedules.png')
+  await evaluate(`${card}.querySelector('[data-testid="sched-pause"]').click()`)
+  const paused = await waitFor(`(() => { const c = ${card}; return c.querySelector('[data-testid="sched-state"]').textContent === 'Paused' && c.querySelector('[data-testid="sched-next"]').textContent })()`)
+  check(paused === 'Next run: none while paused' && (await evaluate(`JSON.stringify(window.__sched.update)`)) === '[{"id":"sc-0000000000000002","changes":{"paused":true}}]', `Pause pauses it ("${paused}")`)
+  await evaluate(`${card}.querySelector('[data-testid="sched-run"]').click()`)
+  const rAsk = await waitFor(`${card}.querySelector('[data-testid="sched-confirm"]')?.textContent`)
+  check(rAsk === 'Spend 57 credits to run Monday promo now?' && (await evaluate(`window.__sched.quote.length`)) === 1 && (await evaluate(`window.__sched.run.length`)) === 0,
+    `Run now reads Petiht's price and asks first ("${rAsk}")`)
+  await evaluate(`[...${card}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Confirm and make').click()`)
+  const ran = await waitFor(`window.__sched.run.length === 1 && JSON.stringify(window.__sched.run[0])`)
+  const lastTxt = await waitFor(`(() => { const t = ${card}.querySelector('[data-testid="sched-last"]').textContent; return t.includes('Draft ready') && t })()`)
+  check(ran === '{"id":"sc-0000000000000002","confirmPrice":57}' && !!lastTxt, `one yes runs it once with that price (${ran}; "${String(lastTxt).slice(0, 50)}")`)
+  const friday = `[...document.querySelectorAll('[data-testid="sched-card"]')].find((c) => c.textContent.includes('Friday photo'))`
+  await evaluate(`${friday}.querySelector('[data-testid="sched-delete"]').click()`)
+  const dAsk = await waitFor(`${friday}.querySelector('[data-testid="sched-confirm"]')?.textContent`)
+  check(!!dAsk && dAsk.startsWith('Delete Friday photo?') && (await evaluate(`window.__sched.del.length`)) === 0, `Delete asks first ("${dAsk}")`)
+  await evaluate(`[...${friday}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Yes, delete').click()`)
+  const gone = await waitFor(`window.__sched.del.length === 1 && document.querySelectorAll('[data-testid="sched-card"]').length === 1 && window.__sched.del[0]`)
+  check(gone === 'sc-0000000000000001', `Yes deletes it (${gone})`)
 } catch (e) {
   console.log(`FAIL ${e.message}`)
   failed = true

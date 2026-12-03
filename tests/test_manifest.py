@@ -15,7 +15,7 @@ def test_identity_and_flags():
     assert MANIFEST["author"] == "Petit Sebastien"
     assert MANIFEST["license"] == "MIT"
     assert MANIFEST["defaultEnabled"] is False
-    assert MANIFEST["permissions"] == {"api": ["/apps/petiht-studio/api"], "network": True}
+    assert MANIFEST["permissions"] == {"api": ["/apps/petiht-studio/api"], "network": True, "cron": True}
 
 
 def test_backend_page_and_mask():

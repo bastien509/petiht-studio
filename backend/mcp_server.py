@@ -159,6 +159,20 @@ TOOLS = [
                                                           "caption": {"type": "string"}},
                         "required": ["draft_id"], "additionalProperties": False},
     },
+    {
+        "name": "petiht_run_due_schedules",
+        "description": "Petiht Studio's Kiro Crew cron calls this every 15 minutes. It runs only the schedules the user made in "
+        "Petiht Studio (each one with a price the user confirmed and caps per run and per week), only when their time came, "
+        "and stops a run that Petiht's fresh price would take above a cap, spending nothing. With start false it only "
+        "finishes runs already being made. Returns the notes to send to the user and how many runs are still being made.",
+        "inputSchema": {"type": "object", "properties": {"start": {"type": "boolean"}}, "additionalProperties": False},
+    },
+    {
+        "name": "petiht_schedule_notes_sent",
+        "description": "Free. Marks schedule notes (from petiht_run_due_schedules) as delivered, so they are not sent twice.",
+        "inputSchema": {"type": "object", "properties": {"run_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 200}},
+                        "required": ["run_ids"], "additionalProperties": False},
+    },
 ]
 
 
@@ -314,6 +328,17 @@ class Tools:
         caption = a.get("caption") if isinstance(a.get("caption"), str) else None
         out = self.st.drafts.post(did, confirm=True, via="mcp", caption_echo=caption)
         return {"posted": True, "post_url": out.get("postUrl"), "draft_id": did}
+
+    # -- Scheduled drops (rule 11) -------------------------------------------------
+    def petiht_run_due_schedules(self, a: dict[str, Any]) -> dict[str, Any]:
+        start = a.get("start", True) is not False
+        out = self.st.schedules.run_due(start=start, tick=start)
+        self.st.plans.sync_all()
+        return {"started": out["started"], "waiting": out["waiting"],
+                "notes": [{"run_id": n["runId"], "title": n["title"], "text": n["text"]} for n in out["notes"]]}
+
+    def petiht_schedule_notes_sent(self, a: dict[str, Any]) -> dict[str, Any]:
+        return self.st.schedules.notes_sent(a.get("run_ids"))
 
 
 def handle(tools: Tools, msg: dict[str, Any]) -> dict[str, Any] | None:
