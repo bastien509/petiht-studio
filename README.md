@@ -2,7 +2,32 @@
 
 **Petiht's creative AI tools on your computer, inside Kiro Crew.** Restore old family photos, turn a photo into a short Kreyòl video, make Telenovela Kreyòl episodes with a saved cast, and run Petiht Skills, with your existing Petiht account and credits. Plan a week of posts with a Kiro Crew agent, schedule a drop every Monday, restore a whole family archive, and write a telenovela season with a writers' room of agents. Nothing spends a credit without a price you confirmed, and nothing is posted to Petiht without you seeing it first.
 
-Kiroween 2026 · Built with **Kiro** (IDE) for **Kiro Crew** · MIT license · Author: Petit Sebastien
+| | |
+|---|---|
+| 💻 **Source code** | https://github.com/bastien509/petiht-studio |
+| 🌐 **Petiht** (the platform) | https://petiht.com |
+| 📦 **Install in Kiro Crew** | `kirocrew app install https://github.com/bastien509/petiht-studio` |
+| 🧭 **Kiro spec, steering, hooks** | [`.kiro/`](.kiro) |
+| 📓 **Build journal** (every step, what failed) | [`docs/kiro-journal.md`](docs/kiro-journal.md) |
+
+Kiroween 2026 · Category **Frankenstein** · Bonus prizes **Best Startup** and **Best Kiro Crew App** · Built with **Kiro** (IDE) for **Kiro Crew** · MIT license · Author: Petit Sebastien
+
+## Why I built it
+
+I used Kiro to solve a problem for my startup and for more than 10,000 people. Users of the Petiht mobile app kept asking me for a desktop version. Building a real desktop app would have cost me months and money I don't have. Then I found Kiro Crew, which can run apps that are ready to use. So with Kiro I built Petiht Studio: it works on the laptop, and it syncs with the user's Petiht mobile account, so the same login, credits and gallery are there. I saved development time and cost, and my users got the app they asked for.
+
+```mermaid
+flowchart LR
+  U["Petiht user<br/>laptop"] --> K["Kiro Crew"]
+  K --> P["Petiht Studio app<br/>page + Python backend"]
+  K --> A["Kiro Crew agents<br/>Content Crew, Writers' Room"]
+  K --> S["Kiro Crew schedule<br/>petiht-drops"]
+  A -->|"MCP tools<br/>confirm_price"| P
+  S --> P
+  P -->|"user's own Petiht login<br/>no API key"| B["petiht.com/apis/studio<br/>bridge: allow-list, signs on the server"]
+  B --> API["Petiht API<br/>same account, credits, gallery<br/>as the mobile app"]
+  M["Petiht mobile app"] --> API
+```
 
 ![The whole Petiht Studio page in the layout test's stub host: header with credits, command bar, the tool chips, the Telenovela episode panel with Petiht's price](docs/img/stub-host-video-panel.png)
 
@@ -87,8 +112,10 @@ From `docs/next-features.md`, kept in [`.kiro/steering/security.md`](.kiro/steer
 Requires Kiro Crew 0.14.1 or later. The UI bundle `ui/dist/index.mjs` is committed, so no build is needed.
 
 ```bash
-kirocrew app install ./petiht
+kirocrew app install https://github.com/bastien509/petiht-studio
 ```
+
+(or `kirocrew app install ./petiht-studio` from a clone)
 
 Then open the Kiro Crew dashboard, **trust** and **enable** "Petiht Studio". After an update of this folder, use **Sync** on the app's card (or run the install again; `data/` is kept). This version asks for two new permissions: **cron** (the `petiht-drops` schedule check) and the **`/api/artifacts`** API (share pages); approve them when Kiro Crew asks. The four agents appear in Kiro Crew's agent list.
 
@@ -96,8 +123,8 @@ Optional helpers, detected at run time: **Pillow** (bundled with Kiro Crew's Pyt
 
 ## Set up
 
-1. **Settings → Petiht API**: the API address (`https://petiht.com/apis/php`), the system API key and secret. Typed once; the fields are write-only.
-2. **Settings → Petiht account**: your username or email and password (two-factor supported).
+1. **Settings → Petiht account**: sign in with the **same username (or email) and password as in the Petiht app**. No API key is needed: the app talks to `petiht.com/apis/studio`, a small bridge on petiht.com that forwards only the endpoints this app uses and signs them on the server, so the system key never leaves petiht.com. Two-factor is supported. Your password is sent once to Petiht and never stored; only the login token is kept, in the app's masked `data/credentials/` folder.
+2. *(Petiht developers only)* **Settings → Advanced**: the direct API (`https://petiht.com/apis/php`) with an API key and secret, write-only fields.
 3. The header shows your video credits. Type what you want to make.
 
 ## MCP tools for Kiro Crew agents
@@ -134,11 +161,12 @@ A paid tool called without its confirmation spends nothing and returns Petiht's 
 
 | Suite | Result (3 Dec 2026, this machine) |
 |---|---|
-| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test) | **350 passed** |
-| `pytest tests -q -m "not browser"` (the save hook's command) | **349 passed**, 1 deselected |
+| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test) | **355 passed** |
+| `pytest tests -q -m "not browser"` (the save hook's command) | **354 passed**, 1 deselected |
 | `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 356 kB, host modules only |
 | `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **122 checks**: layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page) |
 | `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 | passed |
+| The petiht.com bridge (`community2/tests_local/studio_bridge_test.php`, two local PHP servers, a fake API that checks the signature) | **18 checks passed**; live smoke test: allow-list (404), sign-in required (401), signature accepted by Petiht |
 | Kiro Crew's own checks | `AppManifest.validate`: no errors; `kirocrew agent validate`: 0 problems for 4 agents; cron script scanner: accepted |
 
 ```bash
@@ -148,7 +176,9 @@ cd ui && npm ci && cd ..                                              # only for
 "C:\Program Files\KiroCrew\resources\backend-dist\kirocrew-backend\python.exe" tools/smoke_run.py
 ```
 
-**Not verified inside Kiro Crew** (tested only with fakes; see the journal): the `petiht-drops` cron firing after Sync, `ctx.call_tool` reaching the app's MCP server from the cron sandbox, the bell note reaching a phone, saving artifacts with the app token, the four agents in a real chat, and a real post, schedule run, archive batch, memory video or season on petiht.com.
+**Verified live by the founder in Kiro Crew (3 Dec 2026):** sign-in with a real Petiht account through the bridge (no key), credits, generation, the gallery with real photos and videos, and the redesigned pages.
+
+**Not verified inside Kiro Crew yet** (tested only with fakes; see the journal): the `petiht-drops` cron firing after Sync, `ctx.call_tool` reaching the app's MCP server from the cron sandbox, the bell note reaching a phone, saving artifacts with the app token, the four agents in a real chat, and a real post, schedule run, archive batch, memory video or season on petiht.com.
 
 ## Layout
 
@@ -170,6 +200,6 @@ docs/                   build journal, screenshots (stub host), next-features.md
 ## How it was built
 
 - **Round 1 and 2, with Kiro**: steering files, the `petiht-studio` spec, the save hook, the tasks one by one; then the gallery media fixes after the owner's live test.
-- **Outside Kiro (3 Dec 2026)**: the owner's pass (logo, header, Story video, Telenovela pages, large viewer, gallery redesign) and `docs/next-features.md`.
+- **Outside Kiro, with other AI tools (3 Dec 2026)**: the logo, header, Story video, Telenovela pages, large viewer and gallery redesign; `docs/next-features.md`; and the no-key sign-in: the bridge on petiht.com (`apis/studio`, new files only, its own end-to-end test with 18 checks) and the app's account mode. Each is recorded in the journal as outside Kiro.
 - **Round 3, with Kiro**: the four features of `docs/next-features.md`, in order, each spec-first in `.kiro/specs/<name>/` (EARS requirements, design, tasks), the new rules added to the security steering, then task by task with tests against the fake Petiht, each task ticked only when its tests passed, and a journal entry per step with what failed and what was not verified ([`docs/kiro-journal.md`](docs/kiro-journal.md), steps 13-23). Kiro Crew 0.14.1's installed code and CLI help were read (read-only) to use only its documented interfaces.
 - The Kreyòl and French texts were written during this build and need a native speaker's review.
