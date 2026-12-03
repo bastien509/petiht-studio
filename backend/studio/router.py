@@ -12,7 +12,7 @@ import re
 import unicodedata
 from typing import Any
 
-TOOLS = ("restore", "video", "telenovela", "skills", "brandkit")
+TOOLS = ("restore", "video", "telenovela", "skills", "brandkit", "plan")
 
 # Accent-free, lowercase. Phrases (with a space) weigh 3, words weigh 2, weak words 1.
 KEYWORDS: dict[str, dict[str, list[str]]] = {
@@ -55,6 +55,15 @@ KEYWORDS: dict[str, dict[str, list[str]]] = {
         ],
         "weak": ["template", "modele", "model", "selfie"],
     },
+    # Content Crew: a plan of several posts for the week.
+    "plan": {
+        "strong": [
+            "plan my week", "plan the week", "week of content", "content plan", "content calendar", "plan my shop",
+            "planifie ma semaine", "planifier ma semaine", "plan de contenu", "semaine de contenu", "calendrier",
+            "fe plan semen", "plan semen", "plan pou semen", "pwogram semen", "kontni pou semen",
+        ],
+        "weak": ["week", "semaine", "semen", "plan", "posts", "publications", "pibliyasyon"],
+    },
     "brandkit": {
         "strong": [
             "brand kit", "brandkit", "brand", "branding", "logo", "slogan", "brand colors", "brand colours",
@@ -65,7 +74,7 @@ KEYWORDS: dict[str, dict[str, list[str]]] = {
 }
 
 # When scores tie, the more specific tool wins.
-PRIORITY = ("telenovela", "brandkit", "restore", "video", "skills")
+PRIORITY = ("plan", "telenovela", "brandkit", "restore", "video", "skills")
 
 _DUR = re.compile(r"\b(5|8|10|15)\s*(?:-|\s)?\s*(?:s|sec|secs|second|seconds|seconde|secondes|segonn|sgonn)\b")
 _RES = re.compile(r"\b(360|720|1080)\s*p\b")
@@ -115,6 +124,9 @@ def route(text: str) -> dict[str, Any]:
             break
     best = max(scores.values())
     tool = None
-    if best >= 2:
+    if any(_has(t, kw) for kw in KEYWORDS["plan"]["strong"]):
+        # "Plan my week: 3 photos and 2 videos" asks for a plan; the photos and videos are its content.
+        tool = "plan"
+    elif best >= 2:
         tool = next(x for x in PRIORITY if scores[x] == best)
     return {"tool": tool, "scores": scores, "matched": matched.get(tool, []) if tool else [], "hints": hints}

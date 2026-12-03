@@ -21,6 +21,9 @@ from .petiht import PetihtClient, PetihtError
 DURATIONS = (5, 8, 10, 15)
 RESOLUTIONS = ("360p", "720p", "1080p")
 ASPECTS_VIDEO = ("9:16", "16:9", "1:1")
+IMAGE_TIERS = ("standard", "quality")
+# ai/goat/generate-image accepts more; these are the ones its config lists (goat_studio.php).
+ASPECTS_IMAGE = ("1:1", "16:9", "9:16", "4:3", "3:4")
 TOLERANCE = 0.005
 
 
@@ -58,6 +61,19 @@ def quote(client: PetihtClient, tool: str, options: dict[str, Any] | None = None
             raise PetihtError("PETIHT_ERROR", "Petiht did not send a price for photo restoration.")
         return {"tool": tool, "credits": credits, "usd": usd, "source": "ai/quick-post/config",
                 "maxWords": int(d.get("max_words") or 50), "balance": _num(d.get("ai_gen_credits"))}
+    if tool == "image":
+        tier = options.get("tier", "standard")
+        if tier not in IMAGE_TIERS:
+            raise PetihtError("BAD_REQUEST", "Choose the standard or the high quality picture.")
+        d = client.get("ai/goat/config").get("data") or {}
+        if d.get("enabled") is False:
+            raise PetihtError("PETIHT_ERROR", "Petiht has turned picture making off for now.")
+        t = next((x for x in d.get("image_tiers") or [] if isinstance(x, dict) and x.get("id") == tier), None)
+        credits, usd = (_num(t.get("cost_agc")), _num(t.get("cost"))) if t else (None, None)
+        if credits is None:
+            raise PetihtError("PETIHT_ERROR", "Petiht did not send a price for a picture.")
+        return {"tool": tool, "credits": credits, "usd": usd, "source": "ai/goat/config",
+                "options": {"tier": tier}, "balance": _num(d.get("ai_gen_credits"))}
     if tool in ("video", "telenovela"):
         dur, res = video_options(options)
         d = client.get("ai/telenovela/config").get("data") or {}

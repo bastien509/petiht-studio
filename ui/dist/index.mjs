@@ -1,6 +1,6 @@
-import { activeLocale, useAppApi } from "@kirocrew/app-sdk";
+import { activeLocale, useAppApi, useChatLauncher } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Bot, Brush, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, Film, FolderOpen, HardDrive, Image, ImagePlus, Loader2, LogIn, LogOut, Maximize2, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Settings, Sparkles, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bot, Brush, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, Loader2, LogIn, LogOut, Maximize2, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
 var API_BASE = "/apps/petiht-studio/api";
@@ -117,6 +117,18 @@ function studioApi(api) {
 		/** A cast photo or episode video Petiht returned, fetched and cached by the backend (never loaded directly). */
 		urlMedia: (url, which, signal) => blobUrl(`/media-url/${which}?u=${encodeURIComponent(url)}`, signal),
 		skills: () => get("/skills"),
+		createPlan: (b) => post("/plans", b),
+		plans: () => get("/plans"),
+		plan: (id) => get(`/plans/${encodeURIComponent(id)}`),
+		updatePlanItem: (id, n, fields) => post(`/plans/${encodeURIComponent(id)}/items/${n}`, fields),
+		removePlanItem: (id, n) => post(`/plans/${encodeURIComponent(id)}/items/${n}/remove`, {}),
+		quotePlan: (id) => post(`/plans/${encodeURIComponent(id)}/quote`, {}),
+		makePlan: (id, confirmTotal) => post(`/plans/${encodeURIComponent(id)}/make`, { confirmTotal }),
+		drafts: () => get("/drafts"),
+		editDraft: (id, caption) => post(`/drafts/${encodeURIComponent(id)}`, { caption }),
+		previewDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/preview`, {}),
+		postDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/post`, { confirm: true }),
+		deleteDraft: (id) => post(`/drafts/${encodeURIComponent(id)}/delete`, {}),
 		tnConfig: () => get("/telenovela/config"),
 		tnSeries: () => get("/telenovela/series"),
 		tnSeriesGet: (id) => post("/telenovela/series-get", { id }),
@@ -438,7 +450,61 @@ var en_default = {
 	"tn.badLine": "Line {n} needs a speaker from the cast and words.",
 	"tn.tooManyWords": "Too many words for this length: keep it to {max}.",
 	"gallery.count": "{n} items",
-	"gallery.byKind": "Photos {p} · Videos {v} · Episodes {e}"
+	"gallery.byKind": "Photos {p} · Videos {v} · Episodes {e}",
+	"tool.plan": "Plan",
+	"total.title": "Total from Petiht",
+	"total.label": "Sum of Petiht's prices for {n} items",
+	"total.makeAll": "Make all",
+	"total.ask": "Spend {price} credits for {n} items?",
+	"plan.intro": "Plan a week of posts for your shop or your page. Petiht Studio writes the items; you edit them, see Petiht's price for each and the total, and confirm once.",
+	"plan.request": "What should the week have?",
+	"plan.requestHint": "For example: 3 photos and 2 short videos for Boutik Lakay",
+	"plan.placeholder": "3 photos and 2 short videos for Boutik Lakay",
+	"plan.planIt": "Plan it (free)",
+	"plan.withAgent": "Plan with the Content Crew agent",
+	"plan.saved": "Your plans",
+	"plan.pick": "Open a plan…",
+	"plan.started": "Petiht is making the items. Each finished one becomes a draft below.",
+	"plan.making": "Petiht is making this plan.",
+	"plan.allDone": "Every item of this plan is made or stopped.",
+	"plan.planned": "Planned",
+	"plan.prompt": "What Petiht makes",
+	"plan.captionHt": "Caption in Kreyòl",
+	"plan.caption": "Caption in your language",
+	"plan.day": "Day",
+	"plan.removeOf": "Remove item {n}",
+	"day.mon": "Monday",
+	"day.tue": "Tuesday",
+	"day.wed": "Wednesday",
+	"day.thu": "Thursday",
+	"day.fri": "Friday",
+	"day.sat": "Saturday",
+	"day.sun": "Sunday",
+	"drafts.title": "Post drafts ({n} to post)",
+	"drafts.draft": "Draft",
+	"drafts.posting": "Posting…",
+	"drafts.posted": "Posted on Petiht",
+	"drafts.failed": "Not posted",
+	"drafts.check": "Check your Petiht profile",
+	"drafts.noCaption": "No caption",
+	"drafts.open": "Open on Petiht",
+	"drafts.previewOf": "Preview and post {title}",
+	"drafts.preview": "Preview and post",
+	"drafts.delete": "Delete draft",
+	"post.title": "Preview before posting",
+	"post.caption": "Caption",
+	"post.privacy": "Privacy: public on Petiht (Petiht posts AI creations publicly).",
+	"post.saveCaption": "Save caption",
+	"post.post": "Post to Petiht",
+	"post.done": "Posted on your Petiht feed.",
+	"post.saveFirst": "Save the caption first, so you post what you see.",
+	"err.CONFIRM_TOTAL_REQUIRED": "Confirm the total first. Nothing was started.",
+	"err.NOT_PREVIEWED": "Look at the preview first, then press Post.",
+	"err.CONFIRM_POST_REQUIRED": "Press Post to put this on your Petiht feed.",
+	"err.ALREADY_POSTED": "This is already on your Petiht feed.",
+	"err.CHECK_PETIHT": "Petiht may already have posted this. Check your Petiht profile before posting again.",
+	"err.NOT_POSTABLE": "This is only on this computer, so Petiht cannot post it.",
+	"err.BUSY": "Petiht Studio is busy with this. Try again in a moment."
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
@@ -734,7 +800,61 @@ var fr_default = {
 	"tn.badLine": "La ligne {n} a besoin d'un personnage et de paroles.",
 	"tn.tooManyWords": "Trop de mots pour cette durée : gardez-en {max}.",
 	"gallery.count": "{n} éléments",
-	"gallery.byKind": "Photos {p} · Vidéos {v} · Épisodes {e}"
+	"gallery.byKind": "Photos {p} · Vidéos {v} · Épisodes {e}",
+	"tool.plan": "Plan",
+	"total.title": "Total Petiht",
+	"total.label": "Somme des prix Petiht pour {n} éléments",
+	"total.makeAll": "Tout créer",
+	"total.ask": "Dépenser {price} crédits pour {n} éléments ?",
+	"plan.intro": "Planifiez une semaine de publications pour votre boutique ou votre page. Petiht Studio écrit les éléments ; vous les modifiez, voyez le prix Petiht de chacun et le total, et confirmez une fois.",
+	"plan.request": "Que doit contenir la semaine ?",
+	"plan.requestHint": "Par exemple : 3 photos et 2 courtes vidéos pour Boutik Lakay",
+	"plan.placeholder": "3 photos et 2 courtes vidéos pour Boutik Lakay",
+	"plan.planIt": "Planifier (gratuit)",
+	"plan.withAgent": "Planifier avec l'agent Content Crew",
+	"plan.saved": "Vos plans",
+	"plan.pick": "Ouvrir un plan…",
+	"plan.started": "Petiht crée les éléments. Chacun devient un brouillon ci-dessous.",
+	"plan.making": "Petiht crée ce plan.",
+	"plan.allDone": "Chaque élément de ce plan est créé ou arrêté.",
+	"plan.planned": "Prévu",
+	"plan.prompt": "Ce que Petiht crée",
+	"plan.captionHt": "Légende en kreyòl",
+	"plan.caption": "Légende dans votre langue",
+	"plan.day": "Jour",
+	"plan.removeOf": "Retirer l'élément {n}",
+	"day.mon": "lundi",
+	"day.tue": "mardi",
+	"day.wed": "mercredi",
+	"day.thu": "jeudi",
+	"day.fri": "vendredi",
+	"day.sat": "samedi",
+	"day.sun": "dimanche",
+	"drafts.title": "Brouillons de publication ({n} à publier)",
+	"drafts.draft": "Brouillon",
+	"drafts.posting": "Publication…",
+	"drafts.posted": "Publié sur Petiht",
+	"drafts.failed": "Non publié",
+	"drafts.check": "Vérifiez votre profil Petiht",
+	"drafts.noCaption": "Sans légende",
+	"drafts.open": "Ouvrir sur Petiht",
+	"drafts.previewOf": "Aperçu et publication de {title}",
+	"drafts.preview": "Aperçu et publier",
+	"drafts.delete": "Supprimer le brouillon",
+	"post.title": "Aperçu avant publication",
+	"post.caption": "Légende",
+	"post.privacy": "Confidentialité : public sur Petiht (Petiht publie les créations IA en public).",
+	"post.saveCaption": "Enregistrer la légende",
+	"post.post": "Publier sur Petiht",
+	"post.done": "Publié sur votre fil Petiht.",
+	"post.saveFirst": "Enregistrez d'abord la légende, pour publier ce que vous voyez.",
+	"err.CONFIRM_TOTAL_REQUIRED": "Confirmez d'abord le total. Rien n'a été lancé.",
+	"err.NOT_PREVIEWED": "Regardez d'abord l'aperçu, puis appuyez sur Publier.",
+	"err.CONFIRM_POST_REQUIRED": "Appuyez sur Publier pour le mettre sur votre fil Petiht.",
+	"err.ALREADY_POSTED": "C'est déjà sur votre fil Petiht.",
+	"err.CHECK_PETIHT": "Petiht l'a peut-être déjà publié. Vérifiez votre profil Petiht avant de republier.",
+	"err.NOT_POSTABLE": "Ce n'est que sur cet ordinateur, Petiht ne peut donc pas le publier.",
+	"err.BUSY": "Petiht Studio est occupé avec ceci. Réessayez dans un instant."
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
@@ -1030,7 +1150,61 @@ var ht_default = {
 	"tn.badLine": "Liy {n} bezwen yon moun nan pèsonaj yo ak pawòl.",
 	"tn.tooManyWords": "Twòp mo pou longè sa a: pa depase {max}.",
 	"gallery.count": "{n} atik",
-	"gallery.byKind": "Foto {p} · Videyo {v} · Epizòd {e}"
+	"gallery.byKind": "Foto {p} · Videyo {v} · Epizòd {e}",
+	"tool.plan": "Plan",
+	"total.title": "Total Petiht",
+	"total.label": "Total pri Petiht pou {n} bagay",
+	"total.makeAll": "Fè tout",
+	"total.ask": "Depanse {price} kredi pou {n} bagay?",
+	"plan.intro": "Fè plan yon semèn piblikasyon pou boutik ou oswa paj ou. Petiht Studio ekri chak bagay; ou chanje yo, ou wè pri Petiht pou chak ak total la, epi ou konfime yon sèl fwa.",
+	"plan.request": "Kisa semèn nan dwe genyen?",
+	"plan.requestHint": "Pa egzanp: 3 foto ak 2 ti videyo pou Boutik Lakay",
+	"plan.placeholder": "3 foto ak 2 ti videyo pou Boutik Lakay",
+	"plan.planIt": "Fè plan an (gratis)",
+	"plan.withAgent": "Fè plan ak ajan Content Crew la",
+	"plan.saved": "Plan ou yo",
+	"plan.pick": "Louvri yon plan…",
+	"plan.started": "Petiht ap fè yo. Chak sa ki fini vin yon bouyon anba a.",
+	"plan.making": "Petiht ap fè plan sa a.",
+	"plan.allDone": "Chak bagay nan plan sa a fèt oswa kanpe.",
+	"plan.planned": "Nan plan",
+	"plan.prompt": "Sa Petiht ap fè",
+	"plan.captionHt": "Tèks an kreyòl",
+	"plan.caption": "Tèks nan lang ou",
+	"plan.day": "Jou",
+	"plan.removeOf": "Retire bagay {n}",
+	"day.mon": "lendi",
+	"day.tue": "madi",
+	"day.wed": "mèkredi",
+	"day.thu": "jedi",
+	"day.fri": "vandredi",
+	"day.sat": "samdi",
+	"day.sun": "dimanch",
+	"drafts.title": "Bouyon piblikasyon ({n} pou pibliye)",
+	"drafts.draft": "Bouyon",
+	"drafts.posting": "N ap pibliye…",
+	"drafts.posted": "Pibliye sou Petiht",
+	"drafts.failed": "Pa pibliye",
+	"drafts.check": "Gade pwofil Petiht ou",
+	"drafts.noCaption": "Pa gen tèks",
+	"drafts.open": "Louvri sou Petiht",
+	"drafts.previewOf": "Gade epi pibliye {title}",
+	"drafts.preview": "Gade epi pibliye",
+	"drafts.delete": "Efase bouyon an",
+	"post.title": "Gade l anvan ou pibliye",
+	"post.caption": "Tèks",
+	"post.privacy": "Vizibilite: piblik sou Petiht (Petiht pibliye kreyasyon IA an piblik).",
+	"post.saveCaption": "Anrejistre tèks la",
+	"post.post": "Pibliye sou Petiht",
+	"post.done": "Li pibliye sou fil Petiht ou.",
+	"post.saveFirst": "Anrejistre tèks la anvan, pou ou pibliye sa ou wè a.",
+	"err.CONFIRM_TOTAL_REQUIRED": "Konfime total la anvan. Anyen pa t kòmanse.",
+	"err.NOT_PREVIEWED": "Gade apèsi a anvan, epi peze Pibliye.",
+	"err.CONFIRM_POST_REQUIRED": "Peze Pibliye pou mete l sou fil Petiht ou.",
+	"err.ALREADY_POSTED": "Sa deja sou fil Petiht ou.",
+	"err.CHECK_PETIHT": "Petiht ka deja pibliye l. Gade pwofil Petiht ou anvan ou pibliye ankò.",
+	"err.NOT_POSTABLE": "Sa sou òdinatè sa a sèlman, kidonk Petiht pa ka pibliye l.",
+	"err.BUSY": "Petiht Studio okipe ak sa. Eseye ankò nan yon ti moman."
 };
 // src/i18n.ts
 /**
@@ -2534,6 +2708,842 @@ function Preview({ t, studio, item, position, onPrev, onNext, onClose, act, retr
 			onPrev,
 			onNext,
 			onClose
+		})
+	});
+}
+// src/content.tsx
+/**
+* Content Crew (spec content-crew): a week plan with Petiht's price per item and ONE
+* total, one confirmation for that total (rule 9), and post drafts the user previews and
+* posts (rule 10). `TotalConfirm` is shared by every "several paid items" flow.
+*/
+var DAYS = [
+	"mon",
+	"tue",
+	"wed",
+	"thu",
+	"fri",
+	"sat",
+	"sun"
+];
+/** One total, labelled as the sum of Petiht's prices, and one yes for it (rule 9). */
+function TotalConfirm({ t, total, count, loading, blocked, onConfirm, makeLabel, askKey = "total.ask" }) {
+	const [confirming, setConfirming] = useState(false);
+	const [busy, setBusy] = useState(false);
+	useEffect(() => setConfirming(false), [total, count]);
+	return /* @__PURE__ */ jsxs("div", { children: [
+		/* @__PURE__ */ jsxs("div", {
+			className: "ps-on-light",
+			"data-testid": "total-card",
+			"aria-live": "polite",
+			style: {
+				background: C.light,
+				color: C.onLight,
+				borderRadius: 10,
+				padding: "10px 14px",
+				borderLeft: `6px solid ${C.blue}`,
+				marginBottom: 12
+			},
+			children: [
+				/* @__PURE__ */ jsx("div", {
+					style: {
+						fontSize: 12,
+						fontWeight: 700,
+						letterSpacing: .4,
+						textTransform: "uppercase",
+						color: C.blue
+					},
+					children: t("total.title")
+				}),
+				loading || total == null ? /* @__PURE__ */ jsx("div", { children: loading ? t("price.loading") : t("price.none") }) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("div", {
+					style: { fontSize: 18 },
+					children: /* @__PURE__ */ jsx("strong", {
+						style: { color: C.blue },
+						children: t("price.credits", { price: credits(total) })
+					})
+				}), /* @__PURE__ */ jsx("div", {
+					style: { fontSize: 13 },
+					children: t("total.label", { n: count })
+				})] }),
+				/* @__PURE__ */ jsx("div", {
+					style: { fontSize: 12 },
+					children: t("price.note")
+				})
+			]
+		}),
+		blocked && /* @__PURE__ */ jsx("p", {
+			style: {
+				color: C.muted,
+				margin: "8px 0"
+			},
+			children: blocked
+		}),
+		!confirming ? /* @__PURE__ */ jsx("button", {
+			type: "button",
+			className: "ps-btn ps-make",
+			"data-testid": "make-all",
+			disabled: !!blocked || loading || total == null || count === 0,
+			onClick: () => setConfirming(true),
+			children: makeLabel ?? t("total.makeAll")
+		}) : /* @__PURE__ */ jsxs("div", {
+			role: "group",
+			"aria-label": t("confirm.title"),
+			style: {
+				display: "flex",
+				gap: 10,
+				flexWrap: "wrap",
+				alignItems: "center"
+			},
+			children: [
+				/* @__PURE__ */ jsx("span", {
+					style: { fontWeight: 600 },
+					"data-testid": "total-ask",
+					children: t(askKey, {
+						price: credits(total ?? 0),
+						n: count
+					})
+				}),
+				/* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ps-btn ps-make",
+					disabled: busy,
+					autoFocus: true,
+					onClick: async () => {
+						setBusy(true);
+						try {
+							await onConfirm(total ?? 0);
+							setConfirming(false);
+						} finally {
+							setBusy(false);
+						}
+					},
+					children: busy ? /* @__PURE__ */ jsx(Spinner, { label: t("confirm.starting") }) : t("confirm.yes")
+				}),
+				/* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ps-btn",
+					disabled: busy,
+					onClick: () => setConfirming(false),
+					children: t("cancel")
+				})
+			]
+		})
+	] });
+}
+var dayKey = (d) => `day.${d}`;
+function PlanPanel({ ctx, initialPrompt, onDraftsChanged }) {
+	const { t, studio } = ctx;
+	const { openChat } = useChatLauncher();
+	const [request, setRequest] = useState(initialPrompt);
+	const [plans, setPlans] = useState([]);
+	const [plan, setPlan] = useState(null);
+	const [quote, setQuote] = useState(null);
+	const [loadingQuote, setLoadingQuote] = useState(false);
+	const [msg, setMsg] = useState(null);
+	const [busy, setBusy] = useState(false);
+	useEffect(() => setRequest(initialPrompt), [initialPrompt]);
+	const fail = (e) => {
+		const err = toStudioError(e);
+		setMsg({
+			tone: "warn",
+			text: errorText(t, err.code, err.message)
+		});
+		return err;
+	};
+	const loadList = useCallback(() => {
+		if (ctx.signedIn) studio.plans().then((d) => setPlans(d.plans)).catch(() => void 0);
+	}, [ctx.signedIn, studio]);
+	useEffect(loadList, [loadList]);
+	const planned = useMemo(() => plan?.items.filter((i) => i.status === "planned") ?? [], [plan]);
+	const itemsKey = JSON.stringify(planned.map((i) => [
+		i.n,
+		i.tool,
+		i.duration,
+		i.resolution,
+		i.tier
+	]));
+	useEffect(() => {
+		if (!plan || planned.length === 0) return setQuote(null);
+		setLoadingQuote(true);
+		studio.quotePlan(plan.id).then(setQuote).catch(fail).finally(() => setLoadingQuote(false));
+	}, [
+		plan?.id,
+		itemsKey,
+		studio
+	]);
+	const making = plan?.items.some((i) => i.status === "making");
+	useEffect(() => {
+		if (!plan || !making) return;
+		const h = setInterval(async () => {
+			try {
+				const { plan: p } = await studio.plan(plan.id);
+				if (p.items.filter((i) => i.status === "done").length !== plan.items.filter((i) => i.status === "done").length) onDraftsChanged();
+				setPlan(p);
+			} catch {}
+		}, 2500);
+		return () => clearInterval(h);
+	}, [
+		plan,
+		making,
+		studio,
+		onDraftsChanged
+	]);
+	const priceOf = (n) => quote?.items.find((r) => r.n === n)?.credits;
+	const save = async (it, fields) => {
+		if (!plan) return;
+		try {
+			setPlan((await studio.updatePlanItem(plan.id, it.n, fields)).plan);
+		} catch (e) {
+			fail(e);
+		}
+	};
+	if (!ctx.signedIn) return /* @__PURE__ */ jsx(Notice, {
+		tone: "warn",
+		children: t("err.NOT_SIGNED_IN")
+	});
+	return /* @__PURE__ */ jsxs("div", {
+		style: {
+			display: "grid",
+			gap: 14
+		},
+		children: [
+			/* @__PURE__ */ jsx("p", {
+				style: {
+					color: C.muted,
+					margin: 0
+				},
+				children: t("plan.intro")
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("plan.request"),
+				hint: t("plan.requestHint"),
+				children: (id, h) => /* @__PURE__ */ jsx("textarea", {
+					id,
+					"aria-describedby": h,
+					className: "ps-input",
+					rows: 2,
+					value: request,
+					maxLength: 600,
+					onChange: (e) => setRequest(e.target.value),
+					placeholder: t("plan.placeholder")
+				})
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap"
+				},
+				children: [/* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-btn",
+					"data-testid": "plan-it",
+					disabled: busy || !request.trim(),
+					onClick: async () => {
+						setBusy(true);
+						setMsg(null);
+						try {
+							const { plan: p } = await studio.createPlan({ request });
+							setPlan(p);
+							loadList();
+						} catch (e) {
+							fail(e);
+						} finally {
+							setBusy(false);
+						}
+					},
+					children: [
+						/* @__PURE__ */ jsx(CalendarDays, {
+							size: 16,
+							color: C.yellow,
+							"aria-hidden": true
+						}),
+						" ",
+						t("plan.planIt")
+					]
+				}), /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-btn",
+					"data-testid": "plan-agent",
+					disabled: !request.trim(),
+					onClick: () => openChat({
+						agent: "petiht-content-crew",
+						message: request,
+						autoSend: true
+					}),
+					children: [
+						/* @__PURE__ */ jsx(Bot, {
+							size: 16,
+							color: C.yellow,
+							"aria-hidden": true
+						}),
+						" ",
+						t("plan.withAgent")
+					]
+				})]
+			}),
+			plans.length > 0 && /* @__PURE__ */ jsx(Field, {
+				label: t("plan.saved"),
+				children: (id) => /* @__PURE__ */ jsxs("select", {
+					id,
+					className: "ps-input",
+					value: plan?.id ?? "",
+					onChange: async (e) => e.target.value && setPlan((await studio.plan(e.target.value)).plan),
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: t("plan.pick")
+					}), plans.map((p) => /* @__PURE__ */ jsx("option", {
+						value: p.id,
+						children: `${p.title} · ${p.count}`
+					}, p.id))]
+				})
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: msg.tone,
+				children: msg.text
+			}),
+			plan && /* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "grid",
+					gap: 12
+				},
+				"data-testid": "plan",
+				children: [
+					/* @__PURE__ */ jsx("h3", {
+						style: {
+							margin: 0,
+							fontSize: 16
+						},
+						children: plan.title
+					}),
+					/* @__PURE__ */ jsx("ul", {
+						style: {
+							listStyle: "none",
+							margin: 0,
+							padding: 0,
+							display: "grid",
+							gap: 10,
+							gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))"
+						},
+						children: plan.items.map((it) => /* @__PURE__ */ jsx(PlanCard, {
+							t,
+							item: it,
+							price: priceOf(it.n),
+							onSave: (f) => void save(it, f),
+							onRemove: async () => {
+								try {
+									setPlan((await studio.removePlanItem(plan.id, it.n)).plan);
+								} catch (e) {
+									fail(e);
+								}
+							}
+						}, it.n))
+					}),
+					planned.length > 0 ? /* @__PURE__ */ jsx(TotalConfirm, {
+						t,
+						total: quote?.total ?? null,
+						count: quote?.count ?? planned.length,
+						loading: loadingQuote,
+						onConfirm: async (total) => {
+							setMsg(null);
+							try {
+								const { plan: p } = await studio.makePlan(plan.id, total);
+								setPlan(p);
+								setMsg({
+									tone: "ok",
+									text: t("plan.started")
+								});
+								loadList();
+							} catch (e) {
+								const err = fail(e);
+								if (err.code === "PRICE_CHANGED" && typeof err.extra.total === "number") setQuote((q) => q ? {
+									...q,
+									total: err.extra.total
+								} : q);
+							}
+						}
+					}) : /* @__PURE__ */ jsx(Notice, {
+						tone: "info",
+						children: making ? t("plan.making") : t("plan.allDone")
+					})
+				]
+			})
+		]
+	});
+}
+function PlanCard({ t, item, price, onSave, onRemove }) {
+	const [prompt, setPrompt] = useState(item.prompt);
+	const [ht, setHt] = useState(item.captionHt);
+	const [cap, setCap] = useState(item.caption);
+	useEffect(() => {
+		setPrompt(item.prompt);
+		setHt(item.captionHt);
+		setCap(item.caption);
+	}, [
+		item.prompt,
+		item.captionHt,
+		item.caption
+	]);
+	const editable = item.status === "planned";
+	const kind = item.tool === "photo" ? t("kind.photo") : t("kind.video");
+	return /* @__PURE__ */ jsxs("li", {
+		style: {
+			background: C.panel2,
+			border: `1px solid ${C.border}`,
+			borderRadius: 12,
+			padding: 12,
+			display: "grid",
+			gap: 8
+		},
+		"data-testid": "plan-card",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					alignItems: "center",
+					gap: 8,
+					flexWrap: "wrap"
+				},
+				children: [
+					/* @__PURE__ */ jsxs("strong", { children: [
+						kind,
+						" ",
+						item.n + 1
+					] }),
+					/* @__PURE__ */ jsxs("span", {
+						style: { color: C.muted },
+						children: ["· ", t(dayKey(item.day))]
+					}),
+					item.tool === "video" && /* @__PURE__ */ jsxs("span", {
+						style: { color: C.muted },
+						children: [
+							"· ",
+							t("seconds", { n: item.duration ?? 10 }),
+							" · ",
+							item.aspect
+						]
+					}),
+					/* @__PURE__ */ jsx("span", {
+						style: {
+							marginLeft: "auto",
+							color: item.status === "done" ? C.ok : item.status === "failed" ? C.text : C.yellow
+						},
+						"data-testid": "plan-card-price",
+						children: item.status === "planned" ? price != null ? t("price.credits", { price: credits(price) }) : "…" : t({
+							making: "state.polling",
+							done: "state.done",
+							failed: "state.failed",
+							planned: "plan.planned"
+						}[item.status] ?? "plan.planned")
+					})
+				]
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("plan.prompt"),
+				children: (id) => /* @__PURE__ */ jsx("textarea", {
+					id,
+					className: "ps-input",
+					rows: 3,
+					value: prompt,
+					disabled: !editable,
+					maxLength: 1500,
+					onChange: (e) => setPrompt(e.target.value),
+					onBlur: () => prompt !== item.prompt && onSave({ prompt })
+				})
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("plan.captionHt"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					value: ht,
+					disabled: !editable,
+					maxLength: 400,
+					onChange: (e) => setHt(e.target.value),
+					onBlur: () => ht !== item.captionHt && onSave({ captionHt: ht })
+				})
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("plan.caption"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					value: cap,
+					disabled: !editable,
+					maxLength: 400,
+					onChange: (e) => setCap(e.target.value),
+					onBlur: () => cap !== item.caption && onSave({ caption: cap })
+				})
+			}),
+			editable && /* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap",
+					alignItems: "end"
+				},
+				children: [
+					/* @__PURE__ */ jsx(Field, {
+						label: t("plan.day"),
+						children: (id) => /* @__PURE__ */ jsx("select", {
+							id,
+							className: "ps-input",
+							value: item.day,
+							onChange: (e) => onSave({ day: e.target.value }),
+							children: DAYS.map((d) => /* @__PURE__ */ jsx("option", {
+								value: d,
+								children: t(dayKey(d))
+							}, d))
+						})
+					}),
+					item.tool === "video" && /* @__PURE__ */ jsx(ChoiceCards, {
+						label: t("video.duration"),
+						value: item.duration ?? 10,
+						onChange: (v) => onSave({ duration: v }),
+						options: [
+							5,
+							8,
+							10,
+							15
+						].map((d) => ({
+							value: d,
+							label: t("seconds", { n: d })
+						}))
+					}),
+					/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						className: "ps-btn",
+						style: { marginBottom: 12 },
+						onClick: onRemove,
+						"aria-label": t("plan.removeOf", { n: item.n + 1 }),
+						children: [
+							/* @__PURE__ */ jsx(Trash2, {
+								size: 16,
+								"aria-hidden": true
+							}),
+							" ",
+							t("drop.remove")
+						]
+					})
+				]
+			}),
+			item.error && /* @__PURE__ */ jsx("div", {
+				style: { color: C.text },
+				children: errorText(t, item.error.code, item.error.message)
+			})
+		]
+	});
+}
+/** Post drafts: media + caption. Posting needs the preview and the user's Post (rule 10). */
+function DraftsSection({ t, studio, refreshKey, retryMs }) {
+	const [drafts, setDrafts] = useState([]);
+	const [open, setOpen] = useState(null);
+	const load = useCallback(() => {
+		studio.drafts().then((d) => setDrafts(d.drafts)).catch(() => void 0);
+	}, [studio]);
+	useEffect(load, [load, refreshKey]);
+	if (drafts.length === 0) return null;
+	const waiting = drafts.filter((d) => d.status !== "posted").length;
+	return /* @__PURE__ */ jsxs("section", {
+		"aria-labelledby": "ps-drafts-h",
+		style: SECTION,
+		"data-testid": "drafts",
+		children: [
+			/* @__PURE__ */ jsx("h2", {
+				id: "ps-drafts-h",
+				style: {
+					margin: "0 0 10px",
+					fontSize: 18
+				},
+				children: t("drafts.title", { n: waiting })
+			}),
+			/* @__PURE__ */ jsx("ul", {
+				style: {
+					listStyle: "none",
+					margin: 0,
+					padding: 0,
+					display: "grid",
+					gap: 10,
+					gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))"
+				},
+				children: drafts.map((d) => /* @__PURE__ */ jsx(DraftCard, {
+					t,
+					studio,
+					draft: d,
+					retryMs,
+					onOpen: () => setOpen(d)
+				}, d.id))
+			}),
+			open && /* @__PURE__ */ jsx(PostDialog, {
+				t,
+				studio,
+				draft: open,
+				retryMs,
+				onClose: () => {
+					setOpen(null);
+					load();
+				},
+				onChanged: load
+			})
+		]
+	});
+}
+function DraftCard({ t, studio, draft, onOpen, retryMs }) {
+	const thumb = useMedia(studio, draft.creationId, "thumb", true, retryMs);
+	return /* @__PURE__ */ jsxs("li", {
+		style: {
+			background: C.panel2,
+			border: `1px solid ${C.border}`,
+			borderRadius: 12,
+			overflow: "hidden",
+			display: "flex",
+			gap: 10
+		},
+		"data-testid": "draft-card",
+		children: [/* @__PURE__ */ jsx("div", {
+			style: {
+				width: 92,
+				flex: "none",
+				background: C.page
+			},
+			children: thumb.url ? /* @__PURE__ */ jsx("img", {
+				src: thumb.url,
+				alt: "",
+				style: {
+					width: 92,
+					height: 92,
+					objectFit: "cover",
+					display: "block"
+				}
+			}) : /* @__PURE__ */ jsx("div", { style: {
+				width: 92,
+				height: 92
+			} })
+		}), /* @__PURE__ */ jsxs("div", {
+			style: {
+				padding: "8px 10px 8px 0",
+				minWidth: 0,
+				display: "grid",
+				gap: 4,
+				alignContent: "start"
+			},
+			children: [
+				/* @__PURE__ */ jsx("div", {
+					style: {
+						fontSize: 13,
+						color: draft.status === "posted" ? C.ok : C.yellow,
+						fontWeight: 600
+					},
+					children: t({
+						draft: "drafts.draft",
+						posting: "drafts.posting",
+						posted: "drafts.posted",
+						failed: "drafts.failed",
+						check: "drafts.check"
+					}[draft.status] ?? "drafts.draft")
+				}),
+				/* @__PURE__ */ jsx("div", {
+					style: {
+						fontSize: 13,
+						overflow: "hidden",
+						display: "-webkit-box",
+						WebkitLineClamp: 2,
+						WebkitBoxOrient: "vertical"
+					},
+					children: draft.caption || t("drafts.noCaption")
+				}),
+				draft.status === "posted" && draft.postUrl ? /* @__PURE__ */ jsxs("a", {
+					href: draft.postUrl,
+					target: "_blank",
+					rel: "noopener noreferrer",
+					className: "ps-link",
+					style: { fontSize: 13 },
+					children: [
+						t("drafts.open"),
+						" ",
+						/* @__PURE__ */ jsx(ExternalLink, {
+							size: 12,
+							"aria-hidden": true
+						})
+					]
+				}) : /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-act",
+					onClick: onOpen,
+					style: { justifySelf: "start" },
+					"aria-label": t("drafts.previewOf", { title: draft.title || draft.caption.slice(0, 30) }),
+					children: [
+						/* @__PURE__ */ jsx(Send, {
+							size: 14,
+							"aria-hidden": true
+						}),
+						" ",
+						t("drafts.preview")
+					]
+				})
+			]
+		})]
+	});
+}
+function PostDialog({ t, studio, draft, onClose, onChanged, retryMs }) {
+	const full = useMedia(studio, draft.creationId, "full", true, retryMs);
+	const [d, setD] = useState(draft);
+	const [caption, setCaption] = useState(draft.caption);
+	const [msg, setMsg] = useState(null);
+	const [busy, setBusy] = useState(false);
+	useEffect(() => {
+		if (full.state !== "ready" || d.previewed || d.status === "posted") return;
+		studio.previewDraft(d.id).then((r) => setD(r.draft)).catch(() => void 0);
+	}, [
+		full.state,
+		d.previewed,
+		d.id,
+		d.status,
+		studio
+	]);
+	const dirty = caption !== d.caption;
+	const err = (e) => {
+		const x = toStudioError(e);
+		setMsg({
+			tone: "warn",
+			text: errorText(t, x.code, x.message)
+		});
+	};
+	return /* @__PURE__ */ jsx(Lightbox, {
+		t,
+		title: t("post.title"),
+		src: full.url,
+		video: d.kind !== "photo",
+		loading: full.state === "loading" || full.state === "idle",
+		onClose,
+		footer: /* @__PURE__ */ jsxs("div", {
+			style: {
+				display: "grid",
+				gap: 10,
+				maxWidth: 760,
+				margin: "0 auto",
+				width: "100%"
+			},
+			"data-testid": "post-dialog",
+			children: [
+				/* @__PURE__ */ jsx(Field, {
+					label: t("post.caption"),
+					children: (id) => /* @__PURE__ */ jsx("textarea", {
+						id,
+						className: "ps-input",
+						rows: 3,
+						value: caption,
+						maxLength: 1e3,
+						disabled: d.status === "posted",
+						onChange: (e) => setCaption(e.target.value)
+					})
+				}),
+				/* @__PURE__ */ jsx("div", {
+					style: {
+						color: C.muted,
+						fontSize: 13
+					},
+					"data-testid": "post-privacy",
+					children: t("post.privacy")
+				}),
+				msg && /* @__PURE__ */ jsx(Notice, {
+					tone: msg.tone,
+					children: msg.text
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					style: {
+						display: "flex",
+						gap: 8,
+						flexWrap: "wrap"
+					},
+					children: [
+						dirty && /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-btn",
+							disabled: busy,
+							onClick: async () => {
+								setBusy(true);
+								try {
+									await studio.editDraft(d.id, caption);
+									const r = await studio.previewDraft(d.id);
+									setD(r.draft);
+									setCaption(r.draft.caption);
+									onChanged();
+								} catch (e) {
+									err(e);
+								} finally {
+									setBusy(false);
+								}
+							},
+							children: t("post.saveCaption")
+						}),
+						d.status === "posted" ? /* @__PURE__ */ jsxs(Notice, {
+							tone: "ok",
+							children: [
+								t("drafts.posted"),
+								" ",
+								d.postUrl && /* @__PURE__ */ jsx("a", {
+									href: d.postUrl,
+									target: "_blank",
+									rel: "noopener noreferrer",
+									className: "ps-link",
+									children: t("drafts.open")
+								})
+							]
+						}) : /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-btn ps-make",
+							"data-testid": "post-button",
+							disabled: busy || dirty || !d.previewed || !d.postable || d.status === "check",
+							onClick: async () => {
+								setBusy(true);
+								setMsg(null);
+								try {
+									const r = await studio.postDraft(d.id);
+									setD(r.draft);
+									setMsg({
+										tone: "ok",
+										text: t("post.done")
+									});
+									onChanged();
+								} catch (e) {
+									err(e);
+								} finally {
+									setBusy(false);
+								}
+							},
+							children: t("post.post")
+						}),
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "ps-btn",
+							onClick: async () => {
+								try {
+									await studio.deleteDraft(d.id);
+									onClose();
+								} catch (e) {
+									err(e);
+								}
+							},
+							children: t("drafts.delete")
+						})
+					]
+				}),
+				!d.postable && /* @__PURE__ */ jsx("div", {
+					style: {
+						color: C.muted,
+						fontSize: 13
+					},
+					children: t("err.NOT_POSTABLE")
+				}),
+				dirty && /* @__PURE__ */ jsx("div", {
+					style: {
+						color: C.muted,
+						fontSize: 13
+					},
+					children: t("post.saveFirst")
+				})
+			]
 		})
 	});
 }
@@ -5126,6 +6136,11 @@ var TOOLS = [
 		id: "brandkit",
 		icon: Brush,
 		key: "tool.brandkit"
+	},
+	{
+		id: "plan",
+		icon: CalendarDays,
+		key: "tool.plan"
 	}
 ];
 function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2e3, mediaRetryMs }) {
@@ -5143,6 +6158,8 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 	const [jobs, setJobs] = useState([]);
 	const [brandSuffix, setBrandSuffix] = useState("");
 	const [galleryKey, setGalleryKey] = useState(0);
+	const [draftsKey, setDraftsKey] = useState(0);
+	const bumpDrafts = useCallback(() => setDraftsKey((k) => k + 1), []);
 	const [pickHint, setPickHint] = useState(false);
 	const panelRef = useRef(null);
 	const settingsRef = useRef(null);
@@ -5581,12 +6598,23 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 							tool === "brandkit" && /* @__PURE__ */ jsx(BrandKitPanel, {
 								ctx,
 								onSaved: setBrandSuffix
+							}),
+							tool === "plan" && /* @__PURE__ */ jsx(PlanPanel, {
+								ctx,
+								initialPrompt: panelPrompt,
+								onDraftsChanged: bumpDrafts
 							})
 						]
 					}),
 					jobs.length > 0 && /* @__PURE__ */ jsx(JobsStrip, {
 						t,
 						jobs
+					}),
+					status?.signedIn && /* @__PURE__ */ jsx(DraftsSection, {
+						t,
+						studio,
+						refreshKey: galleryKey + draftsKey,
+						retryMs: mediaRetryMs
 					}),
 					/* @__PURE__ */ jsx(Gallery, {
 						t,

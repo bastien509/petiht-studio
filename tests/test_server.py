@@ -54,7 +54,8 @@ def call(base, method, path, body=None, signed=True, secret=PROXY_SECRET, raw_an
 
 
 def concrete(rx):
-    out = (rx.replace(server.MID, "pp-1")
+    out = (rx.replace(server.MID, "pp-1").replace(server.PID, "pl-0123456789abcdef").replace(server.DID, "dr-0123456789abcdef")
+             .replace("(?P<n>\\d{1,2})", "0")
              .replace("(?P<id>[a-z0-9][a-z0-9_-]{5,63})", "cr-0123456789abcdef")
               .replace("(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)", "series-get"))
     assert "(" not in out and "\\" not in out, f"route pattern not made concrete: {out}"
@@ -183,6 +184,38 @@ def test_media_routes(app, fake):
     # Keep a copy accepts the short Petiht ids.
     s, out, _ = call(base, "POST", f"/api/creations/{mid}/download", {})
     assert s == 200 and out["item"]["hasLocal"]
+
+
+def test_content_crew_routes(app, fake):
+    base, st = app
+    st.account.save_settings(baseUrl=fake.base_url, apiKey=API_KEY, apiSecret=API_SECRET)
+    st.account.sign_in(USERNAME, PASSWORD)
+    s, out, _ = call(base, "POST", "/api/plans", {"request": "2 photos for Boutik Lakay"})
+    assert s == 200
+    pid = out["plan"]["id"]
+    assert [i["tool"] for i in out["plan"]["items"]] == ["photo", "photo"]
+    assert call(base, "POST", f"/api/plans/{pid}/items/1", {"prompt": "A blue hat"})[1]["plan"]["items"][1]["prompt"] == "A blue hat"
+    q = call(base, "POST", f"/api/plans/{pid}/quote", {})[1]
+    assert q["total"] == 16.0
+    s, out, _ = call(base, "POST", f"/api/plans/{pid}/make", {})
+    assert (s, out["code"], out["extra"]["total"]) == (409, "CONFIRM_TOTAL_REQUIRED", 16.0)
+    assert call(base, "POST", f"/api/plans/{pid}/make", {"confirmTotal": 15})[1]["code"] == "PRICE_CHANGED"
+    assert call(base, "POST", f"/api/plans/{pid}/make", {"confirmTotal": 16})[0] == 200
+    for _ in range(300):
+        drafts = call(base, "GET", "/api/drafts")[1]["drafts"]
+        if len(drafts) == 2:
+            break
+        time.sleep(0.03)
+    assert len(drafts) == 2
+    did = drafts[0]["id"]
+    s, out, _ = call(base, "POST", f"/api/drafts/{did}/post", {"confirm": True})
+    assert (s, out["code"]) == (409, "NOT_PREVIEWED") and fake.posts == []
+    assert call(base, "POST", f"/api/drafts/{did}/preview", {})[1]["draft"]["previewed"] is True
+    s, out, _ = call(base, "POST", f"/api/drafts/{did}/post", {})
+    assert (s, out["code"]) == (409, "CONFIRM_POST_REQUIRED") and fake.posts == []
+    s, out, _ = call(base, "POST", f"/api/drafts/{did}/post", {"confirm": True})
+    assert s == 200 and out["draft"]["status"] == "posted" and len(fake.posts) == 1
+    assert call(base, "POST", f"/api/drafts/{drafts[1]['id']}/delete", {})[1]["deleted"] is True
 
 
 def test_body_caps_and_bad_json(app):

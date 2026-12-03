@@ -36,7 +36,7 @@ from .telenovela import clean_lines
 
 log = logging.getLogger("petiht-studio.jobs")
 
-PAID_TOOLS = ("restore", "batch_restore", "video", "story", "telenovela", "skill")
+PAID_TOOLS = ("restore", "batch_restore", "video", "image", "story", "telenovela", "skill")
 FREE_TOOLS = ("tn_write", "tn_describe", "story_analyze")
 STORY_MAX_CAST = 4
 
@@ -223,7 +223,8 @@ class JobManager:
                 meta, _ = self.store.photo(pid)
                 if meta["type"] == "gif":
                     raise PetihtError("BAD_IMAGE", "Video needs a JPG, PNG or WebP photo.")
-            return {"photoId": pid, "prompt": user, "useBrandKit": use, "duration": d, "resolution": r, "aspect": a}
+            return {"photoId": pid, "prompt": user, "useBrandKit": use, "duration": d, "resolution": r, "aspect": a,
+                    "title": _text(spec.get("title"), 120), **_links(spec)}
         if tool == "story_analyze":
             pid = spec.get("photoId")
             meta, _ = self.store.photo(pid)
@@ -260,6 +261,18 @@ class JobManager:
                     raise PetihtError("BAD_REQUEST", f"@Person{m.group(1)} is not in the cast.")
             return {"imageUrl": url, "scene": _text(spec.get("scene"), 1200), "environment": _text(spec.get("environment"), 600),
                     "characters": cast, "actions": actions, "duration": d, "resolution": r, "aspect": a}
+        if tool == "image":
+            a = spec.get("aspect", "1:1")
+            if a not in pricing.ASPECTS_IMAGE:
+                raise PetihtError("BAD_REQUEST", "Choose 1:1, 3:4, 4:3, 9:16 or 16:9.")
+            tier = spec.get("tier", "standard")
+            if tier not in pricing.IMAGE_TIERS:
+                raise PetihtError("BAD_REQUEST", "Choose the standard or the high quality picture.")
+            prompt = self.brandkit.apply(_text(spec.get("prompt"), 1500), use)
+            if not prompt:
+                raise PetihtError("BAD_REQUEST", "Describe the picture.")
+            return {"prompt": prompt, "useBrandKit": use, "aspect": a, "tier": tier, "title": _text(spec.get("title"), 120),
+                    **_links(spec)}
         if tool == "telenovela":
             d, r = pricing.video_options(spec)
             a = spec.get("aspect", "9:16")
@@ -489,7 +502,7 @@ class JobManager:
                 raise _Stop("unknown", "UNKNOWN", UNKNOWN_MSG)
             self._set(job, generationId=gid, charged=(ans.get("data") or {}).get("cost"))
         out = self._poll(job, 5, lambda: _ppv_state(client.post("ai/petiht-pro/status", {"generation_id": gid})))
-        ids = self._keep(job, [out], kind="video", title=_short(s["prompt"]), prompt=s["prompt"])
+        ids = self._keep(job, [out], kind="video", title=s.get("title") or _short(s["prompt"]), prompt=s["prompt"])
         self._set(job, state="done", step="done", creationIds=ids)
 
     # story video (Story Studio, Pro) ---------------------------------------------
@@ -524,6 +537,25 @@ class JobManager:
             self._set(job, generationId=gid, charged=(ans.get("data") or {}).get("cost"))
         out = self._poll(job, 5, lambda: _ppv_state(client.post("ai/petiht-pro/status", {"generation_id": gid})))
         ids = self._keep(job, [out], kind="video", title=_short(s["actions"]), prompt=s["actions"])
+        self._set(job, state="done", step="done", creationIds=ids)
+
+    # image (text to picture) ---------------------------------------------------
+    def _run_image(self, job: dict[str, Any]) -> None:
+        client = self._client()
+        s = job["spec"]
+        gid = job.get("generationId")
+        if not gid:
+            self._recheck_price(job, client)
+            # The same fields as the Flutter app (luxury_images_screen.dart).
+            body = {"prompt": s["prompt"], "tier": s["tier"], "aspect_ratio": s["aspect"], "resolution": "2k"}
+            ans = self._paid(job, lambda: client.post("ai/goat/generate-image", body, timeout=120))
+            d = ans.get("data") or {}
+            gid = d.get("generation_id")
+            if not gid:
+                raise _Stop("unknown", "UNKNOWN", UNKNOWN_MSG)
+            self._set(job, generationId=gid, charged=d.get("cost_agc"))
+        out = self._poll(job, 3, lambda: _goat_state(client.post("ai/goat/status", {"generation_id": gid})))
+        ids = self._keep(job, [out], kind="photo", title=s.get("title") or _short(s["prompt"]), prompt=s["prompt"])
         self._set(job, state="done", step="done", creationIds=ids)
 
     # telenovela -------------------------------------------------------------
@@ -699,7 +731,19 @@ def _price_tool(tool: str) -> str:
     return {"batch_restore": "restore", "story": "video"}.get(tool, tool)
 
 
+def _links(spec: dict[str, Any]) -> dict[str, Any]:
+    """Which plan item or schedule run a job belongs to (set by the backend, never priced)."""
+    out = {}
+    for k in ("planId", "planItem", "scheduleId", "runId", "archiveId"):
+        v = spec.get(k)
+        if isinstance(v, (str, int)) and not isinstance(v, bool) and len(str(v)) <= 64:
+            out[k] = v
+    return out
+
+
 def _price_opts(tool: str, spec: dict[str, Any]) -> dict[str, Any]:
+    if tool == "image":
+        return {"tier": spec["tier"]}
     if tool in ("video", "story", "telenovela"):
         return {"duration": spec["duration"], "resolution": spec["resolution"]}
     if tool == "skill":

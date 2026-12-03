@@ -423,7 +423,77 @@ try {
     const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 1500, scale: 1 } })
     write(join(process.env.PS_SHOT_DIR, 'stub-host-video-panel.png'), Buffer.from(shot.result.data, 'base64'))
     console.log('screenshot: stub-host-video-panel.png')
+    await evaluate(`document.getElementById('shell').style.height = '600px'`)
+    await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false })
   }
+
+  // 14. Content Crew (spec content-crew): plan cards, ONE total, one confirmation (rule 9).
+  const audit = (root) => `(() => { ${PAGE_HELPERS}
+    const low = [], purples = [], unnamed = []
+    for (const el of document.querySelectorAll(${JSON.stringify(root)} + ' *')) {
+      if (!visible(el)) continue
+      const cs = getComputedStyle(el)
+      for (const p of ['color', 'backgroundColor', 'borderTopColor', 'borderLeftColor', 'outlineColor', 'fill', 'stroke']) if (purple(rgb(cs[p] || ''))) purples.push(el.tagName + '.' + p)
+      if (el.closest('[disabled], [aria-disabled="true"]')) continue
+      if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) { const r = ratio(rgb(cs.color), bgOf(el)); if (r < 4.5) low.push(el.tagName + ' "' + el.textContent.trim().slice(0, 30) + '" ' + r.toFixed(2)) }
+      if (el.matches('input:not([type=hidden]):not([type=file]), select, textarea, button')) {
+        const named = el.getAttribute('aria-label') || (el.id && document.querySelector('label[for="' + el.id + '"]')) || el.closest('label') || el.textContent.trim()
+        if (!named) unnamed.push(el.outerHTML.slice(0, 80))
+      }
+    }
+    return { low, purples, unnamed }
+  })()`
+  const drafts0 = await waitFor(`(() => { const s = document.querySelector('[data-testid="drafts"]'); return s && { h: s.querySelector('h2').textContent, cards: s.querySelectorAll('[data-testid="draft-card"]').length, link: s.querySelector('a.ps-link')?.href } })()`)
+  check(!!drafts0 && drafts0.h === 'Post drafts (1 to post)' && drafts0.cards === 2 && drafts0.link === 'https://petiht.com/posts/77', `drafts section: count to post, cards, link to the posted one (${JSON.stringify(drafts0)})`)
+  await evaluate(`(() => { const b = document.getElementById('ps-bar'); b.focus(); b.select() })()`)
+  await send('Input.insertText', { text: "Plan my shop's week: 3 photos and 2 short videos for Boutik Lakay" })
+  const pickedPlan = await waitFor(`(() => { const t = document.querySelector('[data-testid="bar-picked"]').textContent; return t.includes('Plan') && t })()`)
+  check(!!pickedPlan, `command bar picks Plan for a week request ("${String(pickedPlan).trim().slice(0, 40)}")`)
+  await key('Enter', 'Enter', 13)
+  const req = await waitFor(`(() => { const b = document.querySelector('[data-testid="plan-it"]'); return b && b.closest('[data-testid="panel-plan"], section').querySelector('textarea').value })()`)
+  check(String(req).startsWith("Plan my shop's week"), `Enter opens the Plan panel with the request ("${String(req).slice(0, 40)}")`)
+  await evaluate(`document.querySelector('[data-testid="plan-agent"]').click()`)
+  const chat = await evaluate(`JSON.stringify(window.__chat?.[0] ?? null)`)
+  check(chat.includes('"agent":"petiht-content-crew"') && chat.includes('Boutik Lakay'), `"Plan with the agent" opens the Content Crew chat with the request (${chat.slice(0, 80)})`)
+  await evaluate(`document.querySelector('[data-testid="plan-it"]').click()`)
+  const PL = await waitFor(`(() => { const cards = [...document.querySelectorAll('[data-testid="plan-card"]')]; const t = document.querySelector('[data-testid="total-card"]')?.textContent || ''
+    return cards.length === 5 && t.includes('138') && { prices: cards.map((c) => c.querySelector('[data-testid="plan-card-price"]').textContent), total: t, make: document.querySelector('[data-testid="make-all"]').disabled } })()`)
+  check(!!PL && PL.prices.join('|') === '8 credits|8 credits|8 credits|57 credits|57 credits', `5 plan cards, each with Petiht's price (${PL?.prices.join(', ')})`)
+  check(!!PL && PL.total.includes('138 credits') && PL.total.includes("Sum of Petiht's prices for 5 items") && PL.make === false, `one total, labelled as the sum of Petiht's prices ("${PL?.total.slice(0, 70)}")`)
+  const PA = await evaluate(audit('[data-testid="plan"]'))
+  check(PA.low.length + PA.purples.length + PA.unnamed.length === 0, `plan cards: contrast, no purple, every control named (${JSON.stringify(PA).slice(0, 160)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-plan"]', 'stub-host-plan.png')
+  await evaluate(`document.querySelector('[data-testid="make-all"]').click()`)
+  const ask = await waitFor(`document.querySelector('[data-testid="total-ask"]')?.textContent`)
+  check(ask === 'Spend 138 credits for 5 items?' && (await evaluate(`window.__plan.make.length`)) === 0, `Make all asks once for the total and spends nothing yet ("${ask}")`)
+  await evaluate(`[...document.querySelectorAll('[data-testid="panel-plan"] [role="group"] button')].find((b) => b.textContent.trim() === 'Confirm and make').click()`)
+  const made = await waitFor(`window.__plan.make.length === 1 && JSON.stringify(window.__plan.make)`)
+  check(made === '[138]', `one yes sends the confirmed total once (${made})`)
+  const makingNote = await waitFor(`[...document.querySelectorAll('[data-testid="plan-card-price"]')].every((x) => !/credits/.test(x.textContent)) && !document.querySelector('[data-testid="make-all"]')`)
+  check(!!makingNote, 'after the yes, the cards show progress and Make all is gone')
+
+  // 15. Posting (rule 10): Post only after the preview is on screen, privacy shown, one Post.
+  await evaluate(`document.querySelector('[data-testid="draft-card"] button.ps-act').click()`)
+  const PD0 = await waitFor(`(() => { const d = document.querySelector('[data-testid="post-dialog"]'); const img = document.querySelector('[data-testid="lightbox-img"]'); return d && img && img.complete && img.naturalWidth && { post: d.querySelector('[data-testid="post-button"]').disabled, privacy: d.querySelector('[data-testid="post-privacy"]').textContent } })()`)
+  check(!!PD0 && PD0.post === true && /public/.test(PD0.privacy), `the preview shows the media and the privacy; Post waits for the preview to be recorded (${JSON.stringify(PD0)})`)
+  const PD1 = await waitFor(`window.__plan.preview.length === 1 && !document.querySelector('[data-testid="post-button"]').disabled`)
+  check(!!PD1 && (await evaluate(`window.__plan.post.length`)) === 0, 'Post is enabled once the preview is recorded, and nothing was posted yet')
+  const DA = await evaluate(audit('[data-testid="lightbox"]'))
+  check(DA.low.length + DA.purples.length + DA.unnamed.length === 0, `post preview: contrast, no purple, every control named (${JSON.stringify(DA).slice(0, 160)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="lightbox"]', 'stub-host-post.png')
+  await evaluate(`(() => { const a = document.querySelector('[data-testid="post-dialog"] textarea'); a.focus(); a.setSelectionRange(a.value.length, a.value.length) })()`)
+  await send('Input.insertText', { text: ' Bèl kalite.' })
+  const dirty = await waitFor(`document.querySelector('[data-testid="post-button"]').disabled && /Save the caption first/.test(document.querySelector('[data-testid="post-dialog"]').textContent)`)
+  check(!!dirty, 'an edited caption disables Post until it is saved')
+  await evaluate(`[...document.querySelectorAll('[data-testid="post-dialog"] button')].find((b) => b.textContent.trim() === 'Save caption').click()`)
+  const saved = await waitFor(`window.__plan.edit.length === 1 && window.__plan.preview.length === 2 && !document.querySelector('[data-testid="post-button"]').disabled`)
+  check(!!saved, 'saving the caption records a new preview, then Post is enabled again')
+  await evaluate(`document.querySelector('[data-testid="post-button"]').click()`)
+  const posted = await waitFor(`window.__plan.post.length === 1 && /Posted on your Petiht feed/.test(document.querySelector('[data-testid="post-dialog"]').textContent) && !document.querySelector('[data-testid="post-button"]')`)
+  check(!!posted, 'Post posts once and the dialog says it is on the feed')
+  await key('Escape', 'Escape', 27)
+  const after2 = await waitFor(`!document.querySelector('[data-testid="lightbox"]') && document.querySelector('[data-testid="drafts"] h2').textContent`)
+  check(after2 === 'Post drafts (0 to post)', `closing the preview reloads the drafts ("${after2}")`)
 } catch (e) {
   console.log(`FAIL ${e.message}`)
   failed = true

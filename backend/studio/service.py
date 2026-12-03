@@ -10,7 +10,9 @@ from typing import Any
 from . import pricing, telenovela
 from .account import Account
 from .brandkit import BrandKit
+from .content import Plans
 from .creations import Creations
+from .drafts import Drafts
 from .jobs import JobManager
 from .media import Media
 from .petiht import PetihtClient, PetihtError, sniff_image
@@ -30,9 +32,16 @@ class Studio:
         self.creations.on_delete_local = self.media.forget
         self.jobs = JobManager(self.store, self.client, self.creations, self.brandkit, owner=owner,
                                poll_scale=poll_scale, max_polls=max_polls, workers=workers, on_error=self.on_error)
+        self.drafts = Drafts(self.store, self.creations, self.client)
+        self.plans = Plans(self.store, self.client, self.jobs, self.drafts, self.brandkit)
 
     def close(self) -> None:
         self.jobs.close()
+
+    def list_drafts(self) -> dict[str, Any]:
+        """Drafts, after turning finished plan items into drafts."""
+        self.plans.sync_all()
+        return {"drafts": self.drafts.list()}
 
     # -- Petiht client ------------------------------------------------------
     def client(self, signed: bool = True) -> PetihtClient:

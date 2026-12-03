@@ -14,6 +14,14 @@ These are not trade-offs. A change that breaks one of them is wrong even if ever
 7. **Every backend route except `/health` checks Kiro Crew's gateway signature** (`X-KiroCrew-Proxy`, and v2 with a replay cache when the host provides it), exactly as Dokiman Desk does. Missing or bad signature: 401 before any work.
 8. **No purple anywhere in the design.** No purple, violet or magenta colors in the page, the icon or the docs images; do not use host components whose default accent might be purple.
 
+## Rules for Content Crew, Scheduled drops, Family Archive, Writers' Room (docs/next-features.md)
+9. **No credit is spent without a price the user confirmed**, also by agents, schedules and the cron. A plan of several items shows **one total**, labelled as the sum of Petiht's prices, and needs one explicit yes for that exact total (`confirm_total`); the backend re-reads every price before starting and refuses if the sum changed. Each item's job still re-checks its own price.
+10. **Nothing is posted to the Petiht feed without the user seeing it first.** Posting shows a preview (media, caption, privacy) and needs an explicit Post. The backend refuses to post a draft that was not previewed in the page, except through the MCP tool with `confirm_post: true` and the exact caption (which Kiro Crew's per-call tool approval shows the user). Agents and schedules prepare drafts; they post on their own only when the user turned on auto-post for that schedule, and only within its per-run price cap.
+11. **Schedules have a price cap per run and per week.** A run whose fresh Petiht price passes either cap stops, spends nothing and asks (bell note / phone). Every schedule can be paused or deleted from the page; a paused schedule does nothing.
+12. The Petiht source stays read-only; no secrets in the repo; tests use the fake Petiht server (and a fake Kiro Crew gateway for artifacts), never the live API.
+13. **Kiro Crew interfaces:** only documented or published ones (CLI help, `app.json` fields, the app SDK types, the gateway routes apps are given tokens for). The app secret (`KIROCREW_PROXY_SECRET`) is only ever sent to the gateway origin Kiro Crew injected, after checking `KIROCREW_GATEWAY_ORIGIN_PROOF`, and only on loopback. Missing interfaces are written in the journal with the closest supported way.
+14. **Shared pages (Artifacts, exported HTML) contain only what the user picked**: chosen photos, titles, captions. No prompts the user did not choose to include, no Petiht URLs that need a sign-in, no account data.
+
 ## Also
 - Validate input at the trust boundary (body size caps, types, enums for durations, ratios and resolutions, image type by magic bytes, path containment for files served from `data/`).
 - MCP paid tools (`petiht_restore_photo`, `petiht_make_video`) refuse to start without `confirm_price` equal to the price Petiht just returned.

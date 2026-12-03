@@ -7,7 +7,14 @@
   "license": "MIT",
   "minKiroCrewVersion": "0.14.1",
   "iconPath": "assets/icon.png",
-  "tags": ["haiti", "kreyol", "creative", "video", "photo-restoration", "petiht"],
+  "tags": [
+    "haiti",
+    "kreyol",
+    "creative",
+    "video",
+    "photo-restoration",
+    "petiht"
+  ],
   "highlights": [
     "Restore, Video kreyol, Telenovela Kreyòl and Skills from your Petiht account",
     "One command bar in Kreyòl, French and English picks the right tool",
@@ -18,10 +25,16 @@
   ],
   "defaultEnabled": false,
   "platform": {
-    "os": ["macos", "linux", "windows"]
+    "os": [
+      "macos",
+      "linux",
+      "windows"
+    ]
   },
   "permissions": {
-    "api": ["/apps/petiht-studio/api"],
+    "api": [
+      "/apps/petiht-studio/api"
+    ],
     "network": true
   },
   "backend": {
@@ -39,11 +52,18 @@
       }
     ]
   },
-  "credentialMasks": ["credentials/"],
+  "credentialMasks": [
+    "credentials/"
+  ],
   "mcpServers": {
     "petiht-studio": {
       "command": "python",
-      "args": ["backend/mcp_server.py"]
+      "args": [
+        "backend/mcp_server.py"
+      ]
     }
-  }
+  },
+  "agents": [
+    "agents/petiht-content-crew.json"
+  ]
 }

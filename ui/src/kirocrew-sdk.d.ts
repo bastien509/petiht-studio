@@ -14,4 +14,14 @@ declare module '@kirocrew/app-sdk' {
   }
   export function useAppApi(): AppApi
   export function activeLocale(): string
+  /** Published SDK (kirocrew-app-sdk.d.ts): open a chat in the host dashboard; no manifest permission needed. */
+  export interface ChatLaunchOptions {
+    agent?: string
+    message?: string
+    slotKey?: string
+    autoSend?: boolean
+    /** Setting it opens a draft session (not sent automatically); omitted = 'persistent'. */
+    memoryMode?: 'persistent' | 'incognito' | 'temporary'
+  }
+  export function useChatLauncher(): { openChat: (opts?: ChatLaunchOptions) => void }
 }

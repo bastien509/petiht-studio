@@ -105,6 +105,60 @@ TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "petiht_plan_content",
+        "description": "Free. Make a content plan (photos and short Kreyòl videos for a shop or a creator) and get Petiht's price "
+        "for each item and the TOTAL. Either pass `request` (e.g. '3 photos and 2 short videos for Boutik Lakay'; the plan is "
+        "built without AI from the Brand kit) or write the items yourself in `items`. Nothing is made or spent. Show the user the "
+        "items and the total, then use petiht_make_plan only after they say yes to that exact total.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "request": {"type": "string", "description": "What to plan, in Kreyòl, French or English."},
+                "title": {"type": "string"},
+                "items": {
+                    "type": "array", "maxItems": 14,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "tool": {"type": "string", "enum": ["photo", "video"]},
+                            "prompt": {"type": "string", "description": "What Petiht should make."},
+                            "captionHt": {"type": "string", "description": "The post caption in Haitian Creole."},
+                            "caption": {"type": "string", "description": "The caption in the user's language (optional)."},
+                            "day": {"type": "string", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]},
+                            "duration": {"type": "integer", "enum": [5, 8, 10, 15], "description": "Videos only."},
+                            "aspect": {"type": "string", "description": "Videos: 9:16, 16:9, 1:1. Photos: 1:1, 3:4, 4:3, 9:16, 16:9."},
+                            "resolution": {"type": "string", "enum": ["360p", "720p", "1080p"], "description": "Videos only."},
+                        },
+                        "required": ["tool", "prompt"],
+                    },
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "petiht_make_plan",
+        "description": "Paid: start making every item of a plan. Needs `confirm_total` equal to the total Petiht's prices add up to "
+        "right now (the sum petiht_plan_content showed). Without it, or if Petiht's prices changed, nothing is started and the "
+        "current total is returned. Ask the user for one yes to that exact total first. Finished items become post drafts.",
+        "inputSchema": {"type": "object", "properties": {"plan_id": {"type": "string"}, "confirm_total": {"type": "number"}},
+                        "required": ["plan_id"], "additionalProperties": False},
+    },
+    {
+        "name": "petiht_list_drafts",
+        "description": "Free. Post drafts (finished photos and videos with their captions), with whether each was posted.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "petiht_post_draft",
+        "description": "Post one draft to the user's Petiht feed (public). NEVER call it with confirm_post unless the user saw this "
+        "draft's media and caption and said yes to posting it. Without confirm_post it returns the preview (file, caption, privacy) "
+        "and posts nothing. With confirm_post true, pass the draft's exact `caption`, so the user sees it in Kiro Crew's approval prompt.",
+        "inputSchema": {"type": "object", "properties": {"draft_id": {"type": "string"}, "confirm_post": {"type": "boolean"},
+                                                          "caption": {"type": "string"}},
+                        "required": ["draft_id"], "additionalProperties": False},
+    },
 ]
 
 
@@ -207,6 +261,59 @@ class Tools:
             items.append({"id": i["id"], "kind": i["kind"], "title": i["title"], "createdAt": i["createdAt"],
                           "file": path, "petiht_url": i["remoteUrl"], "origin": i["origin"]})
         return {"items": items, "petiht_gallery_error": data["remoteError"]}
+
+
+    # -- Content Crew (rules 9, 10) ------------------------------------------------
+    def _plan_view(self, plan: dict[str, Any], q: dict[str, Any] | None = None) -> dict[str, Any]:
+        prices = {r["n"]: r["credits"] for r in (q or {}).get("items", [])}
+        return {
+            "plan_id": plan["id"], "title": plan["title"], "status": plan["status"],
+            "items": [{"n": i["n"], "tool": i["tool"], "day": i["day"], "prompt": i["prompt"], "captionHt": i.get("captionHt", ""),
+                       "caption": i.get("caption", ""), "status": i["status"], "price_credits": prices.get(i["n"]),
+                       "draft_id": i.get("draftId")} for i in plan["items"]],
+            **({"total_credits": q["total"], "total_label": q["label"]} if q else {}),
+        }
+
+    def petiht_plan_content(self, a: dict[str, Any]) -> dict[str, Any]:
+        plan = self.st.plans.create(request=a.get("request"), items=a.get("items"), title=a.get("title"), source="mcp")
+        q = self.st.plans.quote(plan["id"])
+        out = self._plan_view(plan, q)
+        out["how_to_confirm"] = (f"Show the user the {q['count']} items and the total ({q['total']:g} credits, {q['label'].lower()}). "
+                                 f"If they say yes to that total, call petiht_make_plan with plan_id and confirm_total={q['total']:g}.")
+        return out
+
+    def petiht_make_plan(self, a: dict[str, Any]) -> dict[str, Any]:
+        plan = self.st.plans.make(str(a.get("plan_id") or ""), a.get("confirm_total"))
+        out = self._plan_view(plan)
+        out["message"] = "Petiht is making the items. Each finished one becomes a post draft (petiht_list_drafts)."
+        return out
+
+    def petiht_list_drafts(self, a: dict[str, Any]) -> dict[str, Any]:
+        self.st.plans.sync_all()
+        out = []
+        for d in self.st.drafts.list():
+            try:
+                f = str(self.st.creations.file_path(d["creationId"]))
+            except PetihtError:
+                f = None
+            out.append({"draft_id": d["id"], "kind": d["kind"], "caption": d["caption"], "status": d["status"], "file": f,
+                        "privacy": d["privacy"], "post_url": d.get("postUrl"), "previewed_in_page": d["previewed"]})
+        return {"drafts": out}
+
+    def petiht_post_draft(self, a: dict[str, Any]) -> dict[str, Any]:
+        did = str(a.get("draft_id") or "")
+        d = self.st.drafts.get(did)
+        if a.get("confirm_post") is not True:
+            try:
+                f = str(self.st.creations.file_path(d["creationId"]))
+            except PetihtError:
+                f = None
+            return {"posted": False, "preview": {"file": f, "kind": d["kind"], "caption": d["caption"], "privacy": "public on Petiht"},
+                    "how_to_post": "Show the user this file and caption. Only if they say yes, call again with confirm_post true "
+                                   "and caption set to exactly this caption."}
+        caption = a.get("caption") if isinstance(a.get("caption"), str) else None
+        out = self.st.drafts.post(did, confirm=True, via="mcp", caption_echo=caption)
+        return {"posted": True, "post_url": out.get("postUrl"), "draft_id": did}
 
 
 def handle(tools: Tools, msg: dict[str, Any]) -> dict[str, Any] | None:

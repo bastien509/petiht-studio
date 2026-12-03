@@ -8,7 +8,7 @@ import type { AppApi } from '@kirocrew/app-sdk'
 
 export const API_BASE = '/apps/petiht-studio/api'
 
-export type Tool = 'restore' | 'video' | 'telenovela' | 'skills' | 'brandkit'
+export type Tool = 'restore' | 'video' | 'telenovela' | 'skills' | 'brandkit' | 'plan' | 'schedules' | 'archive' | 'room'
 export type Lang = 'en' | 'ht' | 'fr'
 
 export interface Status {
@@ -143,6 +143,57 @@ export interface Episode {
   error_message: string
 }
 
+export interface PlanItem {
+  n: number
+  tool: 'photo' | 'video'
+  prompt: string
+  captionHt: string
+  caption: string
+  day: string
+  duration?: number
+  aspect: string
+  resolution?: string
+  tier?: string
+  status: 'planned' | 'making' | 'done' | 'failed'
+  jobId: string | null
+  draftId: string | null
+  error: { code: string; message: string } | null
+}
+
+export interface Plan {
+  id: string
+  title: string
+  request: string
+  status: string
+  createdAt: string
+  confirmedTotal: number | null
+  items: PlanItem[]
+}
+
+export interface PlanQuote {
+  planId: string
+  items: { n: number; tool: string; credits: number; usd: number | null }[]
+  count: number
+  total: number
+  label: string
+}
+
+export interface Draft {
+  id: string
+  creationId: string
+  kind: 'photo' | 'video' | 'episode'
+  title: string
+  caption: string
+  privacy: string
+  status: 'draft' | 'posting' | 'posted' | 'failed' | 'check'
+  previewed: boolean
+  postable: boolean
+  postUrl: string | null
+  createdAt: string
+  source: { type?: string; id?: string }
+  error: { code: string; message: string } | null
+}
+
 export class StudioError extends Error {
   readonly code: string
   readonly extra: Record<string, unknown>
@@ -247,6 +298,19 @@ export function studioApi(api: AppApi) {
     urlMedia: (url: string, which: 'thumb' | 'full', signal?: AbortSignal) =>
       blobUrl(`/media-url/${which}?u=${encodeURIComponent(url)}`, signal),
     skills: () => get<{ skills: Skill[]; balance: number | null }>('/skills'),
+    // Content Crew
+    createPlan: (b: { request?: string; items?: unknown[]; title?: string }) => post<{ plan: Plan }>('/plans', b),
+    plans: () => get<{ plans: { id: string; title: string; status: string; count: number; createdAt: string }[] }>('/plans'),
+    plan: (id: string) => get<{ plan: Plan }>(`/plans/${encodeURIComponent(id)}`),
+    updatePlanItem: (id: string, n: number, fields: Partial<PlanItem>) => post<{ plan: Plan }>(`/plans/${encodeURIComponent(id)}/items/${n}`, fields),
+    removePlanItem: (id: string, n: number) => post<{ plan: Plan }>(`/plans/${encodeURIComponent(id)}/items/${n}/remove`, {}),
+    quotePlan: (id: string) => post<PlanQuote>(`/plans/${encodeURIComponent(id)}/quote`, {}),
+    makePlan: (id: string, confirmTotal: number) => post<{ plan: Plan }>(`/plans/${encodeURIComponent(id)}/make`, { confirmTotal }),
+    drafts: () => get<{ drafts: Draft[] }>('/drafts'),
+    editDraft: (id: string, caption: string) => post<{ draft: Draft }>(`/drafts/${encodeURIComponent(id)}`, { caption }),
+    previewDraft: (id: string) => post<{ draft: Draft }>(`/drafts/${encodeURIComponent(id)}/preview`, {}),
+    postDraft: (id: string) => post<{ draft: Draft }>(`/drafts/${encodeURIComponent(id)}/post`, { confirm: true }),
+    deleteDraft: (id: string) => post<{ id: string; deleted: boolean }>(`/drafts/${encodeURIComponent(id)}/delete`, {}),
     tnConfig: () => get<{ durations: number[]; default_duration: number; max_speech_words_by_duration: Record<string, number> }>(
       '/telenovela/config',
     ),

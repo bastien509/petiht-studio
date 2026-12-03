@@ -13,6 +13,7 @@ credentials temp file therefore stays inside the masked folder too.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -92,6 +93,34 @@ class DataStore:
                         tmp.unlink(missing_ok=True)
                         raise
                     time.sleep(0.02)
+
+    @contextlib.contextmanager
+    def lock(self, path: Path, *, wait: float = 10.0, stale: float = 120.0):
+        """A lock shared by the backend and the MCP server (two processes): an O_EXCL lock file.
+        A lock file older than `stale` seconds is from a process that died and is taken over."""
+        lock = path.with_name(path.name + ".lock")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        end = time.time() + wait
+        while True:
+            try:
+                fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                break
+            except FileExistsError:
+                try:
+                    if time.time() - lock.stat().st_mtime > stale:
+                        lock.unlink(missing_ok=True)
+                        continue
+                except FileNotFoundError:
+                    continue
+                if time.time() > end:
+                    raise PetihtError("BUSY", "Petiht Studio is busy with this right now. Try again in a moment.") from None
+                time.sleep(0.05)
+        try:
+            yield
+        finally:
+            lock.unlink(missing_ok=True)
 
     def contained(self, path: Path, base: Path) -> Path:
         p = Path(path).resolve()

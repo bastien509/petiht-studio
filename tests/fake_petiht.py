@@ -77,10 +77,17 @@ class FakePetiht:
     price_bumps: dict = field(default_factory=dict)
     # seconds to wait before answering a media file (a slow download)
     media_delay: float = 0.0
+    # text-to-image (ai/goat/config image_tiers[standard])
+    image_cost_usd: float = 0.08
+    image_cost_agc: float = 8.0
+    # the member may publish posts (user can_publish_posts)
+    can_publish: bool = True
 
     def __post_init__(self) -> None:
         self.requests: list[Rec] = []
         self.media_requests: list[tuple[str, dict[str, str]]] = []  # (path, headers) of media GETs
+        self.posts: list[dict] = []  # what ai/post-to-feed published
+        self.images_made: list[dict] = []  # bodies of ai/goat/generate-image
         self.header_failures: list[str] = []
         self.tokens: set[str] = set()
         self.lock = threading.Lock()
@@ -385,7 +392,56 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
             raise _ok({"status": "failed", "model": "quick-restore", "output_url": None, "error_message": "Image generation failed. Please try again.", "is_video": False})
         out = g.get("out") or f.store_file(f"goat_studio/images/2026/12/goat_image_{f.user_id}_{body['generation_id']}.png", PNG, "image/png")
         g["out"] = out
-        raise _ok({"status": "completed", "model": "quick-restore", "output_url": out, "error_message": None, "width": 1, "height": 1, "is_video": False, "cost": f.restore_cost_usd})
+        raise _ok({"status": "completed", "model": "goat-image-standard" if "prompt" in g else "quick-restore", "output_url": out, "error_message": None, "width": 1, "height": 1, "is_video": False, "cost": f.restore_cost_usd})
+
+    # ---- goat studio text-to-image (goat_studio.php getGoatStudioConfig / goatStudioGenerateImage) ----
+    if path == "ai/goat/config" and method == "GET":
+        tiers = [
+            {"id": "standard", "name": "Standard", "cost": f.image_cost_usd, "cost_agc": f.image_cost_agc},
+            {"id": "quality", "name": "High quality", "cost": round(f.image_cost_usd * 2, 2), "cost_agc": f.image_cost_agc * 2},
+        ]
+        bump = f.price_bumps.pop("image_agc", None)
+        if bump is not None:
+            tiers[0]["cost_agc"] = bump
+        raise _ok({"enabled": True, "ai_gen_credits": f.video_credits, "video_credits": f.video_credits, "image_tiers": tiers,
+                   "aspect_ratios": ["1:1", "16:9", "9:16", "4:3", "3:4"]})
+    if path == "ai/goat/generate-image" and method == "POST":
+        prompt = str(body.get("prompt", "")).strip()
+        if not prompt:
+            raise _err(400, "Please enter a prompt")
+        tier = body.get("tier") if body.get("tier") in ("standard", "quality") else "standard"
+        cost = f.image_cost_agc * (2 if tier == "quality" else 1)
+        if f.video_credits < cost:
+            raise _err(402, "Not enough AI credits or wallet balance")
+        f.video_credits -= cost
+        gid = f.next_id()
+        nth = len(f.goat) + 1
+        f.goat[gid] = {"polls": 0, "image": "", "fail": nth in f.fail_generations, "prompt": prompt}
+        f.images_made.append(dict(body))
+        if path in f.drop_answer_on:
+            raise _Reply(0, drop=True)
+        raise _ok({"generation_id": gid, "cost": f.image_cost_usd, "cost_agc": cost, "payment_method": "vc",
+                   "ai_gen_credits": f.video_credits}, message="Image generation started")
+
+    # ---- post to feed (controller.php postAiToFeed) ----
+    if path == "ai/post-to-feed" and method == "POST":
+        if not f.can_publish:
+            raise _err(403, "You don't have permission to publish posts")
+        typ = str(body.get("type", "")).strip()
+        url = str(body.get("url", "")).strip()
+        if typ not in ("image", "video"):
+            raise _err(500, "Invalid content type")
+        if not url.startswith(("http://", "https://")):
+            raise _err(500, "Invalid or missing URL")
+        if url.replace(f.origin, "") not in f.files:
+            raise _err(500, "Failed to download file")
+        pid = f.next_id()
+        prompt = str(body.get("prompt", "")).strip()
+        f.posts.append({"post_id": pid, "type": typ, "url": url, "text": ("🎨 " + prompt) if prompt else f"🎨 AI Generated {typ.capitalize()}",
+                        "privacy": "public", "body": dict(body)})
+        if path in f.drop_answer_on:
+            raise _Reply(0, drop=True)
+        raise _ok({"post_id": pid, "post": {"post_id": str(pid), "privacy": "public"}})
 
     # ---- video kreyol (petiht pro) ----
     if path == "ai/petiht-pro/generate" and method == "POST":

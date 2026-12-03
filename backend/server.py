@@ -85,6 +85,9 @@ STATUS_FOR = {
     "PRICE_CHANGED": 409, "BAD_API_KEY": 422, "VERIFIED_ONLY": 422, "MEDIA_HOST_NOT_ALLOWED": 422,
     "NOT_ENOUGH_CREDITS": 402, "PETIHT_UNREACHABLE": 502, "PETIHT_ERROR": 502, "PETIHT_TIMEOUT": 504,
     "NO_POSTER": 404,
+    # Content Crew (rules 9, 10)
+    "CONFIRM_TOTAL_REQUIRED": 409, "NOT_PREVIEWED": 409, "CONFIRM_POST_REQUIRED": 409, "ALREADY_POSTED": 409,
+    "CHECK_PETIHT": 409, "NOT_POSTABLE": 422, "BUSY": 409,
 }
 
 
@@ -121,6 +124,8 @@ def _s(body: dict[str, Any], key: str, required: bool = True) -> str | None:
 Handler = Callable[[Studio, dict[str, Any], dict[str, str], dict[str, list[str]]], Any]
 ID = r"(?P<id>[a-z0-9][a-z0-9_-]{5,63})"
 MID = rf"(?P<id>{MEDIA_ID})"  # a local creation or a Petiht gallery item (pp-1 is shorter than ID allows)
+PID = r"(?P<pid>pl-[0-9a-f]{16})"  # a plan
+DID = r"(?P<did>dr-[0-9a-f]{16})"  # a post draft
 
 
 def _health(st: Studio, *_: Any) -> dict[str, Any]:
@@ -160,6 +165,19 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("GET", r"/api/media-url/full", lambda st, b, p, q: _media_answer(st, lambda u: st.media.by_url(u, "full"), (q.get("u") or [""])[0]), 0),
     ("GET", r"/api/brandkit/logo", lambda st, b, p, q: _media(st, st.brandkit.logo_path()), 0),
     ("GET", r"/api/skills", lambda st, b, p, q: st.skills(), 0),
+    # Content Crew: plans (one confirmed total) and post drafts (preview, then Post).
+    ("POST", r"/api/plans", lambda st, b, p, q: {"plan": st.plans.create(request=b.get("request"), items=b.get("items"), title=b.get("title"))}, MAX_JSON),
+    ("GET", r"/api/plans", lambda st, b, p, q: {"plans": st.plans.list()}, 0),
+    ("GET", r"/api/plans/" + PID, lambda st, b, p, q: {"plan": st.plans.get(p["pid"])}, 0),
+    ("POST", r"/api/plans/" + PID + r"/items/(?P<n>\d{1,2})", lambda st, b, p, q: {"plan": st.plans.update_item(p["pid"], p["n"], b)}, MAX_JSON),
+    ("POST", r"/api/plans/" + PID + r"/items/(?P<n>\d{1,2})/remove", lambda st, b, p, q: {"plan": st.plans.remove_item(p["pid"], p["n"])}, MAX_JSON),
+    ("POST", r"/api/plans/" + PID + r"/quote", lambda st, b, p, q: st.plans.quote(p["pid"]), MAX_JSON),
+    ("POST", r"/api/plans/" + PID + r"/make", lambda st, b, p, q: {"plan": st.plans.make(p["pid"], b.get("confirmTotal"))}, MAX_JSON),
+    ("GET", r"/api/drafts", lambda st, b, p, q: st.list_drafts(), 0),
+    ("POST", r"/api/drafts/" + DID, lambda st, b, p, q: {"draft": st.drafts.edit(p["did"], b.get("caption"))}, MAX_JSON),
+    ("POST", r"/api/drafts/" + DID + r"/preview", lambda st, b, p, q: {"draft": st.drafts.preview(p["did"])}, MAX_JSON),
+    ("POST", r"/api/drafts/" + DID + r"/post", lambda st, b, p, q: {"draft": st.drafts.post(p["did"], confirm=b.get("confirm"), via="page")}, MAX_JSON),
+    ("POST", r"/api/drafts/" + DID + r"/delete", lambda st, b, p, q: st.drafts.delete(p["did"]), MAX_JSON),
     ("GET", r"/api/telenovela/config", lambda st, b, p, q: st.tn("config", b), 0),
     ("GET", r"/api/telenovela/series", lambda st, b, p, q: st.tn("series", b), 0),
     ("POST", r"/api/telenovela/(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)",

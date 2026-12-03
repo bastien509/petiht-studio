@@ -58,3 +58,15 @@ def test_nothing_matches():
 def test_accents_and_case_do_not_matter():
     assert route("VIDÉO")["tool"] == route("video")["tool"] == "video"
     assert route("Épisode")["tool"] == "telenovela"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Plan my shop's week: 3 photos and 2 short videos for Boutik Lakay",
+        "Planifie ma semaine : trois photos et deux vidéos",
+        "Fè plan semèn mwen: 4 foto ak 1 videyo",
+    ],
+)
+def test_week_plans_go_to_the_content_crew(text):
+    assert route(text)["tool"] == "plan", route(text)

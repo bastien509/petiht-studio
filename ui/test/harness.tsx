@@ -5,7 +5,7 @@
  * in pytest (tests/test_router.py).
  */
 import { createRoot } from 'react-dom/client'
-import { StudioError, type Creation, type Job, type StudioApi } from '../src/api'
+import { StudioError, type Creation, type Draft, type Job, type Plan, type PlanItem, type PlanQuote, type StudioApi } from '../src/api'
 import StudioPage from '../src/StudioPage'
 
 // Stand-in pictures (sky, sun, hills) for media in the harness; each item gets its own sky.
@@ -65,9 +65,53 @@ const EPISODES = [
   { id: 21, series_id: 3, number: 1, status: 'done', idea: '', title: 'Ti Jan an reta', scene: 'The lakou at noon.', lines: [], video_url: 'https://petiht.com/content/uploads/petiht_pro/ep1.mp4', error_message: '' },
   { id: 22, series_id: 3, number: 2, status: 'draft', idea: '', title: '', scene: '', lines: [], video_url: '', error_message: '' },
 ]
+// Content Crew: a plan of 3 photos (8 credits each) and 2 videos (57 each), and two drafts.
+// window.__plan records what the page sent: the total it confirmed, previews and posts.
+const record = ((window as unknown as { __plan: Record<string, unknown[]> }).__plan = { make: [], preview: [], post: [], edit: [] } as Record<string, unknown[]>)
+const planItem = (n: number, tool: 'photo' | 'video', day: string): PlanItem => ({
+  n, tool, day, prompt: tool === 'photo' ? `Bright product photo for Boutik Lakay, item ${n + 1}` : `A short promo video of Boutik Lakay, part ${n - 2}`,
+  captionHt: 'Vin wè nou nan Boutik Lakay!', caption: 'Come see us at Boutik Lakay!', duration: tool === 'video' ? 10 : undefined,
+  aspect: tool === 'photo' ? '1:1' : '9:16', status: 'planned', jobId: null, draftId: null, error: null,
+})
+let thePlan: Plan = {
+  id: 'pl-0000000000000001', title: 'Boutik Lakay · week', request: '', status: 'planned', createdAt: '', confirmedTotal: null,
+  items: [planItem(0, 'photo', 'mon'), planItem(1, 'photo', 'wed'), planItem(2, 'photo', 'fri'), planItem(3, 'video', 'tue'), planItem(4, 'video', 'sat')],
+}
+const quotePlan = async () => {
+  const items = thePlan.items.filter((i) => i.status === 'planned').map((i) => ({ n: i.n, tool: i.tool, credits: i.tool === 'photo' ? 8 : 57, usd: null }))
+  return { planId: thePlan.id, items, count: items.length, total: items.reduce((s, i) => s + i.credits, 0), label: "Sum of Petiht's prices" } as PlanQuote
+}
+let drafts: Draft[] = [
+  { id: 'dr-0000000000000001', creationId: 'cr-0000000000000000', kind: 'photo', title: 'Boutik Lakay · Monday', caption: 'Vin wè nou nan Boutik Lakay!\nCome see us at Boutik Lakay!', privacy: 'public', status: 'draft', previewed: false, postable: true, postUrl: null, createdAt: '', source: {}, error: null },
+  { id: 'dr-0000000000000002', creationId: 'cr-0000000000000005', kind: 'video', title: 'Market video', caption: 'Mache Jakmel', privacy: 'public', status: 'posted', previewed: true, postable: true, postUrl: 'https://petiht.com/posts/77', createdAt: '', source: {}, error: null },
+]
+const setDraft = (id: string, over: Partial<Draft>) => {
+  drafts = drafts.map((d) => (d.id === id ? { ...d, ...over } : d))
+  return { draft: drafts.find((d) => d.id === id)! }
+}
+const contentCrew = {
+  createPlan: async (b: { request?: string }) => ((thePlan = { ...thePlan, request: b.request ?? '' }), { plan: thePlan }),
+  plans: async () => ({ plans: [] }),
+  plan: async () => ({ plan: thePlan }),
+  updatePlanItem: async (_id: string, n: number, f: Partial<PlanItem>) => ((thePlan = { ...thePlan, items: thePlan.items.map((i) => (i.n === n ? { ...i, ...f } : i)) }), { plan: thePlan }),
+  removePlanItem: async (_id: string, n: number) => ((thePlan = { ...thePlan, items: thePlan.items.filter((i) => i.n !== n) }), { plan: thePlan }),
+  quotePlan,
+  makePlan: async (_id: string, confirmTotal: number) => {
+    record.make!.push(confirmTotal)
+    thePlan = { ...thePlan, status: 'making', confirmedTotal: confirmTotal, items: thePlan.items.map((i) => ({ ...i, status: 'making' as const })) }
+    return { plan: thePlan }
+  },
+  drafts: async () => ({ drafts }),
+  // The preview answer takes a moment, so the test can see Post disabled until it is recorded.
+  previewDraft: async (id: string) => (record.preview!.push(id), await new Promise((r) => setTimeout(r, 700)), setDraft(id, { previewed: true })),
+  editDraft: async (id: string, caption: string) => (record.edit!.push(caption), setDraft(id, { caption, previewed: false })),
+  postDraft: async (id: string) => (record.post!.push(id), setDraft(id, { status: 'posted', postUrl: 'https://petiht.com/posts/78' })),
+  deleteDraft: never,
+}
+
 const route = async (text: string) => {
   const s = text.toLowerCase()
-  const tool = /vid(e|é)o|videyo/.test(s) ? 'video' : /restor|repare/.test(s) ? 'restore' : null
+  const tool = /\bplan\b/.test(s) ? 'plan' : /vid(e|é)o|videyo/.test(s) ? 'video' : /restor|repare/.test(s) ? 'restore' : null
   const m = s.match(/\b(5|8|10|15) ?(s|second|seconds|secondes|segonn)\b/)
   return { tool, hints: m ? { duration: Number(m[1]) } : {}, matched: [] } as Awaited<ReturnType<StudioApi['route']>>
 }
@@ -114,6 +158,7 @@ const fake = {
   saveSettings: never, forgetKeys: never, signIn: never, twoFactor: never, signOut: never,
   keepCopy: never, deleteLocal: never, saveBrandkit: never, logoUrl: never,
   tnSeriesSave: never, tnSeriesDelete: never, tnCharacterSave: never, tnCharacterDelete: never,
+  ...contentCrew,
 } as unknown as StudioApi
 
 // pollMs 900: the active job makes the page poll; the test checks the gallery does not reload with it.

@@ -7,9 +7,10 @@
  * (gridAutoRows: max-content), the fix Dokiman Desk found for squeezed sections.
  * Checked in a real browser by test/layout.test.mjs.
  */
-import { Brush, Clapperboard, Coins, Film, LogIn, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
+import { Brush, CalendarDays, Clapperboard, Coins, Film, LogIn, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toStudioError, type Job, type Lang, type RouteResult, type Status, type StudioApi, type Tool } from './api'
+import { DraftsSection, PlanPanel } from './content'
 import { Gallery } from './gallery'
 import { errorText, LANG_NAMES, LANGS, translator, type MessageKey, type T } from './i18n'
 import { BrandKitPanel, RestorePanel, SkillsPanel, type Ctx } from './panels'
@@ -38,6 +39,7 @@ const TOOLS: { id: Tool; icon: typeof Wand2; key: MessageKey }[] = [
   { id: 'telenovela', icon: Clapperboard, key: 'tool.telenovela' },
   { id: 'skills', icon: Sparkles, key: 'tool.skills' },
   { id: 'brandkit', icon: Brush, key: 'tool.brandkit' },
+  { id: 'plan', icon: CalendarDays, key: 'tool.plan' },
 ]
 
 export interface PageProps {
@@ -66,6 +68,8 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
   const [jobs, setJobs] = useState<Job[]>([])
   const [brandSuffix, setBrandSuffix] = useState('')
   const [galleryKey, setGalleryKey] = useState(0)
+  const [draftsKey, setDraftsKey] = useState(0)
+  const bumpDrafts = useCallback(() => setDraftsKey((k) => k + 1), [])
   const [pickHint, setPickHint] = useState(false)
   const panelRef = useRef<HTMLElement>(null)
   const settingsRef = useRef<HTMLElement>(null)
@@ -318,10 +322,13 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
             {tool === 'telenovela' && <TelenovelaPanel ctx={ctx} initialPrompt={panelPrompt} />}
             {tool === 'skills' && <SkillsPanel ctx={ctx} />}
             {tool === 'brandkit' && <BrandKitPanel ctx={ctx} onSaved={setBrandSuffix} />}
+            {tool === 'plan' && <PlanPanel ctx={ctx} initialPrompt={panelPrompt} onDraftsChanged={bumpDrafts} />}
           </section>
         )}
 
         {jobs.length > 0 && <JobsStrip t={t} jobs={jobs} />}
+
+        {status?.signedIn && <DraftsSection t={t} studio={studio} refreshKey={galleryKey + draftsKey} retryMs={mediaRetryMs} />}
 
         <Gallery t={t} studio={studio} refreshKey={galleryKey} signedIn={!!status?.signedIn} retryMs={mediaRetryMs} />
       </div>

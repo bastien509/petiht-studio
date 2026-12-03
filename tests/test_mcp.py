@@ -67,7 +67,8 @@ def test_lists_the_five_tools(mcp):
     tools = mcp.rpc("tools/list")["result"]["tools"]
     names = [t["name"] for t in tools]
     assert "Kreyòl" in next(t for t in tools if t["name"] == "petiht_make_video")["description"]  # UTF-8 on the wire
-    assert names == ["petiht_credits", "petiht_restore_photo", "petiht_make_video", "petiht_job_status", "petiht_list_creations"]
+    assert names[:5] == ["petiht_credits", "petiht_restore_photo", "petiht_make_video", "petiht_job_status", "petiht_list_creations"]
+    assert {"petiht_plan_content", "petiht_make_plan", "petiht_list_drafts", "petiht_post_draft"} <= set(names)
 
 
 def test_credits(mcp):
@@ -131,3 +132,40 @@ def test_bad_inputs(mcp, tmp_path):
     assert err and out["code"] == "BAD_IMAGE"
     assert mcp.rpc("tools/call", {"name": "rm_rf", "arguments": {}})["error"]["code"] == -32602
     assert mcp.rpc("no/such")["error"]["code"] == -32601
+
+
+def test_content_crew_tools(mcp, fake, data_dir):
+    import time
+
+    st = Studio(data_dir)
+    st.save_brandkit({"name": "Boutik Lakay", "slogan": "Bèl kalite."})
+    st.close()
+    err, plan = mcp.tool("petiht_plan_content", request="2 photos and 1 short video for Boutik Lakay")
+    assert not err and plan["total_credits"] == 2 * 8 + 55 and len(plan["items"]) == 3
+    assert "confirm_total=71" in plan["how_to_confirm"]
+    assert fake.calls("ai/goat/generate-image") == [] and fake.calls("ai/petiht-pro/generate") == []
+    err, out = mcp.tool("petiht_make_plan", plan_id=plan["plan_id"])
+    assert err and out["code"] == "CONFIRM_TOTAL_REQUIRED" and out["extra"]["total"] == 71.0
+    err, out = mcp.tool("petiht_make_plan", plan_id=plan["plan_id"], confirm_total=70)
+    assert err and out["code"] == "PRICE_CHANGED"
+    assert fake.calls("ai/goat/generate-image") == []
+    # The agent may write the items itself.
+    err, own = mcp.tool("petiht_plan_content", title="Agent week", items=[{"tool": "photo", "prompt": "A shop sign", "captionHt": "Nou louvri!"}])
+    assert not err and own["total_credits"] == 8.0 and own["items"][0]["captionHt"] == "Nou louvri!"
+    err, out = mcp.tool("petiht_make_plan", plan_id=own["plan_id"], confirm_total=8)
+    assert not err and out["items"][0]["status"] == "making"
+    for _ in range(300):
+        err, ds = mcp.tool("petiht_list_drafts")
+        if ds["drafts"]:
+            break
+        time.sleep(0.03)
+    [d] = ds["drafts"]
+    assert d["caption"] == "Nou louvri!" and d["status"] == "draft" and d["file"] and not d["previewed_in_page"]
+    err, out = mcp.tool("petiht_post_draft", draft_id=d["draft_id"])
+    assert not err and out["posted"] is False and out["preview"]["caption"] == "Nou louvri!" and fake.posts == []
+    err, out = mcp.tool("petiht_post_draft", draft_id=d["draft_id"], confirm_post=True, caption="Nou louvri")
+    assert err and out["code"] == "NOT_PREVIEWED" and fake.posts == []
+    err, out = mcp.tool("petiht_post_draft", draft_id=d["draft_id"], confirm_post=True, caption="Nou louvri!")
+    assert not err and out["posted"] is True and len(fake.posts) == 1
+    err, out = mcp.tool("petiht_post_draft", draft_id=d["draft_id"], confirm_post=True, caption="Nou louvri!")
+    assert err and out["code"] == "ALREADY_POSTED" and len(fake.posts) == 1
