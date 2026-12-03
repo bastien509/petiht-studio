@@ -5,7 +5,7 @@
  * in pytest (tests/test_router.py).
  */
 import { createRoot } from 'react-dom/client'
-import { StudioError, type Archive, type ArchiveItem, type Creation, type Draft, type Job, type Plan, type PlanItem, type PlanQuote, type Schedule, type ScheduleInput, type ScheduleRun, type StudioApi } from '../src/api'
+import { StudioError, type Archive, type ArchiveItem, type Creation, type Draft, type Room, type RoomOutline, type Job, type Plan, type PlanItem, type PlanQuote, type Schedule, type ScheduleInput, type ScheduleRun, type StudioApi } from '../src/api'
 import StudioPage from '../src/StudioPage'
 
 // Stand-in pictures (sky, sun, hills) for media in the harness; each item gets its own sky.
@@ -207,6 +207,47 @@ const archiveApi = {
   shareFileUrl: async () => 'data:text/html,<p>album</p>',
 }
 
+// Writers' Room: a room for SERIES with 10 outlines; window.__room records creates, checks, writes, the
+// season's confirmed total and the season page. Writing and making finish on the next poll.
+const rrec = ((window as unknown as { __room: Record<string, unknown[]> }).__room = { create: [], check: [], write: [], make: [], page: [], outline: [] } as Record<string, unknown[]>)
+const ARC = ['The world and the people', 'Trouble arrives', 'First choices', 'A secret', 'The turn', 'Consequences', 'New alliances', 'The crisis', 'The big choice', 'The ending']
+let theRoom: Room | null = null
+const putRoom = (r: Room) => ((theRoom = r), { room: r })
+const roomApi = {
+  rooms: async () => ({ rooms: theRoom ? [{ id: theRoom.id, title: theRoom.title, seriesId: 3, written: theRoom.outlines.filter((o) => o.status === 'written').length, season: theRoom.season.status }] : [] }),
+  createRoom: async (seriesId: number, duration: number, resolution: string) => {
+    rrec.create!.push({ seriesId, duration, resolution })
+    return putRoom({
+      id: 'rm-0000000000000001', seriesId, title: SERIES.title, duration, resolution, aspect: '9:16',
+      bible: { logline: '', setting: SERIES.setting, rules: [], characters: CAST.map((c) => ({ name: c.name, tag: c.tag, description: c.description, voice: c.voice, personality: c.personality, leavesAfter: null })) },
+      outlines: ARC.map((title, i) => ({ n: i + 1, title, arc: 'Setup: who they are and what they want.', idea: `${i % 2 ? '@TiJan' : '@Grann'} ak ${i % 2 ? '@Grann' : '@TiJan'} nan lakou a.`,
+        status: 'outline', scene: '', lines: [], creationId: null, error: null })),
+      season: { status: 'idle', unit: null, confirmedTotal: null, reason: null },
+    })
+  },
+  room: async () => {
+    const r = theRoom!
+    if (r.outlines.some((o) => o.status === 'writing'))
+      return putRoom({ ...r, outlines: r.outlines.map((o) => (o.status === 'writing' ? { ...o, status: 'written', scene: `Lakou a nan Jakmel. ${o.idea}`, lines: [{ tag: '@Grann', line: 'Ou an reta ankò!' }, { tag: '@TiJan', line: 'Padon Grann.' }] } : o)) })
+    if (r.season.status === 'running')
+      return putRoom({ ...r, season: { ...r.season, status: 'done' }, outlines: r.outlines.map((o) => (o.status === 'queued' ? { ...o, status: 'done' } : o)) })
+    return { room: r }
+  },
+  saveBible: async (_id: string, b: Partial<Room['bible']>) => putRoom({ ...theRoom!, bible: { ...theRoom!.bible, ...b } }),
+  saveOutline: async (_id: string, n: number, f: Partial<RoomOutline>) => (rrec.outline!.push({ n, ...f }), putRoom({ ...theRoom!, outlines: theRoom!.outlines.map((o) => (o.n === n ? { ...o, ...f } : o)) })),
+  checkRoom: async () => (rrec.check!.push(1), { issues: [
+    { code: 'UNKNOWN_TAG', n: 3, tag: '@Lili', text: 'Episode 3: @Lili is not in the bible.' },
+    { code: 'OVER_WORD_BUDGET', n: 1, words: 30, max: 25, text: 'Episode 1: 30 spoken words; a 10 s episode takes up to 25.' },
+  ], skipped: [], wordBudget: 25 }),
+  writeRoom: async (_id: string, eps?: number[]) => (rrec.write!.push(eps ?? 'all'), putRoom({ ...theRoom!, outlines: theRoom!.outlines.map((o) => (!eps || eps.includes(o.n) ? { ...o, status: 'writing' } : o)) })),
+  quoteSeason: async () => { const n = theRoom!.outlines.filter((o) => o.status === 'written').length; return { count: n, unit: 124, total: 124 * n, label: '' } },
+  makeSeason: async (id: string, confirmTotal: number) => (rrec.make!.push({ id, confirmTotal }), putRoom({ ...theRoom!, season: { status: 'running', unit: 124, confirmedTotal: confirmTotal, reason: null },
+    outlines: theRoom!.outlines.map((o) => (o.status === 'written' ? { ...o, status: 'queued' } : o)) })),
+  stopSeason: never,
+  seasonPage: async (id: string, b: { title: string; parts: string[] }) => (rrec.page!.push({ id, ...b }), { page: { title: b.title, parts: b.parts, artifact: { slug: 'petiht-season-1', name: b.title }, artifactError: null } }),
+  seasonPageUrl: async () => 'data:text/html,<p>season</p>',
+}
+
 const route = async (text: string) => {
   const s = text.toLowerCase()
   if (/^every monday/.test(s)) return { tool: 'schedules', hints: { days: ['mon'], time: '08:00' }, matched: [] } as Awaited<ReturnType<StudioApi['route']>>
@@ -260,6 +301,7 @@ const fake = {
   ...contentCrew,
   ...scheduleApi,
   ...archiveApi,
+  ...roomApi,
 } as unknown as StudioApi
 
 // pollMs 900: the active job makes the page poll; the test checks the gallery does not reload with it.

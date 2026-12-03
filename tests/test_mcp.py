@@ -170,3 +170,36 @@ def test_content_crew_tools(mcp, fake, data_dir):
     assert not err and out["posted"] is True and len(fake.posts) == 1
     err, out = mcp.tool("petiht_post_draft", draft_id=d["draft_id"], confirm_post=True, caption="Nou louvri!")
     assert err and out["code"] == "ALREADY_POSTED" and len(fake.posts) == 1
+
+
+def test_writers_room_tools(mcp, fake, data_dir):
+    import time
+
+    from test_room import series
+
+    fake.write_varies = True
+    st = Studio(data_dir, poll_scale=0.0)
+    rid = st.rooms.create(series(st))["id"]
+    st.close()
+    err, rooms = mcp.tool("petiht_room_list")
+    assert not err and [r["id"] for r in rooms["rooms"]] == [rid]
+    err, r = mcp.tool("petiht_room_get", room_id=rid)
+    assert not err and r["word_budget"] == 27 and len(r["outlines"]) == 10 and r["bible"]["characters"][0]["tag"] == "@Grann"
+    err, r = mcp.tool("petiht_room_save_bible", room_id=rid, logline="Yon fanmi, yon lakou, yon sekrè.", rules=["@Grann pa janm kite Jakmel."])
+    assert not err and r["bible"]["logline"].startswith("Yon fanmi")
+    err, r = mcp.tool("petiht_room_save_outlines", room_id=rid, outlines=[{"n": 1, "idea": "@Grann ak @Lili nan mache a."}])
+    assert not err and r["outlines"][0]["idea"].startswith("@Grann ak @Lili")
+    err, chk = mcp.tool("petiht_room_check", room_id=rid)
+    assert not err and any(i["code"] == "UNKNOWN_TAG" and i["n"] == 1 for i in chk["issues"])
+    mcp.tool("petiht_room_save_outlines", room_id=rid, outlines=[{"n": 1, "idea": "@Grann nan mache a."}])
+    err, w = mcp.tool("petiht_room_write", room_id=rid, episodes=[1, 2])
+    assert not err and "free" in w["message"]
+    for _ in range(300):
+        err, r = mcp.tool("petiht_room_get", room_id=rid)
+        if all(o["status"] == "written" for o in r["outlines"][:2]):
+            break
+        time.sleep(0.03)
+    assert [o["status"] for o in r["outlines"][:2]] == ["written", "written"] and r["outlines"][0]["lines"]
+    assert fake.calls("ai/telenovela/episode-generate") == []  # agents never make a paid video
+    tools = {t["name"]: t for t in mcp.rpc("tools/list")["result"]["tools"]}
+    assert not any("confirm" in json.dumps(tools[n]["inputSchema"]) for n in tools if n.startswith("petiht_room_"))

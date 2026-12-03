@@ -55,7 +55,7 @@ def call(base, method, path, body=None, signed=True, secret=PROXY_SECRET, raw_an
 
 def concrete(rx):
     out = (rx.replace(server.MID, "pp-1").replace(server.PID, "pl-0123456789abcdef").replace(server.DID, "dr-0123456789abcdef")
-             .replace(server.SID, "sc-0123456789abcdef").replace(server.AID, "ar-0123456789abcdef")
+             .replace(server.SID, "sc-0123456789abcdef").replace(server.AID, "ar-0123456789abcdef").replace(server.RID, "rm-0123456789abcdef")
              .replace("(?P<n>\\d{1,2})", "0").replace("(?P<n>\\d{1,3})", "0")
              .replace("(?P<id>[a-z0-9][a-z0-9_-]{5,63})", "cr-0123456789abcdef")
               .replace("(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)", "series-get"))
@@ -282,6 +282,37 @@ def test_archive_routes(app, fake):
     s, raw, h = call(base, "GET", f"/api/archives/{aid}/share/file", raw_answer=True)
     assert s == 200 and b"Granp\xc3\xa8" in raw and raw.startswith(b"<!doctype html>")
     assert call(base, "POST", f"/api/archives/{aid}/delete", {})[1]["deleted"] is True
+
+
+def test_room_routes(app, fake):
+    from test_room import series
+
+    base, st = app
+    st.account.save_settings(baseUrl=fake.base_url, apiKey=API_KEY, apiSecret=API_SECRET)
+    st.account.sign_in(USERNAME, PASSWORD)
+    fake.write_varies = True
+    sid = series(st, names=("Grann", "TiJan"))
+    s, out, _ = call(base, "POST", "/api/rooms", {"seriesId": sid, "duration": 5, "resolution": "360p"})
+    assert s == 200 and len(out["room"]["outlines"]) == 10
+    rid = out["room"]["id"]
+    assert call(base, "POST", f"/api/rooms/{rid}/outlines/1", {"title": "Mango"})[1]["room"]["outlines"][0]["title"] == "Mango"
+    assert call(base, "POST", f"/api/rooms/{rid}/check", {})[1]["issues"] == []
+    assert call(base, "POST", f"/api/rooms/{rid}/write", {"episodes": [1]})[0] == 200
+    for _ in range(300):
+        room = call(base, "GET", f"/api/rooms/{rid}")[1]["room"]
+        if room["outlines"][0]["status"] == "written":
+            break
+        time.sleep(0.03)
+    assert room["outlines"][0]["status"] == "written"
+    assert call(base, "POST", f"/api/rooms/{rid}/season/quote", {})[1] == {"count": 1, "unit": 41.0, "total": 41.0,
+                                                                         "label": "1 × Petiht's price for one 5 s 360p episode"}
+    s, out, _ = call(base, "POST", f"/api/rooms/{rid}/season/make", {})
+    assert (s, out["code"]) == (409, "CONFIRM_TOTAL_REQUIRED")
+    s, out, _ = call(base, "POST", f"/api/rooms/{rid}/page", {"parts": ["bible", "scripts"]})
+    assert s == 200 and out["page"]["parts"] == ["bible", "scripts"]
+    s, raw, _ = call(base, "GET", f"/api/rooms/{rid}/page/file", raw_answer=True)
+    assert s == 200 and raw.startswith(b"<!doctype html>") and b"@Grann" in raw
+    assert call(base, "POST", f"/api/rooms/{rid}/delete", {})[1]["deleted"] is True
 
 
 def test_body_caps_and_bad_json(app):

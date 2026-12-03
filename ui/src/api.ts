@@ -274,6 +274,49 @@ export interface ArchiveQuote {
   label: string
 }
 
+/** Writers' Room */
+export interface RoomCharacter {
+  name: string
+  tag: string
+  description: string
+  voice: string
+  personality: string
+  leavesAfter: number | null
+}
+
+export interface RoomOutline {
+  n: number
+  title: string
+  arc: string
+  idea: string
+  status: 'outline' | 'writing' | 'written' | 'queued' | 'making' | 'done' | 'failed' | 'unknown'
+  scene: string
+  lines: { tag: string; line: string }[]
+  creationId: string | null
+  error: { code: string; message: string } | null
+}
+
+export interface Room {
+  id: string
+  seriesId: number
+  title: string
+  duration: number
+  resolution: string
+  aspect: string
+  bible: { logline: string; setting: string; rules: string[]; characters: RoomCharacter[] }
+  outlines: RoomOutline[]
+  season: { status: 'idle' | 'running' | 'stopped' | 'price-changed' | 'done' | 'partly-done'; unit: number | null; confirmedTotal: number | null; reason: { code: string; message: string } | null }
+}
+
+export interface RoomIssue {
+  code: string
+  n: number | null
+  tag?: string
+  words?: number
+  max?: number
+  text: string
+}
+
 export class StudioError extends Error {
   readonly code: string
   readonly extra: Record<string, unknown>
@@ -409,6 +452,22 @@ export function studioApi(api: AppApi) {
     shareArchive: (id: string, b: { title: string; intro: string; items: { n: number; caption: string }[] }) =>
       post<{ share: NonNullable<Archive['share']> }>(`/archives/${encodeURIComponent(id)}/share`, b),
     shareFileUrl: (id: string) => blobUrl(`/archives/${encodeURIComponent(id)}/share/file`),
+    // Writers' Room
+    rooms: () => get<{ rooms: { id: string; title: string; seriesId: number; written: number; season: string }[] }>('/rooms'),
+    room: (id: string) => get<{ room: Room }>(`/rooms/${encodeURIComponent(id)}`),
+    createRoom: (seriesId: number, duration: number, resolution: string) => post<{ room: Room }>('/rooms', { seriesId, duration, resolution }),
+    saveBible: (id: string, b: Partial<Room['bible']> & { title?: string }) => post<{ room: Room }>(`/rooms/${encodeURIComponent(id)}/bible`, b),
+    saveOutline: (id: string, n: number, f: Partial<Pick<RoomOutline, 'title' | 'arc' | 'idea' | 'scene' | 'lines'>>) =>
+      post<{ room: Room }>(`/rooms/${encodeURIComponent(id)}/outlines/${n}`, f),
+    checkRoom: (id: string) => post<{ issues: RoomIssue[]; skipped: string[]; wordBudget: number | null }>(`/rooms/${encodeURIComponent(id)}/check`, {}),
+    writeRoom: (id: string, episodes?: number[]) => post<{ room: Room }>(`/rooms/${encodeURIComponent(id)}/write`, episodes ? { episodes } : {}),
+    quoteSeason: (id: string) => post<ArchiveQuote>(`/rooms/${encodeURIComponent(id)}/season/quote`, {}),
+    makeSeason: (id: string, confirmTotal: number) => post<{ room: Room }>(`/rooms/${encodeURIComponent(id)}/season/make`, { confirmTotal }),
+    stopSeason: (id: string) => post<{ room: Room }>(`/rooms/${encodeURIComponent(id)}/season/stop`, {}),
+    seasonPage: (id: string, b: { title: string; parts: string[] }) =>
+      post<{ page: { title: string; parts: string[]; artifact: { slug: string; name: string } | null; artifactError: { code: string; message: string } | null } }>(
+        `/rooms/${encodeURIComponent(id)}/page`, b),
+    seasonPageUrl: (id: string) => blobUrl(`/rooms/${encodeURIComponent(id)}/page/file`),
     // Scheduled drops
     schedules: () => get<{ schedules: Schedule[]; lastCheck: string | null; spentLabel: string }>('/schedules'),
     quoteSchedule: (schedule: Partial<ScheduleInput>) => post<{ credits: number; usd: number | null; source: string }>('/schedules/quote', { schedule }),

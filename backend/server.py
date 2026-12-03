@@ -130,6 +130,7 @@ PID = r"(?P<pid>pl-[0-9a-f]{16})"  # a plan
 DID = r"(?P<did>dr-[0-9a-f]{16})"  # a post draft
 SID = r"(?P<sid>sc-[0-9a-f]{16})"  # a schedule
 AID = r"(?P<aid>ar-[0-9a-f]{16})"  # a family archive
+RID = r"(?P<rid>rm-[0-9a-f]{16})"  # a writers' room
 
 
 def _health(st: Studio, *_: Any) -> dict[str, Any]:
@@ -207,6 +208,22 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("POST", r"/api/archives/" + AID + r"/memory", lambda st, b, p, q: st.archives.memory(p["aid"], b, b.get("confirmPrice")), MAX_JSON),
     ("POST", r"/api/archives/" + AID + r"/share", lambda st, b, p, q: st.archives.share(p["aid"], b, st.gateway), MAX_JSON),
     ("GET", r"/api/archives/" + AID + r"/share/file", lambda st, b, p, q: File(st.archives.share_file(p["aid"]), "text/html; charset=utf-8"), 0),
+    # Telenovela Writers' Room: bible, outlines, continuity, free writing, one-total season, season page.
+    ("GET", r"/api/rooms", lambda st, b, p, q: {"rooms": st.rooms.list()}, 0),
+    ("POST", r"/api/rooms", lambda st, b, p, q: {"room": st.rooms.create(b.get("seriesId"), duration=b.get("duration", 10),
+                                                                         resolution=b.get("resolution", "720p"), aspect=b.get("aspect", "9:16"))}, MAX_JSON),
+    ("GET", r"/api/rooms/" + RID, lambda st, b, p, q: {"room": st.rooms.get(p["rid"])}, 0),
+    ("POST", r"/api/rooms/" + RID + r"/bible", lambda st, b, p, q: {"room": st.rooms.save_bible(p["rid"], b)}, MAX_JSON),
+    ("POST", r"/api/rooms/" + RID + r"/outlines", lambda st, b, p, q: {"room": st.rooms.save_outlines(p["rid"], b.get("outlines"))}, MAX_JSON),
+    ("POST", r"/api/rooms/" + RID + r"/outlines/(?P<n>\d{1,2})", lambda st, b, p, q: {"room": st.rooms.update_outline(p["rid"], p["n"], b)}, MAX_JSON),
+    ("POST", r"/api/rooms/" + RID + r"/check", lambda st, b, p, q: st.rooms.check(p["rid"]), MAX_JSON),
+    ("POST", r"/api/rooms/" + RID + r"/write", lambda st, b, p, q: {"room": st.rooms.write(p["rid"], b.get("episodes"))}, MAX_JSON),
+    ("POST", r"/api/rooms/" + RID + r"/season/quote", lambda st, b, p, q: st.rooms.quote_season(p["rid"]), MAX_JSON),
+    ("POST", r"/api/rooms/" + RID + r"/season/make", lambda st, b, p, q: {"room": st.rooms.make_season(p["rid"], b.get("confirmTotal"))}, MAX_JSON),
+    ("POST", r"/api/rooms/" + RID + r"/season/stop", lambda st, b, p, q: {"room": st.rooms.stop(p["rid"])}, MAX_JSON),
+    ("POST", r"/api/rooms/" + RID + r"/page", lambda st, b, p, q: st.rooms.season_page(p["rid"], b, st.gateway), MAX_JSON),
+    ("GET", r"/api/rooms/" + RID + r"/page/file", lambda st, b, p, q: File(st.rooms.page_file(p["rid"]), "text/html; charset=utf-8"), 0),
+    ("POST", r"/api/rooms/" + RID + r"/delete", lambda st, b, p, q: st.rooms.delete(p["rid"]), MAX_JSON),
     ("GET", r"/api/telenovela/config", lambda st, b, p, q: st.tn("config", b), 0),
     ("GET", r"/api/telenovela/series", lambda st, b, p, q: st.tn("series", b), 0),
     ("POST", r"/api/telenovela/(?P<action>series-get|series-save|series-delete|character-save|character-delete|episode-new|episode-save)",
@@ -338,6 +355,7 @@ def main() -> None:
     studio = Studio(data_dir(), owner="server")
     studio.jobs.resume_all()
     studio.archives.resume_all()  # after the jobs: a batch goes on where it stopped (family-archive FA2.5)
+    studio.rooms.resume_all()  # the same for a season being written or made (writers-room WR4.2)
     logger.info("%s backend on 127.0.0.1:%d (host gaps=%s)", APP_NAME, port, HOST_GAPS)
     Server(("127.0.0.1", port), make_handler(studio)).serve_forever()
 

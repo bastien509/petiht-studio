@@ -1,6 +1,6 @@
 import { activeLocale, useAppApi, useChatLauncher } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Bot, Brush, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, Images, Loader2, LogIn, LogOut, Maximize2, Pause, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Square, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BookOpen, Bot, Brush, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, Images, ListChecks, Loader2, LogIn, LogOut, Maximize2, Pause, PenLine, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Square, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
 var API_BASE = "/apps/petiht-studio/api";
@@ -147,6 +147,22 @@ function studioApi(api) {
 		}),
 		shareArchive: (id, b) => post(`/archives/${encodeURIComponent(id)}/share`, b),
 		shareFileUrl: (id) => blobUrl(`/archives/${encodeURIComponent(id)}/share/file`),
+		rooms: () => get("/rooms"),
+		room: (id) => get(`/rooms/${encodeURIComponent(id)}`),
+		createRoom: (seriesId, duration, resolution) => post("/rooms", {
+			seriesId,
+			duration,
+			resolution
+		}),
+		saveBible: (id, b) => post(`/rooms/${encodeURIComponent(id)}/bible`, b),
+		saveOutline: (id, n, f) => post(`/rooms/${encodeURIComponent(id)}/outlines/${n}`, f),
+		checkRoom: (id) => post(`/rooms/${encodeURIComponent(id)}/check`, {}),
+		writeRoom: (id, episodes) => post(`/rooms/${encodeURIComponent(id)}/write`, episodes ? { episodes } : {}),
+		quoteSeason: (id) => post(`/rooms/${encodeURIComponent(id)}/season/quote`, {}),
+		makeSeason: (id, confirmTotal) => post(`/rooms/${encodeURIComponent(id)}/season/make`, { confirmTotal }),
+		stopSeason: (id) => post(`/rooms/${encodeURIComponent(id)}/season/stop`, {}),
+		seasonPage: (id, b) => post(`/rooms/${encodeURIComponent(id)}/page`, b),
+		seasonPageUrl: (id) => blobUrl(`/rooms/${encodeURIComponent(id)}/page/file`),
 		schedules: () => get("/schedules"),
 		quoteSchedule: (schedule) => post("/schedules/quote", { schedule }),
 		createSchedule: (schedule, confirmPrice) => post("/schedules", {
@@ -663,7 +679,84 @@ var en_default = {
 	"arch.shareSave": "Save the share page",
 	"arch.sharing": "Saving…",
 	"arch.download": "Download the page",
-	"arch.tooLarge": "The page would be larger than 20 MB. Choose fewer photos."
+	"arch.tooLarge": "The page would be larger than 20 MB. Choose fewer photos.",
+	"tool.room": "Writers' Room",
+	"room.intro": "Plan a whole Kreyòl telenovela season for one of your Petiht series: the series bible, 10 episodes with an arc, a continuity check, and free writing with Petiht. Kiro Crew agents (writer, director, Kreyòl coach) can work on it with you in chat. Making the videos costs credits: one total, one yes.",
+	"room.saved": "Saved rooms",
+	"room.pick": "Choose a room",
+	"room.writtenN": "{n} written",
+	"room.new": "New season",
+	"room.noSeries": "Make a series with its cast in Telenovela first.",
+	"room.series": "Series",
+	"room.pickSeries": "Choose a series",
+	"room.castN": "{n} characters",
+	"room.resolution": "Video quality",
+	"room.create": "Start the room (free)",
+	"room.other": "Another room",
+	"room.agent.petiht-writer": "Plan with the writer",
+	"room.agent.petiht-director": "Scenes with the director",
+	"room.agent.petiht-kreyol-coach": "Dialogue with the Kreyòl coach",
+	"room.agentsHint": "Each button opens a Kiro Crew chat with that agent for this room. They change the bible and the outlines here; they never make a paid video.",
+	"room.chatMessage": "Writers' Room {id} for the telenovela \"{title}\". Read it with petiht_room_get and help me with this season.",
+	"room.bibleSaved": "Bible saved.",
+	"room.episodes": "Episodes",
+	"room.check": "Check continuity",
+	"room.writeAll": "Write all (free)",
+	"room.noIssues": "No continuity problems found.",
+	"room.issuesN": "{n} things to fix",
+	"room.issue.NOT_IN_PETIHT_CAST": "{tag} is in the bible but not in the Petiht cast. Add the character in Telenovela first.",
+	"room.issue.NO_TAG": "Episode {n}: tag at least one character, like @Name.",
+	"room.issue.UNKNOWN_TAG": "Episode {n}: {tag} is not in the bible.",
+	"room.issue.AFTER_LAST_EPISODE": "Episode {n}: {tag} has already left the story.",
+	"room.issue.TOO_MANY_CAST": "Episode {n}: more than 4 characters; Petiht takes up to 4.",
+	"room.issue.SPEAKER_NOT_IN_EPISODE": "Episode {n}: {tag} speaks but is not in this episode.",
+	"room.issue.OVER_WORD_BUDGET": "Episode {n}: {words} spoken words; this length takes up to {max}.",
+	"room.issue.SAME_TITLE": "Episode {n} has the same title as an earlier episode.",
+	"room.issue.NEVER_APPEARS": "{tag} never appears this season.",
+	"room.season": "Make the season",
+	"room.status.idle": "Not started. Nothing is spent until you confirm the total.",
+	"room.status.running": "Petiht is making the episodes, one after the other.",
+	"room.status.stopped": "Stopped.",
+	"room.status.price-changed": "Stopped: Petiht's price changed. Confirm the new total to go on.",
+	"room.status.done": "All written episodes are made.",
+	"room.status.partly-done": "Finished. Some episodes were not made.",
+	"room.totalLabel": "{n} × Petiht's price for one {d} s {res} episode ({price} credits)",
+	"room.ask": "Make {n} episodes for {price} credits?",
+	"room.make": "Make the season",
+	"room.writeFirst": "Write the episodes first (free), then make the season.",
+	"room.bible": "Series bible",
+	"room.logline": "Logline",
+	"room.setting": "Setting",
+	"room.rules": "Rules",
+	"room.rulesHint": "One per line, for example: @Grann never leaves Jacmel.",
+	"room.cast": "Characters",
+	"room.voiceOf": "Voice of {tag}",
+	"room.personalityOf": "Personality of {tag}",
+	"room.saveBible": "Save the bible",
+	"room.epN": "Episode {n}",
+	"room.ep.outline": "Outline",
+	"room.ep.writing": "Writing…",
+	"room.ep.written": "Written",
+	"room.ep.queued": "Waiting to be made",
+	"room.ep.making": "Being made",
+	"room.ep.done": "Made",
+	"room.ep.failed": "Not made",
+	"room.ep.unknown": "Check your Petiht gallery",
+	"room.title": "Title",
+	"room.arc": "Arc",
+	"room.idea": "What happens",
+	"room.ideaHint": "In Kreyòl, with the @Tags of 1 to 4 characters.",
+	"room.words": "{n} of {max} spoken words",
+	"room.writeOf": "Write episode {n} (free)",
+	"room.rewrite": "Write again (free)",
+	"room.write": "Write (free)",
+	"room.page": "Season page",
+	"room.pageHint": "A page with only the parts you pick. No Petiht link, no photo, no account details.",
+	"room.part.bible": "The bible",
+	"room.part.outlines": "The outlines",
+	"room.part.scripts": "The scripts (scenes and dialogue)",
+	"room.pageFile": "The page is ready. Download it to share it.",
+	"room.pageSave": "Save the season page"
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
@@ -1144,7 +1237,84 @@ var fr_default = {
 	"arch.shareSave": "Enregistrer la page à partager",
 	"arch.sharing": "Enregistrement…",
 	"arch.download": "Télécharger la page",
-	"arch.tooLarge": "La page dépasserait 20 Mo. Choisissez moins de photos."
+	"arch.tooLarge": "La page dépasserait 20 Mo. Choisissez moins de photos.",
+	"tool.room": "Salle des auteurs",
+	"room.intro": "Préparez toute une saison de télénovela en kreyòl pour une de vos séries Petiht : la bible de la série, 10 épisodes avec un arc, une vérification de cohérence et l'écriture gratuite avec Petiht. Les agents Kiro Crew (scénariste, réalisateur, coach kreyòl) peuvent y travailler avec vous dans le chat. Faire les vidéos coûte des crédits : un total, un oui.",
+	"room.saved": "Salles enregistrées",
+	"room.pick": "Choisir une salle",
+	"room.writtenN": "{n} écrits",
+	"room.new": "Nouvelle saison",
+	"room.noSeries": "Créez d'abord une série avec ses personnages dans Télénovela.",
+	"room.series": "Série",
+	"room.pickSeries": "Choisir une série",
+	"room.castN": "{n} personnages",
+	"room.resolution": "Qualité vidéo",
+	"room.create": "Ouvrir la salle (gratuit)",
+	"room.other": "Une autre salle",
+	"room.agent.petiht-writer": "Planifier avec le scénariste",
+	"room.agent.petiht-director": "Scènes avec le réalisateur",
+	"room.agent.petiht-kreyol-coach": "Dialogues avec le coach kreyòl",
+	"room.agentsHint": "Chaque bouton ouvre un chat Kiro Crew avec cet agent pour cette salle. Ils modifient la bible et les épisodes ici ; ils ne lancent jamais de vidéo payante.",
+	"room.chatMessage": "Salle des auteurs {id} pour la télénovela « {title} ». Lis-la avec petiht_room_get et aide-moi pour cette saison.",
+	"room.bibleSaved": "Bible enregistrée.",
+	"room.episodes": "Épisodes",
+	"room.check": "Vérifier la cohérence",
+	"room.writeAll": "Tout écrire (gratuit)",
+	"room.noIssues": "Aucun problème de cohérence.",
+	"room.issuesN": "{n} points à corriger",
+	"room.issue.NOT_IN_PETIHT_CAST": "{tag} est dans la bible mais pas dans les personnages Petiht. Ajoutez-le d'abord dans Télénovela.",
+	"room.issue.NO_TAG": "Épisode {n} : identifiez au moins un personnage, comme @Nom.",
+	"room.issue.UNKNOWN_TAG": "Épisode {n} : {tag} n'est pas dans la bible.",
+	"room.issue.AFTER_LAST_EPISODE": "Épisode {n} : {tag} a déjà quitté l'histoire.",
+	"room.issue.TOO_MANY_CAST": "Épisode {n} : plus de 4 personnages ; Petiht en prend 4 au plus.",
+	"room.issue.SPEAKER_NOT_IN_EPISODE": "Épisode {n} : {tag} parle mais n'est pas dans cet épisode.",
+	"room.issue.OVER_WORD_BUDGET": "Épisode {n} : {words} mots parlés ; cette durée en prend {max} au plus.",
+	"room.issue.SAME_TITLE": "L'épisode {n} a le même titre qu'un épisode précédent.",
+	"room.issue.NEVER_APPEARS": "{tag} n'apparaît jamais dans la saison.",
+	"room.season": "Faire la saison",
+	"room.status.idle": "Pas commencé. Rien n'est dépensé avant de confirmer le total.",
+	"room.status.running": "Petiht fait les épisodes, l'un après l'autre.",
+	"room.status.stopped": "Arrêté.",
+	"room.status.price-changed": "Arrêté : le prix Petiht a changé. Confirmez le nouveau total pour continuer.",
+	"room.status.done": "Tous les épisodes écrits sont faits.",
+	"room.status.partly-done": "Terminé. Certains épisodes n'ont pas été faits.",
+	"room.totalLabel": "{n} × le prix Petiht d'un épisode de {d} s en {res} ({price} crédits)",
+	"room.ask": "Faire {n} épisodes pour {price} crédits ?",
+	"room.make": "Faire la saison",
+	"room.writeFirst": "Écrivez d'abord les épisodes (gratuit), puis faites la saison.",
+	"room.bible": "Bible de la série",
+	"room.logline": "Pitch",
+	"room.setting": "Cadre",
+	"room.rules": "Règles",
+	"room.rulesHint": "Une par ligne, par exemple : @Grann ne quitte jamais Jacmel.",
+	"room.cast": "Personnages",
+	"room.voiceOf": "Voix de {tag}",
+	"room.personalityOf": "Personnalité de {tag}",
+	"room.saveBible": "Enregistrer la bible",
+	"room.epN": "Épisode {n}",
+	"room.ep.outline": "Plan",
+	"room.ep.writing": "Écriture…",
+	"room.ep.written": "Écrit",
+	"room.ep.queued": "En attente",
+	"room.ep.making": "En cours",
+	"room.ep.done": "Fait",
+	"room.ep.failed": "Pas fait",
+	"room.ep.unknown": "Vérifiez votre galerie Petiht",
+	"room.title": "Titre",
+	"room.arc": "Arc",
+	"room.idea": "Ce qui se passe",
+	"room.ideaHint": "En kreyòl, avec les @Tags de 1 à 4 personnages.",
+	"room.words": "{n} sur {max} mots parlés",
+	"room.writeOf": "Écrire l'épisode {n} (gratuit)",
+	"room.rewrite": "Réécrire (gratuit)",
+	"room.write": "Écrire (gratuit)",
+	"room.page": "Page de la saison",
+	"room.pageHint": "Une page avec seulement les parties choisies. Aucun lien Petiht, aucune photo, aucune donnée du compte.",
+	"room.part.bible": "La bible",
+	"room.part.outlines": "Les plans d'épisodes",
+	"room.part.scripts": "Les scripts (scènes et dialogues)",
+	"room.pageFile": "La page est prête. Téléchargez-la pour la partager.",
+	"room.pageSave": "Enregistrer la page de la saison"
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
@@ -1625,7 +1795,84 @@ var ht_default = {
 	"arch.shareSave": "Anrejistre paj pou pataje a",
 	"arch.sharing": "Ap anrejistre…",
 	"arch.download": "Telechaje paj la",
-	"arch.tooLarge": "Paj la t ap depase 20 MB. Chwazi mwens foto."
+	"arch.tooLarge": "Paj la t ap depase 20 MB. Chwazi mwens foto.",
+	"tool.room": "Sal ekriven",
+	"room.intro": "Prepare yon sezon telenovela kreyòl tout antye pou youn nan seri Petiht ou yo: bib seri a, 10 epizòd ak yon ark, yon verifikasyon kontinwite, ak ekriti gratis ak Petiht. Ajan Kiro Crew yo (ekriven, reyalizatè, antrenè kreyòl) ka travay sou li avè w nan chat la. Fè videyo yo koute kredi: yon total, yon wi.",
+	"room.saved": "Sal ki anrejistre",
+	"room.pick": "Chwazi yon sal",
+	"room.writtenN": "{n} ekri",
+	"room.new": "Nouvo sezon",
+	"room.noSeries": "Fè yon seri ak pèsonaj li yo nan Telenovela anvan.",
+	"room.series": "Seri",
+	"room.pickSeries": "Chwazi yon seri",
+	"room.castN": "{n} pèsonaj",
+	"room.resolution": "Kalite videyo",
+	"room.create": "Louvri sal la (gratis)",
+	"room.other": "Yon lòt sal",
+	"room.agent.petiht-writer": "Planifye ak ekriven an",
+	"room.agent.petiht-director": "Sèn ak reyalizatè a",
+	"room.agent.petiht-kreyol-coach": "Dyalòg ak antrenè kreyòl la",
+	"room.agentsHint": "Chak bouton louvri yon chat Kiro Crew ak ajan sa a pou sal sa a. Yo chanje bib la ak epizòd yo isit la; yo pa janm lanse yon videyo ki koute kredi.",
+	"room.chatMessage": "Sal ekriven {id} pou telenovela \"{title}\". Li l ak petiht_room_get epi ede m ak sezon sa a.",
+	"room.bibleSaved": "Bib la anrejistre.",
+	"room.episodes": "Epizòd yo",
+	"room.check": "Verifye kontinwite",
+	"room.writeAll": "Ekri tout (gratis)",
+	"room.noIssues": "Pa gen pwoblèm kontinwite.",
+	"room.issuesN": "{n} bagay pou korije",
+	"room.issue.NOT_IN_PETIHT_CAST": "{tag} nan bib la men li pa nan pèsonaj Petiht yo. Ajoute l nan Telenovela anvan.",
+	"room.issue.NO_TAG": "Epizòd {n}: make omwen yon pèsonaj, tankou @Non.",
+	"room.issue.UNKNOWN_TAG": "Epizòd {n}: {tag} pa nan bib la.",
+	"room.issue.AFTER_LAST_EPISODE": "Epizòd {n}: {tag} deja kite istwa a.",
+	"room.issue.TOO_MANY_CAST": "Epizòd {n}: plis pase 4 pèsonaj; Petiht pran 4 pou pi plis.",
+	"room.issue.SPEAKER_NOT_IN_EPISODE": "Epizòd {n}: {tag} pale men li pa nan epizòd sa a.",
+	"room.issue.OVER_WORD_BUDGET": "Epizòd {n}: {words} mo pale; longè sa a pran {max} pou pi plis.",
+	"room.issue.SAME_TITLE": "Epizòd {n} gen menm tit ak yon epizòd anvan.",
+	"room.issue.NEVER_APPEARS": "{tag} pa janm parèt nan sezon an.",
+	"room.season": "Fè sezon an",
+	"room.status.idle": "Poko kòmanse. Ou pa depanse anyen anvan ou konfime total la.",
+	"room.status.running": "Petiht ap fè epizòd yo, youn apre lòt.",
+	"room.status.stopped": "Li kanpe.",
+	"room.status.price-changed": "Li kanpe: pri Petiht la chanje. Konfime nouvo total la pou kontinye.",
+	"room.status.done": "Tout epizòd ki ekri yo fèt.",
+	"room.status.partly-done": "Li fini. Gen kèk epizòd ki pa t fèt.",
+	"room.totalLabel": "{n} × pri Petiht pou yon epizòd {d} s {res} ({price} kredi)",
+	"room.ask": "Fè {n} epizòd pou {price} kredi?",
+	"room.make": "Fè sezon an",
+	"room.writeFirst": "Ekri epizòd yo anvan (gratis), apre sa fè sezon an.",
+	"room.bible": "Bib seri a",
+	"room.logline": "Rezime nan yon fraz",
+	"room.setting": "Kote ak lè",
+	"room.rules": "Règ yo",
+	"room.rulesHint": "Youn pa liy, pa egzanp: @Grann pa janm kite Jakmel.",
+	"room.cast": "Pèsonaj yo",
+	"room.voiceOf": "Vwa {tag}",
+	"room.personalityOf": "Karaktè {tag}",
+	"room.saveBible": "Anrejistre bib la",
+	"room.epN": "Epizòd {n}",
+	"room.ep.outline": "Plan",
+	"room.ep.writing": "Ap ekri…",
+	"room.ep.written": "Ekri",
+	"room.ep.queued": "Ap tann pou l fèt",
+	"room.ep.making": "Ap fèt",
+	"room.ep.done": "Fèt",
+	"room.ep.failed": "Pa fèt",
+	"room.ep.unknown": "Gade galri Petiht ou",
+	"room.title": "Tit",
+	"room.arc": "Ark",
+	"room.idea": "Sa k pase",
+	"room.ideaHint": "An kreyòl, ak @Tag 1 a 4 pèsonaj.",
+	"room.words": "{n} sou {max} mo pale",
+	"room.writeOf": "Ekri epizòd {n} (gratis)",
+	"room.rewrite": "Ekri l ankò (gratis)",
+	"room.write": "Ekri (gratis)",
+	"room.page": "Paj sezon an",
+	"room.pageHint": "Yon paj ak sèlman pati ou chwazi yo. Pa gen lyen Petiht, pa gen foto, pa gen enfòmasyon kont ou.",
+	"room.part.bible": "Bib la",
+	"room.part.outlines": "Plan epizòd yo",
+	"room.part.scripts": "Script yo (sèn ak dyalòg)",
+	"room.pageFile": "Paj la pare. Telechaje l pou pataje l.",
+	"room.pageSave": "Anrejistre paj sezon an"
 };
 // src/i18n.ts
 /**
@@ -5801,6 +6048,945 @@ function ShareBox({ t, studio, a, chosen }) {
 		]
 	});
 }
+// src/room.tsx
+/**
+* Telenovela Writers' Room (spec writers-room): a season for one Petiht series. The bible
+* and 10 outlines (edited here or by the Kiro Crew agents in chat), the continuity check,
+* free writing with Petiht's episode-write, ONE total and one yes to make the season, and a
+* season page with only the parts the user picks.
+*/
+var words$1 = (s) => s.trim() ? s.trim().split(/\s+/).length : 0;
+function RoomPanel({ ctx }) {
+	const { t, studio } = ctx;
+	const [series, setSeries] = useState([]);
+	const [saved, setSaved] = useState([]);
+	const [pick, setPick] = useState("");
+	const [duration, setDuration] = useState(10);
+	const [resolution, setResolution] = useState("720p");
+	const [room, setRoom] = useState(null);
+	const [busy, setBusy] = useState(false);
+	const [msg, setMsg] = useState(null);
+	const load = useCallback(() => {
+		studio.tnSeries().then((d) => setSeries(d.series)).catch(() => void 0);
+		studio.rooms().then((d) => setSaved(d.rooms)).catch(() => void 0);
+	}, [studio]);
+	useEffect(() => {
+		if (ctx.signedIn) load();
+	}, [ctx.signedIn, load]);
+	if (!ctx.signedIn) return /* @__PURE__ */ jsx(Notice, {
+		tone: "warn",
+		children: t("err.NOT_SIGNED_IN")
+	});
+	return /* @__PURE__ */ jsxs("div", {
+		style: {
+			display: "grid",
+			gap: 14
+		},
+		children: [
+			/* @__PURE__ */ jsx("p", {
+				style: {
+					color: C.muted,
+					margin: 0
+				},
+				children: t("room.intro")
+			}),
+			saved.length > 0 && /* @__PURE__ */ jsx(Field, {
+				label: t("room.saved"),
+				children: (id) => /* @__PURE__ */ jsxs("select", {
+					id,
+					className: "ps-input",
+					value: room?.id ?? "",
+					onChange: async (e) => {
+						if (!e.target.value) return setRoom(null);
+						try {
+							setRoom((await studio.room(e.target.value)).room);
+						} catch (err) {
+							const x = toStudioError(err);
+							setMsg(errorText(t, x.code, x.message));
+						}
+					},
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: t("room.pick")
+					}), saved.map((r) => /* @__PURE__ */ jsx("option", {
+						value: r.id,
+						children: `${r.title} · ${t("room.writtenN", { n: r.written })}`
+					}, r.id))]
+				})
+			}),
+			!room && /* @__PURE__ */ jsxs("div", {
+				"data-testid": "room-new",
+				style: {
+					display: "grid",
+					gap: 4,
+					background: C.panel2,
+					border: `1px solid ${C.border}`,
+					borderRadius: 12,
+					padding: 12
+				},
+				children: [/* @__PURE__ */ jsx("strong", {
+					style: { marginBottom: 6 },
+					children: t("room.new")
+				}), series.length === 0 ? /* @__PURE__ */ jsx(Notice, {
+					tone: "info",
+					children: t("room.noSeries")
+				}) : /* @__PURE__ */ jsxs(Fragment, { children: [
+					/* @__PURE__ */ jsx(Field, {
+						label: t("room.series"),
+						children: (id) => /* @__PURE__ */ jsxs("select", {
+							id,
+							className: "ps-input",
+							value: pick,
+							onChange: (e) => setPick(e.target.value ? Number(e.target.value) : ""),
+							children: [/* @__PURE__ */ jsx("option", {
+								value: "",
+								children: t("room.pickSeries")
+							}), series.map((s) => /* @__PURE__ */ jsx("option", {
+								value: s.id,
+								children: `${s.title} · ${t("room.castN", { n: s.character_count ?? 0 })}`
+							}, s.id))]
+						})
+					}),
+					/* @__PURE__ */ jsx(ChoiceCards, {
+						label: t("video.duration"),
+						value: duration,
+						onChange: setDuration,
+						options: [
+							5,
+							8,
+							10,
+							15
+						].map((d) => ({
+							value: d,
+							label: t("seconds", { n: d })
+						}))
+					}),
+					/* @__PURE__ */ jsx(ChoiceCards, {
+						label: t("room.resolution"),
+						value: resolution,
+						onChange: setResolution,
+						options: ["360p", "720p"].map((r) => ({
+							value: r,
+							label: r
+						}))
+					}),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						style: { justifySelf: "start" },
+						"data-testid": "room-create",
+						disabled: pick === "" || busy,
+						onClick: async () => {
+							setBusy(true);
+							setMsg(null);
+							try {
+								setRoom((await studio.createRoom(pick, duration, resolution)).room);
+								load();
+							} catch (e) {
+								const x = toStudioError(e);
+								setMsg(errorText(t, x.code, x.message));
+							} finally {
+								setBusy(false);
+							}
+						},
+						children: busy ? /* @__PURE__ */ jsx(Spinner, { label: t("loading") }) : t("room.create")
+					})
+				] })]
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: "warn",
+				children: msg
+			}),
+			room && /* @__PURE__ */ jsx(RoomView, {
+				ctx,
+				initial: room,
+				onClose: () => {
+					setRoom(null);
+					load();
+				}
+			}, room.id)
+		]
+	});
+}
+function RoomView({ ctx, initial, onClose }) {
+	const { t, studio } = ctx;
+	const { openChat } = useChatLauncher();
+	const [r, setR] = useState(initial);
+	const [budget, setBudget] = useState(null);
+	const [issues, setIssues] = useState(null);
+	const [quote, setQuote] = useState(null);
+	const [msg, setMsg] = useState(null);
+	const fail = (e) => {
+		const x = toStudioError(e);
+		setMsg({
+			tone: "warn",
+			text: errorText(t, x.code, x.message)
+		});
+		return x;
+	};
+	useEffect(() => {
+		studio.tnConfig().then((c) => setBudget(c.max_speech_words_by_duration[String(r.duration)] ?? null)).catch(() => void 0);
+	}, [studio, r.duration]);
+	const busy = r.season.status === "running" || r.outlines.some((o) => o.status === "writing" || o.status === "queued" || o.status === "making");
+	useEffect(() => {
+		if (!busy) return;
+		const h = setInterval(() => studio.room(r.id).then((d) => setR(d.room)).catch(() => void 0), 2e3);
+		return () => clearInterval(h);
+	}, [
+		busy,
+		r.id,
+		studio
+	]);
+	const written = r.outlines.filter((o) => o.status === "written").length;
+	useEffect(() => {
+		if (busy || written === 0) return setQuote(null);
+		studio.quoteSeason(r.id).then(setQuote).catch(fail);
+	}, [
+		busy,
+		written,
+		r.id,
+		studio
+	]);
+	const chat = (agent) => openChat({
+		agent,
+		autoSend: true,
+		message: t("room.chatMessage", {
+			id: r.id,
+			title: r.title
+		})
+	});
+	return /* @__PURE__ */ jsxs("div", {
+		style: {
+			display: "grid",
+			gap: 14
+		},
+		"data-testid": "room",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					alignItems: "center",
+					flexWrap: "wrap"
+				},
+				children: [/* @__PURE__ */ jsxs("h3", {
+					style: {
+						margin: 0,
+						fontSize: 16,
+						flex: 1
+					},
+					children: [
+						r.title,
+						" ",
+						/* @__PURE__ */ jsxs("span", {
+							style: {
+								color: C.muted,
+								fontWeight: 400
+							},
+							children: [
+								"· ",
+								t("seconds", { n: r.duration }),
+								" · ",
+								r.resolution
+							]
+						})
+					]
+				}), /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ps-btn",
+					onClick: onClose,
+					children: t("room.other")
+				})]
+			}),
+			/* @__PURE__ */ jsx("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap"
+				},
+				"data-testid": "room-agents",
+				children: [
+					"petiht-writer",
+					"petiht-director",
+					"petiht-kreyol-coach"
+				].map((a) => /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-btn",
+					onClick: () => chat(a),
+					"data-testid": `room-chat-${a}`,
+					children: [
+						/* @__PURE__ */ jsx(Bot, {
+							size: 16,
+							color: C.yellow,
+							"aria-hidden": true
+						}),
+						" ",
+						t(`room.agent.${a}`)
+					]
+				}, a))
+			}),
+			/* @__PURE__ */ jsx("p", {
+				style: {
+					color: C.muted,
+					fontSize: 13,
+					margin: 0
+				},
+				children: t("room.agentsHint")
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: msg.tone,
+				children: msg.text
+			}),
+			/* @__PURE__ */ jsx(Bible, {
+				t,
+				r,
+				onSave: async (b) => {
+					try {
+						setR((await studio.saveBible(r.id, b)).room);
+						setMsg({
+							tone: "ok",
+							text: t("room.bibleSaved")
+						});
+					} catch (e) {
+						fail(e);
+					}
+				}
+			}),
+			/* @__PURE__ */ jsxs("section", {
+				"aria-labelledby": "ps-room-eps",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						style: {
+							display: "flex",
+							gap: 8,
+							alignItems: "center",
+							flexWrap: "wrap",
+							marginBottom: 8
+						},
+						children: [
+							/* @__PURE__ */ jsx("h4", {
+								id: "ps-room-eps",
+								style: {
+									margin: 0,
+									fontSize: 15,
+									flex: 1
+								},
+								children: t("room.episodes")
+							}),
+							/* @__PURE__ */ jsxs("button", {
+								type: "button",
+								className: "ps-btn",
+								"data-testid": "room-check",
+								onClick: async () => {
+									try {
+										setIssues((await studio.checkRoom(r.id)).issues);
+									} catch (e) {
+										fail(e);
+									}
+								},
+								children: [
+									/* @__PURE__ */ jsx(ListChecks, {
+										size: 16,
+										"aria-hidden": true
+									}),
+									" ",
+									t("room.check")
+								]
+							}),
+							/* @__PURE__ */ jsxs("button", {
+								type: "button",
+								className: "ps-btn",
+								"data-testid": "room-write-all",
+								disabled: busy,
+								onClick: async () => {
+									setMsg(null);
+									try {
+										setR((await studio.writeRoom(r.id)).room);
+									} catch (e) {
+										fail(e);
+									}
+								},
+								children: [
+									/* @__PURE__ */ jsx(PenLine, {
+										size: 16,
+										"aria-hidden": true
+									}),
+									" ",
+									t("room.writeAll")
+								]
+							})
+						]
+					}),
+					issues && /* @__PURE__ */ jsx("div", {
+						"data-testid": "room-issues",
+						style: { marginBottom: 10 },
+						children: issues.length === 0 ? /* @__PURE__ */ jsx(Notice, {
+							tone: "ok",
+							children: t("room.noIssues")
+						}) : /* @__PURE__ */ jsxs(Notice, {
+							tone: "warn",
+							children: [/* @__PURE__ */ jsx("strong", { children: t("room.issuesN", { n: issues.length }) }), /* @__PURE__ */ jsx("ul", {
+								style: {
+									margin: "6px 0 0",
+									paddingLeft: 18
+								},
+								children: issues.map((i, k) => /* @__PURE__ */ jsx("li", { children: issueText(t, i) }, k))
+							})]
+						})
+					}),
+					/* @__PURE__ */ jsx("ol", {
+						style: {
+							listStyle: "none",
+							margin: 0,
+							padding: 0,
+							display: "grid",
+							gap: 10
+						},
+						children: r.outlines.map((o) => /* @__PURE__ */ jsx(OutlineCard, {
+							t,
+							o,
+							budget,
+							disabled: busy,
+							onSave: async (f) => {
+								try {
+									setR((await studio.saveOutline(r.id, o.n, f)).room);
+								} catch (e) {
+									fail(e);
+								}
+							},
+							onWrite: async () => {
+								setMsg(null);
+								try {
+									setR((await studio.writeRoom(r.id, [o.n])).room);
+								} catch (e) {
+									fail(e);
+								}
+							}
+						}, o.n))
+					})
+				]
+			}),
+			/* @__PURE__ */ jsxs("section", {
+				"aria-labelledby": "ps-room-season",
+				"data-testid": "room-season",
+				style: {
+					display: "grid",
+					gap: 8
+				},
+				children: [
+					/* @__PURE__ */ jsx("h4", {
+						id: "ps-room-season",
+						style: {
+							margin: 0,
+							fontSize: 15
+						},
+						children: t("room.season")
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						"data-testid": "room-season-status",
+						children: [t(`room.status.${r.season.status}`), r.season.reason && r.season.status !== "running" ? ` ${errorText(t, r.season.reason.code, r.season.reason.message)}` : ""]
+					}),
+					r.season.status === "running" ? /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						className: "ps-btn",
+						style: { justifySelf: "start" },
+						onClick: async () => {
+							try {
+								setR((await studio.stopSeason(r.id)).room);
+							} catch (e) {
+								fail(e);
+							}
+						},
+						children: [
+							/* @__PURE__ */ jsx(Square, {
+								size: 14,
+								"aria-hidden": true
+							}),
+							" ",
+							t("arch.stop")
+						]
+					}) : written > 0 && !busy ? /* @__PURE__ */ jsx(TotalConfirm, {
+						t,
+						total: quote?.total ?? null,
+						count: quote?.count ?? written,
+						loading: !quote,
+						label: quote ? t("room.totalLabel", {
+							n: quote.count,
+							price: credits(quote.unit),
+							d: r.duration,
+							res: r.resolution
+						}) : void 0,
+						askKey: "room.ask",
+						makeLabel: t("room.make"),
+						onConfirm: async (total) => {
+							setMsg(null);
+							try {
+								setR((await studio.makeSeason(r.id, total)).room);
+							} catch (e) {
+								const x = fail(e);
+								if (x.code === "PRICE_CHANGED" && typeof x.extra.total === "number") setQuote((q) => q ? {
+									...q,
+									total: x.extra.total,
+									unit: Number(x.extra.unit)
+								} : q);
+							}
+						}
+					}) : /* @__PURE__ */ jsx("p", {
+						style: {
+							color: C.muted,
+							margin: 0
+						},
+						children: t("room.writeFirst")
+					})
+				]
+			}),
+			/* @__PURE__ */ jsx(SeasonPage, {
+				t,
+				studio,
+				r
+			})
+		]
+	});
+}
+function issueText(t, i) {
+	const key = `room.issue.${i.code}`;
+	const s = t(key, {
+		n: i.n ?? "",
+		tag: i.tag ?? "",
+		words: i.words ?? "",
+		max: i.max ?? ""
+	});
+	return s === key ? i.text : s;
+}
+function Bible({ t, r, onSave }) {
+	const [logline, setLogline] = useState(r.bible.logline);
+	const [setting, setSetting] = useState(r.bible.setting);
+	const [rules, setRules] = useState(r.bible.rules.join("\n"));
+	const [chars, setChars] = useState(r.bible.characters);
+	useEffect(() => {
+		setLogline(r.bible.logline);
+		setSetting(r.bible.setting);
+		setRules(r.bible.rules.join("\n"));
+		setChars(r.bible.characters);
+	}, [r.bible]);
+	return /* @__PURE__ */ jsxs("section", {
+		"aria-labelledby": "ps-room-bible",
+		"data-testid": "room-bible",
+		style: {
+			display: "grid",
+			gap: 4,
+			background: C.panel2,
+			border: `1px solid ${C.border}`,
+			borderRadius: 12,
+			padding: 12
+		},
+		children: [
+			/* @__PURE__ */ jsx("h4", {
+				id: "ps-room-bible",
+				style: {
+					margin: "0 0 6px",
+					fontSize: 15
+				},
+				children: t("room.bible")
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("room.logline"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 400,
+					value: logline,
+					onChange: (e) => setLogline(e.target.value)
+				})
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("room.setting"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 400,
+					value: setting,
+					onChange: (e) => setSetting(e.target.value)
+				})
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("room.rules"),
+				hint: t("room.rulesHint"),
+				children: (id, h) => /* @__PURE__ */ jsx("textarea", {
+					id,
+					"aria-describedby": h,
+					className: "ps-input",
+					rows: 2,
+					value: rules,
+					onChange: (e) => setRules(e.target.value)
+				})
+			}),
+			/* @__PURE__ */ jsx("div", {
+				style: {
+					fontWeight: 600,
+					margin: "6px 0"
+				},
+				children: t("room.cast")
+			}),
+			/* @__PURE__ */ jsx("ul", {
+				style: {
+					listStyle: "none",
+					margin: 0,
+					padding: 0,
+					display: "grid",
+					gap: 8,
+					gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))"
+				},
+				"data-testid": "room-cast",
+				children: chars.map((c, i) => /* @__PURE__ */ jsxs("li", {
+					style: {
+						border: `1px solid ${C.border}`,
+						borderRadius: 10,
+						padding: 10,
+						display: "grid",
+						gap: 2
+					},
+					children: [
+						/* @__PURE__ */ jsxs("div", { children: [
+							/* @__PURE__ */ jsx("strong", { children: c.name }),
+							" ",
+							/* @__PURE__ */ jsx("code", {
+								style: { color: C.yellow },
+								children: c.tag
+							})
+						] }),
+						/* @__PURE__ */ jsx(Field, {
+							label: t("room.voiceOf", { tag: c.tag }),
+							children: (id) => /* @__PURE__ */ jsx("input", {
+								id,
+								className: "ps-input",
+								maxLength: 120,
+								value: c.voice,
+								onChange: (e) => setChars((x) => x.map((y, k) => k === i ? {
+									...y,
+									voice: e.target.value
+								} : y))
+							})
+						}),
+						/* @__PURE__ */ jsx(Field, {
+							label: t("room.personalityOf", { tag: c.tag }),
+							children: (id) => /* @__PURE__ */ jsx("input", {
+								id,
+								className: "ps-input",
+								maxLength: 200,
+								value: c.personality,
+								onChange: (e) => setChars((x) => x.map((y, k) => k === i ? {
+									...y,
+									personality: e.target.value
+								} : y))
+							})
+						})
+					]
+				}, c.tag))
+			}),
+			/* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ps-btn",
+				style: {
+					justifySelf: "start",
+					marginTop: 8
+				},
+				"data-testid": "room-bible-save",
+				onClick: () => void onSave({
+					logline,
+					setting,
+					rules: rules.split("\n").map((x) => x.trim()).filter(Boolean),
+					characters: chars
+				}),
+				children: t("room.saveBible")
+			})
+		]
+	});
+}
+function OutlineCard({ t, o, budget, disabled, onSave, onWrite }) {
+	const [title, setTitle] = useState(o.title);
+	const [arc, setArc] = useState(o.arc);
+	const [idea, setIdea] = useState(o.idea);
+	useEffect(() => {
+		setTitle(o.title);
+		setArc(o.arc);
+		setIdea(o.idea);
+	}, [
+		o.title,
+		o.arc,
+		o.idea
+	]);
+	const editable = !disabled && [
+		"outline",
+		"written",
+		"failed"
+	].includes(o.status);
+	const spoken = o.lines.reduce((s, l) => s + words$1(l.line), 0);
+	const stateKey = `room.ep.${o.status}`;
+	return /* @__PURE__ */ jsxs("li", {
+		"data-testid": "room-outline",
+		"data-status": o.status,
+		style: {
+			background: C.panel2,
+			border: `1px solid ${C.border}`,
+			borderRadius: 12,
+			padding: 12,
+			display: "grid",
+			gap: 4
+		},
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					alignItems: "center"
+				},
+				children: [/* @__PURE__ */ jsx("strong", { children: t("room.epN", { n: o.n }) }), /* @__PURE__ */ jsx("span", {
+					style: {
+						marginLeft: "auto",
+						fontSize: 13,
+						fontWeight: 700,
+						color: o.status === "done" ? C.ok : o.status === "failed" || o.status === "unknown" ? C.text : C.yellow
+					},
+					"data-testid": "room-outline-status",
+					children: t(stateKey)
+				})]
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("room.title"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 120,
+					value: title,
+					disabled: !editable,
+					onChange: (e) => setTitle(e.target.value),
+					onBlur: () => title !== o.title && void onSave({ title })
+				})
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("room.arc"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 300,
+					value: arc,
+					disabled: !editable,
+					onChange: (e) => setArc(e.target.value),
+					onBlur: () => arc !== o.arc && void onSave({ arc })
+				})
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("room.idea"),
+				hint: t("room.ideaHint"),
+				children: (id, h) => /* @__PURE__ */ jsx("textarea", {
+					id,
+					"aria-describedby": h,
+					className: "ps-input",
+					rows: 2,
+					maxLength: 600,
+					value: idea,
+					disabled: !editable,
+					onChange: (e) => setIdea(e.target.value),
+					onBlur: () => idea !== o.idea && void onSave({ idea })
+				})
+			}),
+			o.scene && /* @__PURE__ */ jsxs("div", {
+				"data-testid": "room-script",
+				style: {
+					borderLeft: `4px solid ${C.yellow}`,
+					paddingLeft: 10,
+					margin: "4px 0",
+					display: "grid",
+					gap: 4
+				},
+				children: [
+					/* @__PURE__ */ jsx("div", {
+						style: { fontSize: 14 },
+						children: o.scene
+					}),
+					o.lines.map((l, k) => /* @__PURE__ */ jsxs("div", {
+						style: { fontSize: 14 },
+						children: [
+							/* @__PURE__ */ jsx("strong", { children: l.tag }),
+							" ",
+							l.line
+						]
+					}, k)),
+					/* @__PURE__ */ jsx("div", {
+						style: {
+							fontSize: 12,
+							color: budget != null && spoken > budget ? C.yellow : C.muted
+						},
+						"data-testid": "room-words",
+						children: budget != null ? t("room.words", {
+							n: spoken,
+							max: budget
+						}) : ""
+					})
+				]
+			}),
+			o.error && /* @__PURE__ */ jsx("div", {
+				style: {
+					fontSize: 13,
+					color: C.muted
+				},
+				children: errorText(t, o.error.code, o.error.message)
+			}),
+			editable && /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "ps-btn",
+				style: { justifySelf: "start" },
+				onClick: () => void onWrite(),
+				"aria-label": t("room.writeOf", { n: o.n }),
+				children: [
+					/* @__PURE__ */ jsx(PenLine, {
+						size: 16,
+						"aria-hidden": true
+					}),
+					" ",
+					o.scene ? t("room.rewrite") : t("room.write")
+				]
+			})
+		]
+	});
+}
+function SeasonPage({ t, studio, r }) {
+	const [title, setTitle] = useState(r.title);
+	const [parts, setParts] = useState({
+		bible: true,
+		outlines: true,
+		scripts: false
+	});
+	const [busy, setBusy] = useState(false);
+	const [done, setDone] = useState(null);
+	const [msg, setMsg] = useState(null);
+	const chosen = Object.keys(parts).filter((k) => parts[k]);
+	return /* @__PURE__ */ jsxs("section", {
+		"aria-labelledby": "ps-room-page",
+		"data-testid": "room-page",
+		style: {
+			display: "grid",
+			gap: 4
+		},
+		children: [
+			/* @__PURE__ */ jsx("h4", {
+				id: "ps-room-page",
+				style: {
+					margin: "0 0 4px",
+					fontSize: 15
+				},
+				children: t("room.page")
+			}),
+			/* @__PURE__ */ jsx("span", {
+				style: {
+					color: C.muted,
+					fontSize: 13,
+					marginBottom: 6
+				},
+				children: t("room.pageHint")
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("arch.shareTitle"),
+				children: (id) => /* @__PURE__ */ jsx("input", {
+					id,
+					className: "ps-input",
+					maxLength: 120,
+					value: title,
+					onChange: (e) => setTitle(e.target.value)
+				})
+			}),
+			/* @__PURE__ */ jsx(Toggle, {
+				label: t("room.part.bible"),
+				checked: parts.bible,
+				onChange: (v) => setParts((p) => ({
+					...p,
+					bible: v
+				}))
+			}),
+			/* @__PURE__ */ jsx(Toggle, {
+				label: t("room.part.outlines"),
+				checked: parts.outlines,
+				onChange: (v) => setParts((p) => ({
+					...p,
+					outlines: v
+				}))
+			}),
+			/* @__PURE__ */ jsx(Toggle, {
+				label: t("room.part.scripts"),
+				checked: parts.scripts,
+				onChange: (v) => setParts((p) => ({
+					...p,
+					scripts: v
+				}))
+			}),
+			msg && /* @__PURE__ */ jsx(Notice, {
+				tone: "warn",
+				children: msg
+			}),
+			done && /* @__PURE__ */ jsx(Notice, {
+				tone: done.artifact ? "ok" : "info",
+				children: done.artifact ? t("arch.savedArtifact", { name: done.artifact.name }) : t("room.pageFile")
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap"
+				},
+				children: [/* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "ps-btn",
+					"data-testid": "room-page-save",
+					disabled: busy || chosen.length === 0,
+					onClick: async () => {
+						setBusy(true);
+						setMsg(null);
+						try {
+							setDone((await studio.seasonPage(r.id, {
+								title,
+								parts: chosen
+							})).page);
+						} catch (e) {
+							const x = toStudioError(e);
+							setMsg(errorText(t, x.code, x.message));
+						} finally {
+							setBusy(false);
+						}
+					},
+					children: busy ? /* @__PURE__ */ jsx(Spinner, { label: t("arch.sharing") }) : t("room.pageSave")
+				}), done && /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-btn",
+					"data-testid": "room-page-download",
+					onClick: async () => {
+						try {
+							const url = await studio.seasonPageUrl(r.id);
+							const a = document.createElement("a");
+							a.href = url;
+							a.download = `${(title || r.title).replace(/[^\w\- ]+/g, "").trim() || "season"}.html`;
+							document.body.appendChild(a);
+							a.click();
+							a.remove();
+							setTimeout(() => URL.revokeObjectURL(url), 5e3);
+						} catch (e) {
+							const x = toStudioError(e);
+							setMsg(errorText(t, x.code, x.message));
+						}
+					},
+					children: [
+						/* @__PURE__ */ jsx(Download, {
+							size: 16,
+							"aria-hidden": true
+						}),
+						" ",
+						t("arch.download")
+					]
+				})]
+			})
+		]
+	});
+}
 // src/panels.tsx
 /** The tool panels. Every paid panel uses MakeFlow: Petiht's price, then Confirm, then the job. */
 var words = (s) => s.trim() ? s.trim().split(/\s+/).length : 0;
@@ -8405,6 +9591,11 @@ var TOOLS = [
 		id: "archive",
 		icon: Images,
 		key: "tool.archive"
+	},
+	{
+		id: "room",
+		icon: BookOpen,
+		key: "tool.room"
 	}
 ];
 function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2e3, mediaRetryMs }) {
@@ -8869,6 +10060,7 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 								onDraftsChanged: bumpDrafts
 							}),
 							tool === "archive" && /* @__PURE__ */ jsx(ArchivePanel, { ctx }),
+							tool === "room" && /* @__PURE__ */ jsx(RoomPanel, { ctx }),
 							tool === "schedules" && /* @__PURE__ */ jsx(SchedulesPanel, {
 								ctx,
 								lang,

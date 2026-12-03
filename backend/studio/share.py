@@ -51,6 +51,41 @@ def _small(raw: bytes) -> tuple[bytes, str]:
         return raw, CTYPES[kind]
 
 
+def build_season(title: str, room: dict, parts: list[str]) -> str:
+    """Writers' Room season page (writers-room WR5): text only, the parts the user picked."""
+    e = html.escape
+    b = room["bible"]
+    out = []
+    if "bible" in parts:
+        cast = "".join(f"<li><strong>{e(c['name'])}</strong> <code>{e(c['tag'])}</code>"
+                       + (f" · {e(c['personality'])}" if c.get("personality") else "")
+                       + (f" · <em>{e(c['voice'])}</em>" if c.get("voice") else "")
+                       + (f"<br>{e(c['description'])}" if c.get("description") else "") + "</li>" for c in b["characters"])
+        rules = "".join(f"<li>{e(x)}</li>" for x in b.get("rules") or [])
+        out.append("<section><h2>Bible</h2>" + (f"<p>{e(b['logline'])}</p>" if b.get("logline") else "")
+                   + (f"<p><strong>{e(b['setting'])}</strong></p>" if b.get("setting") else "")
+                   + f"<ul>{cast}</ul>" + (f"<ol>{rules}</ol>" if rules else "") + "</section>")
+    if "outlines" in parts or "scripts" in parts:
+        eps = []
+        for o in room["outlines"]:
+            body = f"<h3>{o['n']}. {e(o['title'])}</h3>"
+            if "outlines" in parts:
+                body += (f"<p><em>{e(o['arc'])}</em></p>" if o.get("arc") else "") + f"<p>{e(o['idea'])}</p>"
+            if "scripts" in parts and o.get("scene"):
+                lines = "".join(f"<li><strong>{e(x['tag'])}</strong> {e(x['line'])}</li>" for x in o.get("lines") or [])
+                body += f"<blockquote>{e(o['scene'])}</blockquote>" + (f"<ul class=\"lines\">{lines}</ul>" if lines else "")
+            eps.append(f"<article>{body}</article>")
+        out.append("<section><h2>Episodes</h2>" + "".join(eps) + "</section>")
+    css = CSS + ("section{max-width:900px;margin:0 auto;padding:12px 20px}article{background:#fff;border-radius:12px;padding:12px 16px;"
+                 "margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.15)}blockquote{margin:8px 0;padding-left:12px;border-left:4px solid #F5C518}"
+                 "ul.lines{list-style:none;padding:0}code{background:#E8ECF6;color:#00209F;padding:0 4px;border-radius:4px}")
+    t = e(title)
+    return ("<!doctype html><html lang=\"ht\"><head><meta charset=\"utf-8\">"
+            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+            f"<title>{t}</title><style>{css}</style></head><body><header><h1>{t}</h1></header>{''.join(out)}"
+            "<footer>Petiht Studio · Writers' Room</footer></body></html>")
+
+
 def build_page(title: str, intro: str, photos: list[tuple[Path, str]], footer: str) -> str:
     parts, size = [], 0
     for path, caption in photos:

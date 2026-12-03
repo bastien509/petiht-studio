@@ -39,3 +39,13 @@ def test_content_crew_prompt_keeps_the_rules():
 def test_kiro_crew_validates_the_spec(path):
     r = subprocess.run([str(KIRO_PY), "-s", "-m", "kiro_crew", "agent", "validate", str(path)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0 and "0 problem(s)" in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("name", ["petiht-writer", "petiht-director", "petiht-kreyol-coach"])
+def test_writers_room_agents_keep_the_rules(name):
+    assert f"agents/{name}.json" in MANIFEST["agents"]
+    p = json.loads((APP_ROOT / "agents" / f"{name}.json").read_text(encoding="utf-8"))["prompt"]
+    for must in ("never start a paid video", "one total the user confirms", "at most 4 characters", "word budget", "petiht_room_get",
+                 "memory_recall"):
+        assert must in p, (name, must)
+    assert "petiht_make_plan" not in p and "confirm_price" not in p  # no paid tool in their job

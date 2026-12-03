@@ -107,3 +107,20 @@ def test_a_folder_of_old_photos_goes_to_the_family_archive(text):
 def test_one_old_photo_still_goes_to_restore():
     assert route("Restore this old photo of grandma")["tool"] == "restore"
     assert route("a 10 second video of my shop")["tool"] == "video"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Plan the season of my telenovela Lakay Grann",
+        "Planifier la saison de ma télénovela",
+        "Fè plan sezon telenovela mwen an",
+        "Open the writers' room for the next season",
+    ],
+)
+def test_a_season_goes_to_the_writers_room(text):
+    assert route(text)["tool"] == "room", route(text)
+
+
+def test_one_episode_still_goes_to_telenovela():
+    assert route("Write the next episode of my telenovela")["tool"] == "telenovela"

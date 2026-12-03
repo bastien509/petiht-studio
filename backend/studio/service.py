@@ -18,6 +18,7 @@ from .gateway import Gateway
 from .jobs import JobManager
 from .media import Media
 from .petiht import PetihtClient, PetihtError, sniff_image
+from .room import Rooms
 from .router import route
 from .schedules import Schedules
 from .store import MAX_PHOTO, DataStore
@@ -41,6 +42,7 @@ class Studio:
         self.plans = Plans(self.store, self.client, self.jobs, self.drafts, self.brandkit)
         self.schedules = Schedules(self.store, self.client, self.jobs, self.drafts, self.brandkit)
         self.archives = Archives(self.store, self.client, self.jobs, self.creations)
+        self.rooms = Rooms(self.store, self.client, self.jobs)
 
     def close(self) -> None:
         self.jobs.close()

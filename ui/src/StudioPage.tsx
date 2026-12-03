@@ -7,12 +7,13 @@
  * (gridAutoRows: max-content), the fix Dokiman Desk found for squeezed sections.
  * Checked in a real browser by test/layout.test.mjs.
  */
-import { Brush, CalendarClock, CalendarDays, Clapperboard, Images, Coins, Film, LogIn, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
+import { BookOpen, Brush, CalendarClock, CalendarDays, Clapperboard, Images, Coins, Film, LogIn, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toStudioError, type Job, type Lang, type RouteResult, type Status, type StudioApi, type Tool } from './api'
 import { DraftsSection, PlanPanel } from './content'
 import { SchedulesPanel } from './schedules'
 import { ArchivePanel } from './archive'
+import { RoomPanel } from './room'
 import { Gallery } from './gallery'
 import { errorText, LANG_NAMES, LANGS, translator, type MessageKey, type T } from './i18n'
 import { BrandKitPanel, RestorePanel, SkillsPanel, type Ctx } from './panels'
@@ -44,6 +45,7 @@ const TOOLS: { id: Tool; icon: typeof Wand2; key: MessageKey }[] = [
   { id: 'plan', icon: CalendarDays, key: 'tool.plan' },
   { id: 'schedules', icon: CalendarClock, key: 'tool.schedules' },
   { id: 'archive', icon: Images, key: 'tool.archive' },
+  { id: 'room', icon: BookOpen, key: 'tool.room' },
 ]
 
 export interface PageProps {
@@ -328,6 +330,7 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
             {tool === 'brandkit' && <BrandKitPanel ctx={ctx} onSaved={setBrandSuffix} />}
             {tool === 'plan' && <PlanPanel ctx={ctx} initialPrompt={panelPrompt} onDraftsChanged={bumpDrafts} />}
             {tool === 'archive' && <ArchivePanel ctx={ctx} />}
+            {tool === 'room' && <RoomPanel ctx={ctx} />}
             {tool === 'schedules' && <SchedulesPanel ctx={ctx} lang={lang} initialPrompt={panelPrompt} hints={hints} />}
           </section>
         )}

@@ -78,6 +78,9 @@
     }
   },
   "agents": [
-    "agents/petiht-content-crew.json"
+    "agents/petiht-content-crew.json",
+    "agents/petiht-writer.json",
+    "agents/petiht-director.json",
+    "agents/petiht-kreyol-coach.json"
   ]
 }

@@ -82,6 +82,8 @@ class FakePetiht:
     image_cost_agc: float = 8.0
     # the member may publish posts (user can_publish_posts)
     can_publish: bool = True
+    # episode-write answers with a title and scene made from the idea (off: the fixed "Lakay Grann" answer)
+    write_varies: bool = False
 
     def __post_init__(self) -> None:
         self.requests: list[Rec] = []
@@ -645,11 +647,26 @@ def _telenovela(f: FakePetiht, method: str, action: str, b: dict) -> None:
             raise _err(400, f"{bad[0]} is not in your cast")
         if not tags:
             raise _err(400, "Tag at least one character, like @Name")
-        ep.update(idea=idea, title="Lakay Grann", scene=f"At the market in Jacmel, {tags[0]} sells mangoes.",
-                  lines=[{"tag": tags[0], "line": "Bonjou! Mango dous, vin goute!"}], status="written",
-                  summary="Grann opens her stall.")
+        cast = list(dict.fromkeys(t.lower() for t in tags))
+        if len(cast) > 4:  # TN_MAX_CAST_PER_EPISODE
+            raise _err(400, "Use up to 4 characters in one episode")
+        if f.write_varies:
+            by_tag = {c["tag"].lower(): c["tag"] for c in chars}
+            spoken = [by_tag[x] for x in cast[:2]]
+            ep.update(idea=idea, title=" ".join(re.sub(r"[@.,:;]", "", idea).split()[:4]), scene=f"Jacmel. {idea[:160]}",
+                      lines=[{"tag": s, "line": "Bonjou! Kijan ou ye jodi a?"} for s in spoken], status="written",
+                      summary=idea[:80])
+        else:
+            ep.update(idea=idea, title="Lakay Grann", scene=f"At the market in Jacmel, {tags[0]} sells mangoes.",
+                      lines=[{"tag": tags[0], "line": "Bonjou! Mango dous, vin goute!"}], status="written",
+                      summary="Grann opens her stall.")
         raise _ok(_ep_out(f, ep))
     if action == "episode-generate":
+        # telenovela.php: scene and lines from the body (_tnIn) override the saved ones.
+        if isinstance(b.get("scene"), str) and b["scene"].strip():
+            ep["scene"] = b["scene"].strip()
+        if isinstance(b.get("lines"), list):
+            ep["lines"] = b["lines"]
         if not ep["scene"]:
             raise _err(400, "Write the episode first")
         d = int(b.get("duration", 15))
@@ -664,6 +681,8 @@ def _telenovela(f: FakePetiht, method: str, action: str, b: dict) -> None:
         f.ppv[gid] = {"polls": 0, "fail": False, "prompt": ep["scene"], "feature": "reference", "duration": d,
                       "resolution": res, "cost": cost, "created": time.strftime("%Y-%m-%d %H:%M:%S"), "aspect": b.get("aspect_ratio", "9:16")}
         ep.update(status="generating", generation_id=gid, video_url="")
+        if "ai/telenovela/episode-generate" in f.drop_answer_on:  # charged and started, the answer is lost
+            raise _Reply(0, drop=True)
         raise _ok({"generation_id": gid, "cost": cost, "video_credits_balance": f.video_credits, "episode": _ep_out(f, ep)},
                   message="Video generation started")
     if action == "episode-status":

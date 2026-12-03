@@ -160,6 +160,52 @@ TOOLS = [
                         "required": ["draft_id"], "additionalProperties": False},
     },
     {
+        "name": "petiht_room_list",
+        "description": "Free. The Writers' Rooms (one telenovela season each) in Petiht Studio.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "petiht_room_get",
+        "description": "Free. One Writers' Room: the series bible (logline, setting, rules, characters with @Tags), the 10 episode "
+        "outlines (title, arc, idea, scene, dialogue lines, status), the episode length and Petiht's spoken-word budget for it.",
+        "inputSchema": {"type": "object", "properties": {"room_id": {"type": "string"}}, "required": ["room_id"], "additionalProperties": False},
+    },
+    {
+        "name": "petiht_room_save_bible",
+        "description": "Free. Change the series bible: title, logline, setting, rules (plain sentences), characters "
+        "[{name, tag (@Name, as in the Petiht cast), description, voice, personality, leavesAfter (last episode, optional)}]. "
+        "Only the fields you send change.",
+        "inputSchema": {"type": "object", "properties": {
+            "room_id": {"type": "string"}, "title": {"type": "string"}, "logline": {"type": "string"}, "setting": {"type": "string"},
+            "rules": {"type": "array", "items": {"type": "string"}, "maxItems": 20},
+            "characters": {"type": "array", "maxItems": 8, "items": {"type": "object"}}},
+            "required": ["room_id"], "additionalProperties": False},
+    },
+    {
+        "name": "petiht_room_save_outlines",
+        "description": "Free. Change episode outlines: [{n (1-10), title, arc, idea (Haitian Creole, 1-4 @Tags), scene, "
+        "lines: [{tag, line}]}]. Only the fields you send change. A new idea clears that episode's script.",
+        "inputSchema": {"type": "object", "properties": {"room_id": {"type": "string"},
+                                                          "outlines": {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "object"}}},
+                        "required": ["room_id", "outlines"], "additionalProperties": False},
+    },
+    {
+        "name": "petiht_room_check",
+        "description": "Free. The continuity check: unknown @Tags, characters missing from the Petiht cast, more than 4 characters, "
+        "a speaker not in the episode, dialogue over Petiht's word budget, a character after their last episode, a character "
+        "who never appears, repeated titles.",
+        "inputSchema": {"type": "object", "properties": {"room_id": {"type": "string"}}, "required": ["room_id"], "additionalProperties": False},
+    },
+    {
+        "name": "petiht_room_write",
+        "description": "Free (Petiht's episode-write, no credits). Writes the scene and dialogue of the chosen episodes (all when "
+        "`episodes` is left out) from their ideas, one after the other, in the background; read the result with petiht_room_get. "
+        "It never makes a video: making the season costs credits and is done in Petiht Studio's page with one confirmed total.",
+        "inputSchema": {"type": "object", "properties": {"room_id": {"type": "string"},
+                                                          "episodes": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 10}}},
+                        "required": ["room_id"], "additionalProperties": False},
+    },
+    {
         "name": "petiht_run_due_schedules",
         "description": "Petiht Studio's Kiro Crew cron calls this every 15 minutes. It runs only the schedules the user made in "
         "Petiht Studio (each one with a price the user confirmed and caps per run and per week), only when their time came, "
@@ -339,6 +385,39 @@ class Tools:
 
     def petiht_schedule_notes_sent(self, a: dict[str, Any]) -> dict[str, Any]:
         return self.st.schedules.notes_sent(a.get("run_ids"))
+
+    # -- Writers' Room (free tools; the paid season stays in the page) ---------------------
+    def _room_view(self, r: dict[str, Any]) -> dict[str, Any]:
+        budget = None
+        try:
+            budget = (self.st.tn("config", {}).get("max_speech_words_by_duration") or {}).get(str(r["duration"]))
+        except PetihtError:
+            pass
+        return {"room_id": r["id"], "title": r["title"], "duration_seconds": r["duration"], "word_budget": budget,
+                "bible": r["bible"], "season": r["season"]["status"],
+                "outlines": [{k: o.get(k) for k in ("n", "title", "arc", "idea", "scene", "lines", "status", "error")} for o in r["outlines"]]}
+
+    def petiht_room_list(self, a: dict[str, Any]) -> dict[str, Any]:
+        return {"rooms": self.st.rooms.list()}
+
+    def petiht_room_get(self, a: dict[str, Any]) -> dict[str, Any]:
+        return self._room_view(self.st.rooms._read(str(a.get("room_id") or "")))
+
+    def petiht_room_save_bible(self, a: dict[str, Any]) -> dict[str, Any]:
+        fields = {k: a[k] for k in ("title", "logline", "setting", "rules", "characters") if k in a}
+        return self._room_view(self.st.rooms.save_bible(str(a.get("room_id") or ""), fields))
+
+    def petiht_room_save_outlines(self, a: dict[str, Any]) -> dict[str, Any]:
+        return self._room_view(self.st.rooms.save_outlines(str(a.get("room_id") or ""), a.get("outlines")))
+
+    def petiht_room_check(self, a: dict[str, Any]) -> dict[str, Any]:
+        return self.st.rooms.check(str(a.get("room_id") or ""))
+
+    def petiht_room_write(self, a: dict[str, Any]) -> dict[str, Any]:
+        r = self.st.rooms.write(str(a.get("room_id") or ""), a.get("episodes"))
+        out = self._room_view(r)
+        out["message"] = "Petiht is writing the episodes, one after the other (free). Read them with petiht_room_get."
+        return out
 
 
 def handle(tools: Tools, msg: dict[str, Any]) -> dict[str, Any] | None:
