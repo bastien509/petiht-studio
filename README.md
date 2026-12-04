@@ -104,6 +104,12 @@ From `docs/next-features.md`, kept in [`.kiro/steering/security.md`](.kiro/steer
 | **Artifacts** (`permissions.api: /api/artifacts`) | Share pages and season pages are saved as HTML artifacts with an app token (`POST /api/apps/petiht-studio/token`, then `POST /api/artifacts`, `PATCH` to update). |
 | **Memory** | Agents recall with `memory_recall`; Kiro Crew forms memories from the chats the page opens. |
 
+**In Kiro Crew (real recordings, sped up):**
+
+| The Content Crew agent waits for my yes | A drop every Monday, Wednesday and Friday |
+|---|---|
+| ![Content Crew agent in the Kiro Crew chat](docs/img/5-crew-agent-yes.gif) | ![Scheduling drops in Petiht Studio](docs/img/6-crew-schedule.gif) |
+
 **What Kiro Crew does not offer an app here** (written in the journal with the closest supported way):
 - **Bots**: an app ships agents but cannot create a Bot (the proposal path is switched off in 0.14.1). To keep the Content Crew as a Bot, open Kiro Crew's **Bots** page and make one from the `petiht-content-crew` agent.
 - **A cron per schedule**: an app cannot register crons at run time, so one fixed 15-minute cron decides which schedules are due.
@@ -206,3 +212,11 @@ docs/                   build journal, screenshots (stub host), next-features.md
 - **Outside Kiro, with other AI tools (3 Dec 2026)**: the logo, header, Story video, Telenovela pages, large viewer and gallery redesign; `docs/next-features.md`; and the no-key sign-in: the bridge on petiht.com (`apis/studio`, new files only, its own end-to-end test with 18 checks) and the app's account mode. Each is recorded in the journal as outside Kiro.
 - **Round 3, with Kiro**: the four features of `docs/next-features.md`, in order, each spec-first in `.kiro/specs/<name>/` (EARS requirements, design, tasks), the new rules added to the security steering, then task by task with tests against the fake Petiht, each task ticked only when its tests passed, and a journal entry per step with what failed and what was not verified ([`docs/kiro-journal.md`](docs/kiro-journal.md), steps 13-23). Kiro Crew 0.14.1's installed code and CLI help were read (read-only) to use only its documented interfaces.
 - The Kreyòl and French texts were written during this build and need a native speaker's review.
+
+### Kiro at work (real recordings of the Kiro IDE, sped up)
+
+| Steering first: Kiro creates `.kiro/steering` | The spec, then the save hook |
+|---|---|
+| ![Kiro writes the steering files](docs/img/1-kiro-steering.gif) | ![Kiro writes the spec and creates the backend-tests-on-save hook](docs/img/2-kiro-spec-hook.gif) |
+| **Tests run on every save, tasks ticked when they pass** | **Live test in Kiro Crew → Kiro fixes the empty gallery** |
+| ![The hook runs the tests](docs/img/3-kiro-tests.gif) | ![Kiro fixes the gallery after the live test](docs/img/4-kiro-gallery-fix.gif) |
