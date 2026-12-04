@@ -1,5 +1,21 @@
 # Petiht Studio · a Kiro Crew app
 
+## From the founder
+
+> **My users asked me for a desktop app. Building one from scratch would have cost me months and money I don't have. Kiro Crew gave it to them.**
+
+I am a solo founder. Ten months ago I launched my startup in generative AI for images and video, and I built **Petiht**, a mobile app on [Google Play](https://play.google.com/store/apps/details?id=com.petiht.app) and the [App Store](https://apps.apple.com/us/app/petiht/id6762574066).
+
+Petiht solves a big problem for content creators in my country, Haiti. International apps like ChatGPT and Gemini can only be paid with a debit card, and a huge number of people here don't have one. So they were locked out of the best AI. Petiht has **local payment** that every creator can use. They pay monthly and get the best AI models for text, image and video, inside one app, in Kreyòl. Today more than **10,000 people** use it.
+
+Then they started asking me the same thing: *"Where is the desktop version?"* With Kiro, I built **Petiht Studio**, a Kiro Crew app that brings Petiht to the laptop. Same account, same credits, same gallery as the phone. And Kiro Crew does what a phone can't: agents that plan your posts, schedules that post for you, a whole family archive restored at once.
+
+I saved the time and the cost of a desktop app, and my users got the app they asked for.
+
+— Petit Sebastien, founder of Petiht
+
+---
+
 **Petiht's creative AI tools on your computer, inside Kiro Crew.** Restore old family photos, turn a photo into a short Kreyòl video, make Telenovela Kreyòl episodes with a saved cast, and run Petiht Skills, with your existing Petiht account and credits. Plan a week of posts with a Kiro Crew agent, schedule a drop every Monday, restore a whole family archive, and write a telenovela season with a writers' room of agents. Nothing spends a credit without a price you confirmed, and nothing is posted to Petiht without you seeing it first.
 
 | | |
@@ -16,9 +32,7 @@ Kiroween 2026 · Category **Frankenstein** · Bonus prizes **Best Startup** and 
 
 [![Petiht Studio demo video](docs/img/demo-video.jpg)](https://www.youtube.com/watch?v=EF9eBWPZaW0)
 
-## Why I built it
-
-I used Kiro to solve a problem for my startup and for more than 10,000 people. Users of the Petiht mobile app kept asking me for a desktop version. Building a real desktop app would have cost me months and money I don't have. Then I found Kiro Crew, which can run apps that are ready to use. So with Kiro I built Petiht Studio: it works on the laptop, and it syncs with the user's Petiht mobile account, so the same login, credits and gallery are there. I saved development time and cost, and my users got the app they asked for.
+## How it fits together
 
 ```mermaid
 flowchart LR
