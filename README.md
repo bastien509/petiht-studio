@@ -162,7 +162,14 @@ Every commit in this repo is from the Submission Period. Petiht Studio *uses* th
 
 ## For judges: how to test it
 
-1. Install Kiro Crew 0.14.1 or later, then run `kirocrew app install https://github.com/bastien509/petiht-studio`.
+1. Install Kiro Crew 0.14.1 or later, then install the app:
+   ```bash
+   kirocrew app install https://github.com/bastien509/petiht-studio
+   ```
+   **On Windows, if PowerShell says `kirocrew` is not recognized** (the Kiro Crew installer does not add it to PATH), use the full path:
+   ```powershell
+   & "C:\Program Files\KiroCrew\resources\backend-dist\kirocrew-backend\bin\kirocrew.cmd" app install https://github.com/bastien509/petiht-studio
+   ```
 2. In the Kiro Crew dashboard, **trust** and **enable** Petiht Studio.
 3. Open **Settings** in the app and sign in with the **test Petiht account** given in the private testing field of the Devpost submission (it has credits). No API key is needed.
 4. Try **Restore** (see the price, confirm), **Plan** (or "Plan with the Content Crew agent" in the Kiro Crew chat), and **Schedules**.
@@ -178,6 +185,15 @@ kirocrew app install https://github.com/bastien509/petiht-studio
 ```
 
 (or `kirocrew app install ./petiht-studio` from a clone)
+
+On Windows the `kirocrew` command is not on PATH after installing Kiro Crew. Use the full path, or add its folder to PATH for the current PowerShell window:
+
+```powershell
+& "C:\Program Files\KiroCrew\resources\backend-dist\kirocrew-backend\bin\kirocrew.cmd" app install https://github.com/bastien509/petiht-studio
+# or
+$env:Path += ";C:\Program Files\KiroCrew\resources\backend-dist\kirocrew-backend\bin"
+kirocrew app install https://github.com/bastien509/petiht-studio
+```
 
 Then open the Kiro Crew dashboard, **trust** and **enable** "Petiht Studio". After an update of this folder, use **Sync** on the app's card (or run the install again; `data/` is kept). This version asks for two new permissions: **cron** (the `petiht-drops` schedule check) and the **`/api/artifacts`** API (share pages); approve them when Kiro Crew asks. The four agents appear in Kiro Crew's agent list.
 
