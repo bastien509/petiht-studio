@@ -5,7 +5,7 @@
  * built-in WebSocket, no npm dependency) in a 600 px tall dashboard shell, and checks:
  *   1. no section is clipped, and the page's scroll container really scrolls
  *      (Dokiman Desk's layout bug), and the last gallery tile is visible after scrolling;
- *   2. the Make button is Haiti red with white text, the credits badge yellow with dark text;
+ *   2. the Make button is Haiti red with white text, the credits badge candle gold on dark (Halloween look);
  *   3. every visible text has contrast >= 4.5:1 against its real background;
  *   4. no purple, violet or magenta in any computed color on the page;
  *   5. every form control and button has an accessible name;
@@ -206,13 +206,14 @@ try {
     }
     return {
       makeBg: mk.backgroundColor, makeFg: mk.color, makeRatio: ratio(rgb(mk.color), rgb(mk.backgroundColor)),
-      badgeBg: bd.backgroundColor, badgeRatio: ratio(rgb(bd.color), rgb(bd.backgroundColor)),
+      badgeBg: bd.backgroundColor, badgeFg: bd.color, badgeBorder: bd.borderTopColor, badgeRatio: ratio(rgb(bd.color), rgb(bd.backgroundColor)),
       low, purples, unnamed,
     }
   })()`)
   check(A.makeBg === 'rgb(210, 16, 52)' && A.makeFg === 'rgb(255, 255, 255)', `Make button is Haiti red #D21034 with white text (${A.makeBg}, ${A.makeFg})`)
   check(A.makeRatio >= 4.5, `Make button contrast ${A.makeRatio.toFixed(2)}:1 >= 4.5`)
-  check(A.badgeBg === 'rgb(245, 197, 24)' && A.badgeRatio >= 4.5, `credits badge yellow #F5C518, contrast ${A.badgeRatio.toFixed(2)}:1`)
+  // Halloween look (owner's mockup): gold #F5C518 text and border on the dark pill.
+  check(A.badgeFg === 'rgb(245, 197, 24)' && A.badgeBorder === 'rgb(245, 197, 24)' && A.badgeRatio >= 4.5, `credits badge gold #F5C518 on dark, contrast ${A.badgeRatio.toFixed(2)}:1 (${A.badgeBg})`)
   check(A.low.length === 0, `every visible text >= 4.5:1 (${A.low.length} below${A.low.length ? ': ' + A.low.slice(0, 5).join('; ') : ''})`)
   check(A.purples.length === 0, `no purple in any computed color (${A.purples.slice(0, 5).join('; ') || 'none'})`)
   check(A.unnamed.length === 0, `every control has an accessible name (${A.unnamed.slice(0, 3).join(' | ') || 'all named'})`)
@@ -444,7 +445,7 @@ try {
     return { low, purples, unnamed }
   })()`
   const drafts0 = await waitFor(`(() => { const s = document.querySelector('[data-testid="drafts"]'); return s && { h: s.querySelector('h2').textContent, cards: s.querySelectorAll('[data-testid="draft-card"]').length, link: s.querySelector('a.ps-link')?.href } })()`)
-  check(!!drafts0 && drafts0.h === 'Post drafts (1 to post)' && drafts0.cards === 2 && drafts0.link === 'https://petiht.com/posts/77', `drafts section: count to post, cards, link to the posted one (${JSON.stringify(drafts0)})`)
+  check(!!drafts0 && drafts0.h === 'Haunted Content Vault (1 to post)' && drafts0.cards === 2 && drafts0.link === 'https://petiht.com/posts/77', `drafts section: count to post, cards, link to the posted one (${JSON.stringify(drafts0)})`)
   await evaluate(`(() => { const b = document.getElementById('ps-bar'); b.focus(); b.select() })()`)
   await send('Input.insertText', { text: "Plan my shop's week: 3 photos and 2 short videos for Boutik Lakay" })
   const pickedPlan = await waitFor(`(() => { const t = document.querySelector('[data-testid="bar-picked"]').textContent; return t.includes('Plan') && t })()`)
@@ -493,7 +494,7 @@ try {
   check(!!posted, 'Post posts once and the dialog says it is on the feed')
   await key('Escape', 'Escape', 27)
   const after2 = await waitFor(`!document.querySelector('[data-testid="lightbox"]') && document.querySelector('[data-testid="drafts"] h2').textContent`)
-  check(after2 === 'Post drafts (0 to post)', `closing the preview reloads the drafts ("${after2}")`)
+  check(after2 === 'Haunted Content Vault (0 to post)', `closing the preview reloads the drafts ("${after2}")`)
 
   // 16. Scheduled drops (spec scheduled-drops): the command bar, Petiht's price, caps, one confirmation (rule 11).
   await evaluate(`(() => { const b = document.getElementById('ps-bar'); b.focus(); b.select() })()`)
@@ -668,7 +669,7 @@ try {
     const rises = [...layer.querySelectorAll('.ps-rise')]
     const icons = [...document.querySelectorAll('.ps-chip svg')].map((s) => s.dataset.icon)
     const sel = [...document.querySelectorAll('.ps-chip')].find((c) => c.getAttribute('aria-checked') === 'true')
-    const bats = document.querySelector('[data-testid="header-bats"]'), web = document.querySelector('[data-testid="cobweb"]')
+    const bats = document.querySelector('[data-testid="header-bats"]'), web = document.querySelector('[data-testid="haunted-scene"]')
     const fills = [...layer.querySelectorAll('path, circle, ellipse, .ps-ember')].map((e) => getComputedStyle(e)).flatMap((s) => [s.fill, s.backgroundColor])
     return { hidden: layer.getAttribute('aria-hidden'), pe: cs.pointerEvents, z: cs.zIndex, headZ: getComputedStyle(document.querySelector('[data-testid="ps-header"]')).zIndex,
       ghosts: rises.filter((r) => r.dataset.kind === 'ghost').length, embers: rises.filter((r) => r.dataset.kind === 'ember').length,
@@ -678,15 +679,15 @@ try {
   })()`)
   check(HW.hidden === 'true' && HW.pe === 'none' && HW.ghosts === 12 && HW.embers === 10 && HW.anim === 'ps-rise', `ghost particles: 12 ghosts and 10 embers rising, aria-hidden, no pointer events (${JSON.stringify({ hidden: HW.hidden, pe: HW.pe, g: HW.ghosts, e: HW.embers, anim: HW.anim })})`)
   check(Number(HW.z) < Number(HW.headZ), `the particles pass under the sticky header (z ${HW.z} < ${HW.headZ})`)
-  check(HW.icons === 'potion,ghost,bat,cauldron,witch-hat,pumpkin,moon-star,candle,spell-book' && HW.bar === 'wand', `every chip and the command bar use the Halloween icon set (${HW.icons}; bar ${HW.bar})`)
+  check(HW.icons === 'potion,camera,bat,spell-book,cauldron,crystal-ball,moon-star,chest,quill' && HW.bar === 'wand', `every chip and the command bar use the Halloween icon set (${HW.icons}; bar ${HW.bar})`)
   check(HW.glow.includes('rgba(245, 197, 24'), `the selected chip has a candle-yellow glow (${HW.glow})`)
-  check(HW.decor === 'true,true,none,none' && HW.purple === 0, `bats and cobweb are decorative; no purple in the particles (${HW.decor}, ${HW.purple} purple)`)
+  check(HW.decor === 'true,true,none,none' && HW.purple === 0, `bats and the haunted scene (moon, house, cobweb, cauldron, ghost, tombstone) are decorative; no purple in the particles (${HW.decor}, ${HW.purple} purple)`)
   // Clicks and hover still reach the page under the ghosts: what is under each chip's centre is the chip.
   const hit = await evaluate(`(() => { const layer = document.querySelector('[data-testid="ghost-particles"]'); const rect = (el) => el.getBoundingClientRect()
     const chips = [...document.querySelectorAll('.ps-chip')]; const ok = chips.filter((c) => { const r = rect(c); return c.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }).length
     const mk = document.querySelector('[data-testid="bar-make"]'); const r = rect(mk)
     return { chips: chips.length, ok, make: mk.contains(document.elementFromPoint(r.x + r.width - 6, r.y + 6)), layerHit: [...chips].some((c) => { const b = rect(c); return layer.contains(document.elementFromPoint(b.x + 4, b.y + 4)) }) } })()`)
-  check(hit.ok === hit.chips && hit.make && !hit.layerHit, `ghosts and the cobweb never take a click (${JSON.stringify(hit)})`)
+  check(hit.ok === hit.chips && hit.make && !hit.layerHit, `ghosts and the scene never take a click (${JSON.stringify(hit)})`)
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
   const rm = await evaluate(`[getComputedStyle(document.querySelector('[data-testid="ghost-particles"]')).display, getComputedStyle(document.querySelector('[data-testid="header-bats"]')).display].join(',')`)
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })

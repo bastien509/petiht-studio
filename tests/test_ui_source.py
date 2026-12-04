@@ -54,11 +54,18 @@ def test_design_colors_are_the_haiti_palette():
     theme = (SRC / "theme.ts").read_text(encoding="utf-8")
     for c in ("#D21034", "#F5C518", "#00209F"):
         assert c in theme
-    # Red is the Make button's only: one CSS rule uses it (.ps-make).
-    css_uses = re.findall(r"\$\{C\.red\}", theme)
-    assert len(css_uses) == 2 and ".ps-make { background: ${C.red}; border-color: ${C.red}" in theme
+    # Red belongs to the Make button only: every CSS rule that uses Haiti red (as ${C.red} or as #D21034,
+    # for example the Halloween blood drip under Make) has `.ps-make` in its selector.
+    assert ".ps-make { background: ${C.red}; border-color: ${C.red}" in theme
+    css = theme[theme.index("STYLE_SHEET"):]
+    red_rules = [(sel.strip(), body) for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+                 if "${C.red}" in body or "#d21034" in body.lower()]
+    assert red_rules, "no rule uses Haiti red"
+    for sel, _ in red_rules:
+        assert ".ps-make" in sel, f"Haiti red used outside the Make button: {sel}"
     for p in SRC.rglob("*.tsx"):
-        assert "C.red" not in p.read_text(encoding="utf-8"), f"Haiti red used outside the Make button in {p.name}"
+        text = p.read_text(encoding="utf-8")
+        assert "C.red" not in text and "#d21034" not in text.lower(), f"Haiti red used outside the Make button in {p.name}"
 
 
 def _png_pixels(path: Path):

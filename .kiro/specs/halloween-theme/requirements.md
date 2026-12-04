@@ -8,3 +8,9 @@ Source: the owner's request "update the design a bit, make it look Halloween, gh
 - HW5 The palette stays the Haiti palette: no purple, violet or magenta (the usual Halloween colour); Haiti red only for Make; every text keeps 4.5:1.
 - HW6 One switch in the code (`HALLOWEEN` in `ui/src/halloween.tsx`) shall turn the whole look off after the season.
 - HW7 The browser test shall check HW1-HW5.
+
+## v2: the owner's mockup (4 Dec 2026)
+- HW8 The page shall look like the owner's mockup: a haunted night scene behind the content (moon and haunted house behind the header, bats, a bare tree, a cobweb, a bubbling cauldron, a lantern, jack-o'-lanterns, a big ghost, an iron fence, a tombstone "Create beyond the ordinary", fog), all drawn in the app as SVG; the side pieces only when the page is at least 980 px wide, with the content in the middle.
+- HW9 Warm near-black panels with ember-orange glowing frames; parchment for the light cards; serif italic section titles; a large serif title with a glow; a witch hat on the logo; the credits badge gold on dark.
+- HW10 The mockup's words in en, fr, ht: the tagline "Summon your creativity. Bring your wildest ideas to life.", the command bar "What would you like to summon tonight?", "The Summoning Chamber" (jobs), "Haunted Content Vault" (drafts, with View all past 4).
+- HW11 The mockup's icons: potion, camera, bat, spell book, cauldron, crystal ball (gold: no purple), moon, chest, quill; a wand and a blood drip on the red Make button.

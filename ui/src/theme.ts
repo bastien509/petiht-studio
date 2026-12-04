@@ -8,7 +8,10 @@
  *   badge    #1A1300 on yellow #F5C518  ~11.6:1
  *   light    #121826 on #F4F6FB         ~16:1, blue #00209F on #F4F6FB ~11.9:1
  */
-export const C = {
+/** The Halloween look (spec halloween-theme). false = the everyday look below. */
+export const HALLOWEEN = true
+
+const EVERYDAY = {
   page: '#0F1216',
   panel: '#171B21',
   panel2: '#1E232B',
@@ -23,7 +26,32 @@ export const C = {
   onLight: '#121826',
   blue: '#00209F',
   ok: '#8FE3A1',
-} as const
+  /** The panels' frame and the Halloween glow (everyday: the plain border). */
+  frame: '#2C333D',
+  ember: '#F5C518',
+}
+
+/**
+ * Haunted night (the owner's mockup, 4 Dec 2026): warm near-black, ember-orange frames,
+ * candle gold, parchment for the light cards. Contrast (measured by the layout test):
+ *   text #F7EEE3 on panel ~16:1, muted #D2C1AC ~10:1, parchment text #1F140B on #F6ECD9 ~16:1.
+ */
+const HAUNTED = {
+  ...EVERYDAY,
+  page: '#0B0806',
+  panel: 'rgba(17, 11, 8, 0.9)',
+  panel2: '#1F150E',
+  border: '#4A3220',
+  text: '#F7EEE3',
+  muted: '#D2C1AC',
+  light: '#F6ECD9',
+  onLight: '#1F140B',
+  ok: '#A6E35F',
+  frame: 'rgba(255, 138, 31, 0.55)',
+  ember: '#FF9A2E',
+}
+
+export const C = HALLOWEEN ? HAUNTED : EVERYDAY
 
 /** Our own class names, so hover and focus states work without the dashboard's CSS. */
 export const STYLE_SHEET = `
@@ -120,4 +148,61 @@ export const STYLE_SHEET = `
 @keyframes ps-drift { from { transform: translate(0, 0); } to { transform: translate(60px, 6px); } }
 @keyframes ps-wiggle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 65% { transform: rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .ps-spooky, .ps-bats { display: none; } .ps-hw .ps-chip:hover svg { animation: none; } }
+/* Haunted night v2 (the owner's mockup): the scene behind, warm frames, serif titles. */
+.ps-hw { container: ps-hw / inline-size; background: radial-gradient(ellipse 900px 420px at 58% -80px, #2A160A 0%, transparent 70%), radial-gradient(ellipse 420px 380px at 0% 0%, #22120A 0%, transparent 70%), ${C.page}; }
+.ps-hw > [data-testid="ps-scroll"] { position: relative; z-index: 1; }
+.ps-hw .ps-head { background: linear-gradient(180deg, rgba(8,5,3,.55) 0%, rgba(8,5,3,0) 100%); border-bottom: none; padding-top: 18px; padding-bottom: 14px; }
+.ps-hw .ps-head-title { font-family: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif; font-size: 34px !important; font-weight: 700 !important; color: #FFF1D6; letter-spacing: .5px; text-shadow: 0 0 18px rgba(255,140,30,.55), 0 2px 0 #000; }
+.ps-hw .ps-head-tag { font-family: Georgia, "Palatino Linotype", "Times New Roman", serif; font-style: italic; font-size: 15px !important; color: ${C.yellow} !important; text-shadow: 0 1px 0 #000; }
+.ps-hw .ps-head-logo { width: 64px; height: 64px; box-shadow: 0 0 0 3px #E8891F, 0 0 26px 6px rgba(255,138,31,.55); }
+.ps-hw .ps-logo-wrap { position: relative; flex: none; }
+.ps-logo-hat { position: absolute; left: -14px; top: -26px; transform: rotate(-16deg); pointer-events: none; }
+.ps-hw .ps-pill, .ps-hw .ps-head .ps-btn { background: rgba(14,9,6,.85); border-color: #6A4524; }
+.ps-hw .ps-credits { background: rgba(14,9,6,.9) !important; color: ${C.yellow} !important; border: 1.5px solid ${C.yellow} !important; box-shadow: 0 0 14px rgba(245,197,24,.4); }
+.ps-hw .ps-credits .ps-pill-ico { background: none !important; color: ${C.yellow} !important; }
+.ps-hw .ps-chip { border-radius: 12px; padding: 6px 11px; gap: 7px; font-size: 13px; background: rgba(20,12,7,.92); border-color: rgba(255,138,31,.55); color: #F7EEE3; box-shadow: inset 0 0 10px rgba(255,120,20,.12); }
+.ps-hw .ps-chip svg { color: #FFB13B; }
+.ps-hw .ps-chip:hover { border-color: #FFB13B; box-shadow: 0 0 12px rgba(255,138,31,.45); }
+.ps-hw .ps-chip[aria-checked="true"] { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; }
+.ps-hw .ps-chip[aria-checked="true"] svg { color: ${C.onYellow}; }
+.ps-hw .ps-bar-card { border-color: rgba(255,138,31,.85) !important; box-shadow: 0 0 22px rgba(255,120,20,.35), inset 0 0 26px rgba(255,100,10,.08) !important; }
+.ps-hw .ps-bar-input { background: rgba(8,5,3,.85); border-color: #5A3A1E; font-style: italic; }
+.ps-hw .ps-bar-input:not(:placeholder-shown) { font-style: normal; }
+.ps-hw .ps-make { background-image: linear-gradient(180deg, #F0405C 0%, #D21034 50%, #A10A26 100%); box-shadow: 0 0 18px rgba(230,40,30,.4); }
+.ps-hw .ps-make .ps-drip { position: absolute; left: 6%; right: 6%; bottom: -14px; height: 16px; width: 88%; color: #D21034; pointer-events: none; }
+.ps-hw .ps-bar-make { position: relative; font-family: Georgia, "Times New Roman", serif; font-size: 19px; }
+.ps-hw h2 { font-family: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif; font-style: italic; color: #FFE7BD; letter-spacing: .3px; }
+.ps-hw .ps-flourish { display: inline-block; width: 90px; height: 2px; margin-left: 12px; vertical-align: middle; background: linear-gradient(90deg, #FF8A1F, rgba(255,138,31,0)); border-radius: 2px; }
+.ps-hw .ps-h-ico { color: #FFB13B; vertical-align: -5px; margin-right: 8px; }
+.ps-hw .ps-job-row { background: rgba(30,20,13,.75) !important; border: 1px solid rgba(255,138,31,.12); }
+.ps-hw .ps-job-thumb { width: 30px; height: 30px; border-radius: 6px; display: inline-grid; place-items: center; background: #2B1E14; color: #CBB79E; flex: none; }
+.ps-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.ps-scene > * { position: absolute; }
+.ps-moon-glow { left: calc(50% - 160px); top: -220px; width: 560px; height: 460px; background: radial-gradient(circle, rgba(255,150,40,.35) 0%, rgba(255,120,20,.12) 40%, transparent 70%); }
+.ps-moon { left: calc(50% + 20px); top: -40px; filter: drop-shadow(0 0 30px rgba(255,160,60,.6)); }
+.ps-house { left: calc(50% + 70px); top: 0; }
+.ps-scene-bats { left: calc(50% - 250px); top: 6px; }
+.ps-tree { left: -20px; top: -10px; }
+.ps-web-big { right: 0; top: 70px; }
+.ps-cauldron { left: 0; top: 150px; }
+.ps-lantern { left: 22px; top: 360px; transform-origin: 50% 0; animation: ps-swing 4s ease-in-out infinite alternate; }
+.ps-lamp { filter: drop-shadow(0 0 10px rgba(255,170,60,.9)); }
+.ps-jack { right: 8px; top: 196px; filter: drop-shadow(0 0 16px rgba(255,130,20,.65)); }
+.ps-ghost-big { right: 6px; top: 320px; animation: ps-float 6s ease-in-out infinite alternate; }
+.ps-fence { left: 0; bottom: 70px; }
+.ps-jack-low { left: -10px; bottom: -10px; filter: drop-shadow(0 0 18px rgba(255,130,20,.7)); }
+.ps-jack-small { left: 104px; bottom: 6px; filter: drop-shadow(0 0 10px rgba(255,130,20,.6)); }
+.ps-tomb { right: -2px; bottom: -6px; width: 100px; } .ps-tomb svg { width: 100%; height: auto; display: block; }
+.ps-tomb-text { position: absolute; left: 18%; right: 14%; top: 36%; text-align: center; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 10.5px; line-height: 1.3; color: #ECE3D6; text-transform: uppercase; text-shadow: 0 1px 0 #000; }
+.ps-fog { left: -10%; right: -10%; height: 220px; bottom: -40px; background: radial-gradient(ellipse at 30% 60%, rgba(220,214,205,.12), transparent 60%), radial-gradient(ellipse at 75% 40%, rgba(220,214,205,.10), transparent 55%); animation: ps-fog 26s ease-in-out infinite alternate; }
+.ps-fog-b { bottom: 120px; opacity: .6; animation-duration: 34s; animation-direction: alternate-reverse; }
+.ps-cauldron .ps-smoke { animation: ps-smoke 3.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.ps-brew { filter: drop-shadow(0 0 10px rgba(110,255,60,.85)); }
+@keyframes ps-swing { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes ps-float { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-18px) rotate(2deg); } }
+@keyframes ps-fog { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+@keyframes ps-smoke { from { transform: scaleY(.9) translateX(-2px); opacity: .8; } to { transform: scaleY(1.12) translateX(3px); opacity: 1; } }
+@container ps-hw (min-width: 980px) { .ps-hw [data-testid="ps-scroll"] { padding-left: 112px !important; padding-right: 96px !important; } .ps-hw .ps-head { padding-left: 34px; padding-right: 30px; } }
+@container ps-hw (max-width: 979px) { .ps-tree, .ps-cauldron, .ps-lantern, .ps-jack, .ps-ghost-big, .ps-fence, .ps-jack-low, .ps-jack-small, .ps-tomb, .ps-web-big { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ps-lantern, .ps-ghost-big, .ps-fog, .ps-cauldron .ps-smoke { animation: none; } }
 `

@@ -1,6 +1,6 @@
 {
   "app.title": "Petiht Studio",
-  "app.subtitle": "Transformez vos idées les plus folles en magie créative.",
+  "app.subtitle": "Invoquez votre créativité. Donnez vie à vos idées les plus folles.",
   "header.credits": "{n} crédits",
   "header.creditsLabel": "Crédits vidéo Petiht : {n}",
   "header.signedInAs": "Connecté à Petiht en tant que {name}",
@@ -558,5 +558,11 @@
   "settings.accountHint": "Connectez-vous avec le même nom d'utilisateur et mot de passe que dans l'application Petiht. Aucune clé nécessaire.",
   "settings.advanced": "Avancé : se connecter avec une clé API",
   "settings.advancedHint": "Réservé aux développeurs Petiht. Tous les autres se connectent avec leur compte Petiht ci-dessus.",
-  "settings.useAccount": "Utiliser plutôt mon compte Petiht (recommandé)"
+  "settings.useAccount": "Utiliser plutôt mon compte Petiht (recommandé)",
+  "bar.placeholderHw": "Que voulez-vous invoquer ce soir ?",
+  "jobs.titleHw": "La Chambre des invocations",
+  "drafts.titleHw": "Le Coffre hanté ({n} à publier)",
+  "drafts.viewAll": "Tout voir ({n})",
+  "drafts.fewer": "En voir moins",
+  "hw.tombstone": "Créez au-delà de l'ordinaire"
 }

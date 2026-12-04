@@ -3,7 +3,7 @@
  * total, one confirmation for that total (rule 9), and post drafts the user previews and
  * posts (rule 10). `TotalConfirm` is shared by every "several paid items" flow.
  */
-import { Bot, CalendarDays, ExternalLink, Send, Trash2 } from 'lucide-react'
+import { ArrowRight, Bot, CalendarDays, ExternalLink, Send, Trash2 } from 'lucide-react'
 import { useChatLauncher } from '@kirocrew/app-sdk'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toStudioError, type Draft, type Plan, type PlanItem, type PlanQuote, type StudioApi } from './api'
@@ -11,8 +11,11 @@ import { useMedia } from './gallery'
 import { errorText, type MessageKey, type T } from './i18n'
 import { Lightbox } from './lightbox'
 import type { Ctx } from './panels'
-import { C } from './theme'
+import { HauntedHouseIcon } from './haunted'
+import { C, HALLOWEEN } from './theme'
 import { ChoiceCards, credits, Field, Notice, SECTION, Spinner } from './ui'
+
+const DRAFTS_SHOWN = 4
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 
@@ -288,6 +291,7 @@ function PlanCard({ t, item, price, onSave, onRemove }: { t: T; item: PlanItem; 
 export function DraftsSection({ t, studio, refreshKey, retryMs }: { t: T; studio: StudioApi; refreshKey: number; retryMs?: number }) {
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [open, setOpen] = useState<Draft | null>(null)
+  const [all, setAll] = useState(false)
   const load = useCallback(() => {
     studio.drafts().then((d) => setDrafts(d.drafts)).catch(() => undefined)
   }, [studio])
@@ -296,9 +300,20 @@ export function DraftsSection({ t, studio, refreshKey, retryMs }: { t: T; studio
   const waiting = drafts.filter((d) => d.status !== 'posted').length
   return (
     <section aria-labelledby="ps-drafts-h" style={SECTION} data-testid="drafts">
-      <h2 id="ps-drafts-h" style={{ margin: '0 0 10px', fontSize: 18 }}>{t('drafts.title', { n: waiting })}</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <h2 id="ps-drafts-h" style={{ margin: 0, fontSize: HALLOWEEN ? 20 : 18, flex: 1 }}>
+          {HALLOWEEN && <HauntedHouseIcon size={22} className="ps-h-ico" aria-hidden />}
+          {HALLOWEEN ? t('drafts.titleHw', { n: waiting }) : t('drafts.title', { n: waiting })}
+          {HALLOWEEN && <span className="ps-flourish" aria-hidden />}
+        </h2>
+        {drafts.length > DRAFTS_SHOWN && (
+          <button type="button" className="ps-link" data-testid="drafts-all" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+            {all ? t('drafts.fewer') : t('drafts.viewAll', { n: drafts.length })} <ArrowRight size={14} aria-hidden />
+          </button>
+        )}
+      </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
-        {drafts.map((d) => (
+        {(all ? drafts : drafts.slice(0, DRAFTS_SHOWN)).map((d) => (
           <DraftCard key={d.id} t={t} studio={studio} draft={d} retryMs={retryMs} onOpen={() => setOpen(d)} />
         ))}
       </ul>

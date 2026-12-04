@@ -5,15 +5,15 @@
  * to false to go back to the everyday look.
  */
 import { useMemo, type SVGProps } from 'react'
-import { C } from './theme'
+import { C, HALLOWEEN } from './theme'
 
-export const HALLOWEEN = true
+export { HALLOWEEN }
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number; color?: string }
 export type HIcon = (p: IconProps) => JSX.Element
 
 /** One line style for all: 24 px grid, 2 px round strokes, currentColor (like the rest of the page). */
-function icon(name: string, body: JSX.Element): HIcon {
+export function icon(name: string, body: JSX.Element): HIcon {
   const Icon = ({ size = 24, color, style, ...rest }: IconProps) => (
     <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" data-icon={name} style={{ color, ...style }} {...rest}>

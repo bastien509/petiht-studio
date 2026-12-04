@@ -1,6 +1,6 @@
 {
   "app.title": "Petiht Studio",
-  "app.subtitle": "Fè ide ki pi fou ou yo tounen maji kreyatif.",
+  "app.subtitle": "Rele kreyativite ou. Bay ide ki pi fou ou yo lavi.",
   "header.credits": "{n} kredi",
   "header.creditsLabel": "Kredi videyo Petiht: {n}",
   "header.signedInAs": "Ou konekte sou Petiht kòm {name}",
@@ -558,5 +558,11 @@
   "settings.accountHint": "Konekte ak menm non itilizatè ak modpas ou genyen nan aplikasyon Petiht la. Pa bezwen kle.",
   "settings.advanced": "Avanse: konekte ak yon kle API",
   "settings.advancedHint": "Se pou devlopè Petiht sèlman. Tout lòt moun konekte ak kont Petiht yo anlè a.",
-  "settings.useAccount": "Sèvi ak kont Petiht mwen pito (rekòmande)"
+  "settings.useAccount": "Sèvi ak kont Petiht mwen pito (rekòmande)",
+  "bar.placeholderHw": "Kisa ou vle rele aswè a?",
+  "jobs.titleHw": "Chanm Envokasyon an",
+  "drafts.titleHw": "Kòf Ante a ({n} pou poste)",
+  "drafts.viewAll": "Wè tout ({n})",
+  "drafts.fewer": "Wè mwens",
+  "hw.tombstone": "Kreye pi lwen pase òdinè"
 }

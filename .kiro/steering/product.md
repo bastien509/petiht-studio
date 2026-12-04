@@ -19,7 +19,9 @@ Small creators, shops and families in Haiti and the diaspora who already use the
 ## Product rules
 - Credits belong to Petiht. Petiht prices and charges every generation. The app shows the price Petiht returned before the user confirms, never computes a price, never retries a paid call by itself.
 - Errors are in plain words: not enough credits, signed out, Petiht unreachable, price changed.
-- Design "B · Gallery with one command bar" in Kiro Crew's dark dashboard. Haiti red `#D21034` only for the Make button, yellow `#F5C518` for icons, chips and the credits badge (dark text), Haiti blue `#00209F` for accents on light parts. No purple anywhere.
+- Design "B · Gallery with one command bar" in Kiro Crew's dark dashboard. Haiti red `#D21034` only for the Make button (including its Halloween blood drip), yellow `#F5C518` for icons and chips, Haiti blue `#00209F` for accents on light parts. No purple anywhere.
+- Credits badge: yellow with dark text on the everyday look; on the Halloween look, gold `#F5C518` text and border on a dark pill (the owner's mockup, 4 Dec 2026).
+- Halloween look (`HALLOWEEN` in `ui/src/theme.ts`, spec `halloween-theme`): a haunted night scene drawn in the app behind the content, warm near-black panels with ember-orange frames, parchment light cards, serif titles, ghost particles. Decorative parts are hidden from assistive technology, never take a click, and stop with reduced motion.
 - Accessible: a label on every control, keyboard usable, visible focus, contrast at least 4.5:1.
 
 ## Out of scope

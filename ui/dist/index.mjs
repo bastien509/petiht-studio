@@ -1,6 +1,6 @@
 import { activeLocale, useAppApi, useChatLauncher } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Bot, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, ListChecks, Loader2, LogIn, LogOut, Maximize2, Pause, PenLine, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Square, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Bot, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, ListChecks, Loader2, LogIn, LogOut, Maximize2, Pause, PenLine, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Square, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
 var API_BASE = "/apps/petiht-studio/api";
@@ -202,7 +202,7 @@ async function waitJob(studio, id, onUpdate, everyMs = 1500) {
 }
 var en_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Turn your wildest ideas into creative magic.",
+	"app.subtitle": "Summon your creativity. Bring your wildest ideas to life.",
 	"header.credits": "{n} credits",
 	"header.creditsLabel": "Petiht video credits: {n}",
 	"header.signedInAs": "Signed in to Petiht as {name}",
@@ -760,11 +760,17 @@ var en_default = {
 	"settings.accountHint": "Sign in with the same username and password as in the Petiht app. No key needed.",
 	"settings.advanced": "Advanced: connect with an API key",
 	"settings.advancedHint": "For Petiht developers only. Everyone else signs in with their Petiht account above.",
-	"settings.useAccount": "Use my Petiht account instead (recommended)"
+	"settings.useAccount": "Use my Petiht account instead (recommended)",
+	"bar.placeholderHw": "What would you like to summon tonight?",
+	"jobs.titleHw": "The Summoning Chamber",
+	"drafts.titleHw": "Haunted Content Vault ({n} to post)",
+	"drafts.viewAll": "View all ({n})",
+	"drafts.fewer": "Show fewer",
+	"hw.tombstone": "Create beyond the ordinary"
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Transformez vos idées les plus folles en magie créative.",
+	"app.subtitle": "Invoquez votre créativité. Donnez vie à vos idées les plus folles.",
 	"header.credits": "{n} crédits",
 	"header.creditsLabel": "Crédits vidéo Petiht : {n}",
 	"header.signedInAs": "Connecté à Petiht en tant que {name}",
@@ -1322,11 +1328,17 @@ var fr_default = {
 	"settings.accountHint": "Connectez-vous avec le même nom d'utilisateur et mot de passe que dans l'application Petiht. Aucune clé nécessaire.",
 	"settings.advanced": "Avancé : se connecter avec une clé API",
 	"settings.advancedHint": "Réservé aux développeurs Petiht. Tous les autres se connectent avec leur compte Petiht ci-dessus.",
-	"settings.useAccount": "Utiliser plutôt mon compte Petiht (recommandé)"
+	"settings.useAccount": "Utiliser plutôt mon compte Petiht (recommandé)",
+	"bar.placeholderHw": "Que voulez-vous invoquer ce soir ?",
+	"jobs.titleHw": "La Chambre des invocations",
+	"drafts.titleHw": "Le Coffre hanté ({n} à publier)",
+	"drafts.viewAll": "Tout voir ({n})",
+	"drafts.fewer": "En voir moins",
+	"hw.tombstone": "Créez au-delà de l'ordinaire"
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Fè ide ki pi fou ou yo tounen maji kreyatif.",
+	"app.subtitle": "Rele kreyativite ou. Bay ide ki pi fou ou yo lavi.",
 	"header.credits": "{n} kredi",
 	"header.creditsLabel": "Kredi videyo Petiht: {n}",
 	"header.signedInAs": "Ou konekte sou Petiht kòm {name}",
@@ -1884,7 +1896,13 @@ var ht_default = {
 	"settings.accountHint": "Konekte ak menm non itilizatè ak modpas ou genyen nan aplikasyon Petiht la. Pa bezwen kle.",
 	"settings.advanced": "Avanse: konekte ak yon kle API",
 	"settings.advancedHint": "Se pou devlopè Petiht sèlman. Tout lòt moun konekte ak kont Petiht yo anlè a.",
-	"settings.useAccount": "Sèvi ak kont Petiht mwen pito (rekòmande)"
+	"settings.useAccount": "Sèvi ak kont Petiht mwen pito (rekòmande)",
+	"bar.placeholderHw": "Kisa ou vle rele aswè a?",
+	"jobs.titleHw": "Chanm Envokasyon an",
+	"drafts.titleHw": "Kòf Ante a ({n} pou poste)",
+	"drafts.viewAll": "Wè tout ({n})",
+	"drafts.fewer": "Wè mwens",
+	"hw.tombstone": "Kreye pi lwen pase òdinè"
 };
 // src/i18n.ts
 /**
@@ -1922,17 +1940,6 @@ function errorText(t, code, message) {
 	if (key in en_default) return t(key);
 	return message || t("err.ERROR");
 }
-// src/theme.ts
-/**
-* "B · Gallery with one command bar" colors. Haiti palette only (checked by
-* tests/test_ui_source.py and in the browser by test/layout.test.mjs).
-* Contrast (WCAG, measured by the layout test in the browser):
-*   text     #F2F4F7 on panel #171B21   ~15.8:1
-*   muted    #B9C0CA on panel #171B21   ~9.6:1
-*   Make     #FFFFFF on red  #D21034    ~5.6:1
-*   badge    #1A1300 on yellow #F5C518  ~11.6:1
-*   light    #121826 on #F4F6FB         ~16:1, blue #00209F on #F4F6FB ~11.9:1
-*/
 var C = {
 	page: "#0F1216",
 	panel: "#171B21",
@@ -1947,7 +1954,21 @@ var C = {
 	light: "#F4F6FB",
 	onLight: "#121826",
 	blue: "#00209F",
-	ok: "#8FE3A1"
+	ok: "#8FE3A1",
+	/** The panels' frame and the Halloween glow (everyday: the plain border). */
+	frame: "#2C333D",
+	ember: "#F5C518",
+	page: "#0B0806",
+	panel: "rgba(17, 11, 8, 0.9)",
+	panel2: "#1F150E",
+	border: "#4A3220",
+	text: "#F7EEE3",
+	muted: "#D2C1AC",
+	light: "#F6ECD9",
+	onLight: "#1F140B",
+	ok: "#A6E35F",
+	frame: "rgba(255, 138, 31, 0.55)",
+	ember: "#FF9A2E"
 };
 /** Our own class names, so hover and focus states work without the dashboard's CSS. */
 var STYLE_SHEET = `
@@ -2044,14 +2065,72 @@ var STYLE_SHEET = `
 @keyframes ps-drift { from { transform: translate(0, 0); } to { transform: translate(60px, 6px); } }
 @keyframes ps-wiggle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 65% { transform: rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .ps-spooky, .ps-bats { display: none; } .ps-hw .ps-chip:hover svg { animation: none; } }
+/* Haunted night v2 (the owner's mockup): the scene behind, warm frames, serif titles. */
+.ps-hw { container: ps-hw / inline-size; background: radial-gradient(ellipse 900px 420px at 58% -80px, #2A160A 0%, transparent 70%), radial-gradient(ellipse 420px 380px at 0% 0%, #22120A 0%, transparent 70%), ${C.page}; }
+.ps-hw > [data-testid="ps-scroll"] { position: relative; z-index: 1; }
+.ps-hw .ps-head { background: linear-gradient(180deg, rgba(8,5,3,.55) 0%, rgba(8,5,3,0) 100%); border-bottom: none; padding-top: 18px; padding-bottom: 14px; }
+.ps-hw .ps-head-title { font-family: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif; font-size: 34px !important; font-weight: 700 !important; color: #FFF1D6; letter-spacing: .5px; text-shadow: 0 0 18px rgba(255,140,30,.55), 0 2px 0 #000; }
+.ps-hw .ps-head-tag { font-family: Georgia, "Palatino Linotype", "Times New Roman", serif; font-style: italic; font-size: 15px !important; color: ${C.yellow} !important; text-shadow: 0 1px 0 #000; }
+.ps-hw .ps-head-logo { width: 64px; height: 64px; box-shadow: 0 0 0 3px #E8891F, 0 0 26px 6px rgba(255,138,31,.55); }
+.ps-hw .ps-logo-wrap { position: relative; flex: none; }
+.ps-logo-hat { position: absolute; left: -14px; top: -26px; transform: rotate(-16deg); pointer-events: none; }
+.ps-hw .ps-pill, .ps-hw .ps-head .ps-btn { background: rgba(14,9,6,.85); border-color: #6A4524; }
+.ps-hw .ps-credits { background: rgba(14,9,6,.9) !important; color: ${C.yellow} !important; border: 1.5px solid ${C.yellow} !important; box-shadow: 0 0 14px rgba(245,197,24,.4); }
+.ps-hw .ps-credits .ps-pill-ico { background: none !important; color: ${C.yellow} !important; }
+.ps-hw .ps-chip { border-radius: 12px; padding: 6px 11px; gap: 7px; font-size: 13px; background: rgba(20,12,7,.92); border-color: rgba(255,138,31,.55); color: #F7EEE3; box-shadow: inset 0 0 10px rgba(255,120,20,.12); }
+.ps-hw .ps-chip svg { color: #FFB13B; }
+.ps-hw .ps-chip:hover { border-color: #FFB13B; box-shadow: 0 0 12px rgba(255,138,31,.45); }
+.ps-hw .ps-chip[aria-checked="true"] { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; }
+.ps-hw .ps-chip[aria-checked="true"] svg { color: ${C.onYellow}; }
+.ps-hw .ps-bar-card { border-color: rgba(255,138,31,.85) !important; box-shadow: 0 0 22px rgba(255,120,20,.35), inset 0 0 26px rgba(255,100,10,.08) !important; }
+.ps-hw .ps-bar-input { background: rgba(8,5,3,.85); border-color: #5A3A1E; font-style: italic; }
+.ps-hw .ps-bar-input:not(:placeholder-shown) { font-style: normal; }
+.ps-hw .ps-make { background-image: linear-gradient(180deg, #F0405C 0%, #D21034 50%, #A10A26 100%); box-shadow: 0 0 18px rgba(230,40,30,.4); }
+.ps-hw .ps-make .ps-drip { position: absolute; left: 6%; right: 6%; bottom: -14px; height: 16px; width: 88%; color: #D21034; pointer-events: none; }
+.ps-hw .ps-bar-make { position: relative; font-family: Georgia, "Times New Roman", serif; font-size: 19px; }
+.ps-hw h2 { font-family: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif; font-style: italic; color: #FFE7BD; letter-spacing: .3px; }
+.ps-hw .ps-flourish { display: inline-block; width: 90px; height: 2px; margin-left: 12px; vertical-align: middle; background: linear-gradient(90deg, #FF8A1F, rgba(255,138,31,0)); border-radius: 2px; }
+.ps-hw .ps-h-ico { color: #FFB13B; vertical-align: -5px; margin-right: 8px; }
+.ps-hw .ps-job-row { background: rgba(30,20,13,.75) !important; border: 1px solid rgba(255,138,31,.12); }
+.ps-hw .ps-job-thumb { width: 30px; height: 30px; border-radius: 6px; display: inline-grid; place-items: center; background: #2B1E14; color: #CBB79E; flex: none; }
+.ps-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.ps-scene > * { position: absolute; }
+.ps-moon-glow { left: calc(50% - 160px); top: -220px; width: 560px; height: 460px; background: radial-gradient(circle, rgba(255,150,40,.35) 0%, rgba(255,120,20,.12) 40%, transparent 70%); }
+.ps-moon { left: calc(50% + 20px); top: -40px; filter: drop-shadow(0 0 30px rgba(255,160,60,.6)); }
+.ps-house { left: calc(50% + 70px); top: 0; }
+.ps-scene-bats { left: calc(50% - 250px); top: 6px; }
+.ps-tree { left: -20px; top: -10px; }
+.ps-web-big { right: 0; top: 70px; }
+.ps-cauldron { left: 0; top: 150px; }
+.ps-lantern { left: 22px; top: 360px; transform-origin: 50% 0; animation: ps-swing 4s ease-in-out infinite alternate; }
+.ps-lamp { filter: drop-shadow(0 0 10px rgba(255,170,60,.9)); }
+.ps-jack { right: 8px; top: 196px; filter: drop-shadow(0 0 16px rgba(255,130,20,.65)); }
+.ps-ghost-big { right: 6px; top: 320px; animation: ps-float 6s ease-in-out infinite alternate; }
+.ps-fence { left: 0; bottom: 70px; }
+.ps-jack-low { left: -10px; bottom: -10px; filter: drop-shadow(0 0 18px rgba(255,130,20,.7)); }
+.ps-jack-small { left: 104px; bottom: 6px; filter: drop-shadow(0 0 10px rgba(255,130,20,.6)); }
+.ps-tomb { right: -2px; bottom: -6px; width: 100px; } .ps-tomb svg { width: 100%; height: auto; display: block; }
+.ps-tomb-text { position: absolute; left: 18%; right: 14%; top: 36%; text-align: center; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 10.5px; line-height: 1.3; color: #ECE3D6; text-transform: uppercase; text-shadow: 0 1px 0 #000; }
+.ps-fog { left: -10%; right: -10%; height: 220px; bottom: -40px; background: radial-gradient(ellipse at 30% 60%, rgba(220,214,205,.12), transparent 60%), radial-gradient(ellipse at 75% 40%, rgba(220,214,205,.10), transparent 55%); animation: ps-fog 26s ease-in-out infinite alternate; }
+.ps-fog-b { bottom: 120px; opacity: .6; animation-duration: 34s; animation-direction: alternate-reverse; }
+.ps-cauldron .ps-smoke { animation: ps-smoke 3.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.ps-brew { filter: drop-shadow(0 0 10px rgba(110,255,60,.85)); }
+@keyframes ps-swing { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes ps-float { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-18px) rotate(2deg); } }
+@keyframes ps-fog { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+@keyframes ps-smoke { from { transform: scaleY(.9) translateX(-2px); opacity: .8; } to { transform: scaleY(1.12) translateX(3px); opacity: 1; } }
+@container ps-hw (min-width: 980px) { .ps-hw [data-testid="ps-scroll"] { padding-left: 112px !important; padding-right: 96px !important; } .ps-hw .ps-head { padding-left: 34px; padding-right: 30px; } }
+@container ps-hw (max-width: 979px) { .ps-tree, .ps-cauldron, .ps-lantern, .ps-jack, .ps-ghost-big, .ps-fence, .ps-jack-low, .ps-jack-small, .ps-tomb, .ps-web-big { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ps-lantern, .ps-ghost-big, .ps-fog, .ps-cauldron .ps-smoke { animation: none; } }
 `;
 // src/ui.tsx
 /** Small shared pieces: fields, drop zone, prompt box, choice cards, price card, notices. */
 var SECTION = {
 	background: C.panel,
-	border: `1px solid ${C.border}`,
+	border: `1px solid ${C.frame}`,
 	borderRadius: 14,
-	padding: 18
+	padding: 18,
+	boxShadow: C.frame === C.border ? void 0 : "0 0 18px rgba(255, 120, 20, 0.16), inset 0 0 30px rgba(0, 0, 0, 0.35)"
 };
 function Field({ label, hint, children }) {
 	const id = useId();
@@ -3411,12 +3490,929 @@ function Preview({ t, studio, item, position, onPrev, onNext, onClose, act, retr
 		})
 	});
 }
+// src/halloween.tsx
+/**
+* The Halloween look (spec halloween-theme): an icon set drawn here, ghost particles and a
+* few decorations. Everything is decorative (aria-hidden, no pointer events) and off with
+* prefers-reduced-motion. Haiti palette only (security rule 8). Set HALLOWEEN
+* to false to go back to the everyday look.
+*/
+/** One line style for all: 24 px grid, 2 px round strokes, currentColor (like the rest of the page). */
+function icon(name, body) {
+	const Icon = ({ size = 24, color, style, ...rest }) => /* @__PURE__ */ jsx("svg", {
+		xmlns: "http://www.w3.org/2000/svg",
+		width: size,
+		height: size,
+		viewBox: "0 0 24 24",
+		fill: "none",
+		stroke: "currentColor",
+		strokeWidth: 2,
+		strokeLinecap: "round",
+		strokeLinejoin: "round",
+		"data-icon": name,
+		style: {
+			color,
+			...style
+		},
+		...rest,
+		children: body
+	});
+	Icon.displayName = `Halloween(${name})`;
+	return Icon;
+}
+var PotionIcon = icon("potion", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M9.5 3h5" }),
+	/* @__PURE__ */ jsx("path", { d: "M10.5 3v4.4a6.5 6.5 0 1 0 3 0V3" }),
+	/* @__PURE__ */ jsx("path", { d: "M6.2 14.5h11.6" }),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "10",
+		cy: "17.3",
+		r: "0.9",
+		fill: "currentColor",
+		stroke: "none"
+	}),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "13.6",
+		cy: "16.6",
+		r: "0.7",
+		fill: "currentColor",
+		stroke: "none"
+	})
+] }));
+icon("ghost", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8-2.3 1.8-2.4-1.8-2.4 1.8-2.3-1.8Z" }),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "9.5",
+		cy: "10.5",
+		r: "1.1",
+		fill: "currentColor",
+		stroke: "none"
+	}),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "14.5",
+		cy: "10.5",
+		r: "1.1",
+		fill: "currentColor",
+		stroke: "none"
+	}),
+	/* @__PURE__ */ jsx("path", { d: "M11 14.5a1.2 1.2 0 0 0 2 0" })
+] }));
+var BatIcon = icon("bat", /* @__PURE__ */ jsx(Fragment, { children: /* @__PURE__ */ jsx("path", {
+	d: "M1.5 9.5c2.7-.9 5.2-.4 6.8 1L9.6 7.6l1.2 1.5h2.4l1.2-1.5 1.3 2.9c1.6-1.4 4.1-1.9 6.8-1-1.7 1.5-2.2 3.5-2 5.6-1.5-1-3.3-1.2-4.8-.4-.3 1.6-1.6 2.9-3.7 3.7-2.1-.8-3.4-2.1-3.7-3.7-1.5-.8-3.3-.6-4.8.4.2-2.1-.3-4.1-2-5.6Z",
+	fill: "currentColor",
+	strokeWidth: 1
+}) }));
+var CauldronIcon = icon("cauldron", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M3.5 10.5h17" }),
+	/* @__PURE__ */ jsx("path", { d: "M5 10.5c0 4.6 3 7.6 7 7.6s7-3 7-7.6" }),
+	/* @__PURE__ */ jsx("path", { d: "M7.5 17 6 20.5M16.5 17l1.5 3.5" }),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "9.5",
+		cy: "6.5",
+		r: "1.6"
+	}),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "14.2",
+		cy: "5",
+		r: "1.1"
+	}),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "12",
+		cy: "2.4",
+		r: "0.6",
+		fill: "currentColor",
+		stroke: "none"
+	})
+] }));
+icon("witch-hat", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M3 18.2c2.6 1.7 15.4 1.7 18 0" }),
+	/* @__PURE__ */ jsx("path", { d: "m6.8 17.6 4.4-13.3a.6.6 0 0 1 1.1-.1l1.6 4.3-1.3.7 4.6 8.4" }),
+	/* @__PURE__ */ jsx("path", { d: "M8 14.4h8.2" })
+] }));
+icon("pumpkin", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M12 6.2V3.8c0-.8.6-1.4 1.6-1.3" }),
+	/* @__PURE__ */ jsx("path", { d: "M12 6.2c-2-1.2-5-.8-6.8 1.3-1.9 2.3-1.9 7.1 0 9.6 1.8 2.4 4.6 2.6 6.8 1.5 2.2 1.1 5 .9 6.8-1.5 1.9-2.5 1.9-7.3 0-9.6C17 5.4 14 5 12 6.2Z" }),
+	/* @__PURE__ */ jsx("path", {
+		d: "m8.2 11.4 1.3-1.8 1.3 1.8Z",
+		fill: "currentColor"
+	}),
+	/* @__PURE__ */ jsx("path", {
+		d: "m13.2 11.4 1.3-1.8 1.3 1.8Z",
+		fill: "currentColor"
+	}),
+	/* @__PURE__ */ jsx("path", { d: "m8 14.4 1.3 1 1.4-1 1.3 1 1.3-1 1.4 1 1.3-1" })
+] }));
+var MoonStarIcon = icon("moon-star", /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("path", { d: "M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1Z" }), /* @__PURE__ */ jsx("path", {
+	d: "m17 3 .6 1.5L19 5l-1.4.6L17 7l-.6-1.4L15 5l1.4-.5Z",
+	fill: "currentColor",
+	strokeWidth: 1
+})] }));
+icon("candle", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M12 3c1.6 1.8 2.1 3 2.1 4.1a2.1 2.1 0 0 1-4.2 0c0-1.1.5-2.3 2.1-4.1Z" }),
+	/* @__PURE__ */ jsx("path", { d: "M9 11h6v10H9Z" }),
+	/* @__PURE__ */ jsx("path", { d: "M11.2 11v2.8" }),
+	/* @__PURE__ */ jsx("path", { d: "M5.5 21h13" })
+] }));
+icon("spell-book", /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("path", { d: "M4.5 19V5a2 2 0 0 1 2-2H19v16H6.5a2 2 0 0 0 0 4H19" }), /* @__PURE__ */ jsx("path", {
+	d: "m12 6.5.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 8.7l2.1-.3Z",
+	fill: "currentColor",
+	strokeWidth: 1
+})] }));
+var WandIcon = icon("wand", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "m4 20 11-11" }),
+	/* @__PURE__ */ jsx("path", { d: "m14 7 3 3" }),
+	/* @__PURE__ */ jsx("path", {
+		d: "m18 2.5.6 1.6 1.6.6-1.6.6L18 6.9l-.6-1.6-1.6-.6 1.6-.6Z",
+		fill: "currentColor",
+		strokeWidth: 1
+	}),
+	/* @__PURE__ */ jsx("path", { d: "M8 3.5v2.5M6.8 4.8h2.5" }),
+	/* @__PURE__ */ jsx("path", { d: "M20 11v2.5M18.8 12.2h2.5" })
+] }));
+/** A small seeded random, so the particles are the same on every render. */
+function rand(seed) {
+	let s = seed;
+	return () => {
+		s = s * 16807 % 2147483647;
+		return (s - 1) / 2147483646;
+	};
+}
+var GHOST_PATH = "M2 22V9a8 8 0 0 1 16 0v13l-2.7-2-2.6 2-2.7-2-2.7 2-2.6-2Z";
+/** Ghosts and embers drifting up over the page (HW1). Hidden with reduced motion (CSS). */
+function GhostParticles({ ghosts = 12, embers = 10 }) {
+	const parts = useMemo(() => {
+		const r = rand(20261031);
+		return {
+			g: Array.from({ length: ghosts }, (_, i) => ({
+				key: `g${i}`,
+				left: 3 + r() * 92,
+				size: 18 + Math.round(r() * 26),
+				dur: 18 + r() * 16,
+				delay: r() * 30,
+				sway: 10 + Math.round(r() * 22),
+				opacity: .1 + r() * .1,
+				tilt: -8 + r() * 16
+			})),
+			e: Array.from({ length: embers }, (_, i) => ({
+				key: `e${i}`,
+				left: 2 + r() * 96,
+				size: 3 + Math.round(r() * 3),
+				dur: 12 + r() * 12,
+				delay: r() * 24,
+				sway: 6 + Math.round(r() * 14),
+				opacity: .25 + r() * .25,
+				tilt: 0
+			}))
+		};
+	}, [ghosts, embers]);
+	const style = (p) => ({
+		left: `${p.left}%`,
+		width: p.size,
+		animationDuration: `${p.dur}s`,
+		animationDelay: `-${p.delay}s`,
+		["--ps-o"]: p.opacity,
+		["--ps-sway"]: `${p.sway}px`,
+		["--ps-tilt"]: `${p.tilt}deg`
+	});
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ps-spooky",
+		"aria-hidden": "true",
+		"data-testid": "ghost-particles",
+		children: [parts.g.map((p) => /* @__PURE__ */ jsx("span", {
+			className: "ps-rise",
+			style: style(p),
+			"data-kind": "ghost",
+			children: /* @__PURE__ */ jsxs("svg", {
+				className: "ps-sway",
+				viewBox: "0 0 20 24",
+				width: p.size,
+				height: p.size * 1.2,
+				style: { animationDuration: `${3 + p.dur % 3}s` },
+				children: [
+					/* @__PURE__ */ jsx("path", {
+						d: GHOST_PATH,
+						fill: C.text
+					}),
+					/* @__PURE__ */ jsx("circle", {
+						cx: "7",
+						cy: "9.5",
+						r: "1.4",
+						fill: C.page
+					}),
+					/* @__PURE__ */ jsx("circle", {
+						cx: "13",
+						cy: "9.5",
+						r: "1.4",
+						fill: C.page
+					}),
+					/* @__PURE__ */ jsx("ellipse", {
+						cx: "10",
+						cy: "14",
+						rx: "1.3",
+						ry: "1.7",
+						fill: C.page
+					})
+				]
+			})
+		}, p.key)), parts.e.map((p) => /* @__PURE__ */ jsx("span", {
+			className: "ps-rise",
+			style: style(p),
+			"data-kind": "ember",
+			children: /* @__PURE__ */ jsx("span", {
+				className: "ps-sway ps-ember",
+				style: {
+					width: p.size,
+					height: p.size,
+					animationDuration: `${2 + p.dur % 2}s`
+				}
+			})
+		}, p.key))]
+	});
+}
+/** Two small bats over the header (HW4). */
+function HeaderBats() {
+	const bat = (cls) => /* @__PURE__ */ jsx("svg", {
+		className: `ps-bat ${cls}`,
+		viewBox: "0 0 24 13",
+		width: "34",
+		height: "18",
+		children: /* @__PURE__ */ jsx("path", {
+			d: "M12 4.6c.8 0 1.3-.9 1.4-1.8l1.4 1.5c1.6-.9 3.9-1.3 6.7-.6-1.4 1.1-2.1 2.8-2 4.8-1.4-1-3-1.3-4.3-.7.1 1.5-.5 3-1.7 4-.5-1.1-.9-1.6-1.5-1.6s-1 .5-1.5 1.6c-1.2-1-1.8-2.5-1.7-4-1.3-.6-2.9-.3-4.3.7.1-2-.6-3.7-2-4.8 2.8-.7 5.1-.3 6.7.6l1.4-1.5c.1.9.6 1.8 1.4 1.8Z",
+			fill: "#8C95A1"
+		})
+	});
+	return /* @__PURE__ */ jsxs("span", {
+		className: "ps-bats",
+		"aria-hidden": "true",
+		"data-testid": "header-bats",
+		children: [bat("ps-bat-a"), bat("ps-bat-b")]
+	});
+}
+// src/haunted.tsx
+var BAT = "M12 4.6c.8 0 1.3-.9 1.4-1.8l1.4 1.5c1.6-.9 3.9-1.3 6.7-.6-1.4 1.1-2.1 2.8-2 4.8-1.4-1-3-1.3-4.3-.7.1 1.5-.5 3-1.7 4-.5-1.1-.9-1.6-1.5-1.6s-1 .5-1.5 1.6c-1.2-1-1.8-2.5-1.7-4-1.3-.6-2.9-.3-4.3.7.1-2-.6-3.7-2-4.8 2.8-.7 5.1-.3 6.7.6l1.4-1.5c.1.9.6 1.8 1.4 1.8Z";
+function JackOLantern({ width, className }) {
+	return /* @__PURE__ */ jsxs("svg", {
+		className,
+		viewBox: "0 0 120 110",
+		width,
+		height: width * 110 / 120,
+		children: [
+			/* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsxs("radialGradient", {
+				id: "ps-pk",
+				cx: "45%",
+				cy: "40%",
+				r: "65%",
+				children: [
+					/* @__PURE__ */ jsx("stop", {
+						offset: "0",
+						stopColor: "#FFA33A"
+					}),
+					/* @__PURE__ */ jsx("stop", {
+						offset: "0.7",
+						stopColor: "#E26A12"
+					}),
+					/* @__PURE__ */ jsx("stop", {
+						offset: "1",
+						stopColor: "#9A3F08"
+					})
+				]
+			}) }),
+			/* @__PURE__ */ jsx("path", {
+				d: "M58 18c-2-8 2-14 9-16l3 3c-5 2-7 7-5 13Z",
+				fill: "#4E5A1C"
+			}),
+			/* @__PURE__ */ jsx("ellipse", {
+				cx: "38",
+				cy: "62",
+				rx: "30",
+				ry: "40",
+				fill: "url(#ps-pk)"
+			}),
+			/* @__PURE__ */ jsx("ellipse", {
+				cx: "82",
+				cy: "62",
+				rx: "30",
+				ry: "40",
+				fill: "url(#ps-pk)"
+			}),
+			/* @__PURE__ */ jsx("ellipse", {
+				cx: "60",
+				cy: "62",
+				rx: "30",
+				ry: "44",
+				fill: "url(#ps-pk)"
+			}),
+			/* @__PURE__ */ jsx("path", {
+				d: "M60 18c-9 14-9 74 0 88M60 18c9 14 9 74 0 88",
+				stroke: "#A9480B",
+				strokeWidth: "2",
+				fill: "none",
+				opacity: ".7"
+			}),
+			/* @__PURE__ */ jsx("path", {
+				d: "m30 50 14-12 8 16Z M90 50 76 38l-8 16Z M60 58l-6 10h12Z",
+				fill: "#FFE27A"
+			}),
+			/* @__PURE__ */ jsx("path", {
+				d: "M28 74c8 14 56 14 64 0l-8 4-5-5-6 6-6-6-6 6-6-6-6 6-5-5Z",
+				fill: "#FFE27A"
+			})
+		]
+	});
+}
+function HauntedScene({ t }) {
+	return /* @__PURE__ */ jsxs("div", {
+		className: "ps-scene",
+		"aria-hidden": "true",
+		"data-testid": "haunted-scene",
+		children: [
+			/* @__PURE__ */ jsx("div", { className: "ps-moon-glow" }),
+			/* @__PURE__ */ jsxs("svg", {
+				className: "ps-moon",
+				viewBox: "0 0 200 200",
+				width: "170",
+				height: "170",
+				children: [
+					/* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsxs("radialGradient", {
+						id: "ps-mn",
+						cx: "42%",
+						cy: "38%",
+						r: "62%",
+						children: [
+							/* @__PURE__ */ jsx("stop", {
+								offset: "0",
+								stopColor: "#FFE2A0"
+							}),
+							/* @__PURE__ */ jsx("stop", {
+								offset: "0.55",
+								stopColor: "#F8A33E"
+							}),
+							/* @__PURE__ */ jsx("stop", {
+								offset: "1",
+								stopColor: "#C8631B"
+							})
+						]
+					}) }),
+					/* @__PURE__ */ jsx("circle", {
+						cx: "100",
+						cy: "100",
+						r: "92",
+						fill: "url(#ps-mn)"
+					}),
+					/* @__PURE__ */ jsxs("g", {
+						fill: "#B4561A",
+						opacity: ".35",
+						children: [
+							/* @__PURE__ */ jsx("circle", {
+								cx: "70",
+								cy: "80",
+								r: "14"
+							}),
+							/* @__PURE__ */ jsx("circle", {
+								cx: "128",
+								cy: "64",
+								r: "9"
+							}),
+							/* @__PURE__ */ jsx("circle", {
+								cx: "118",
+								cy: "128",
+								r: "18"
+							}),
+							/* @__PURE__ */ jsx("circle", {
+								cx: "62",
+								cy: "134",
+								r: "8"
+							})
+						]
+					})
+				]
+			}),
+			/* @__PURE__ */ jsxs("svg", {
+				className: "ps-house",
+				viewBox: "0 0 200 170",
+				width: "170",
+				height: "145",
+				children: [/* @__PURE__ */ jsxs("g", {
+					fill: "#0A0604",
+					children: [
+						/* @__PURE__ */ jsx("path", { d: "M0 170c40-14 160-14 200 0Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M14 168v-44h172v44Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M85 168V55h30v113Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M80 58 100 0l20 58Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M30 124V80h45v44Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M24 83 52 50l29 33Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M135 124V70h25v54Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M130 72 147 30l18 42Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M16 126v-24h14v24Z M12 104 23 80l11 24Z" })
+					]
+				}), /* @__PURE__ */ jsxs("g", {
+					fill: "#FFB13B",
+					children: [
+						/* @__PURE__ */ jsx("rect", {
+							x: "93",
+							y: "70",
+							width: "6",
+							height: "10",
+							rx: "3"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "102",
+							y: "70",
+							width: "6",
+							height: "10",
+							rx: "3"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "95",
+							y: "100",
+							width: "10",
+							height: "14",
+							rx: "5"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "40",
+							y: "92",
+							width: "8",
+							height: "10",
+							rx: "1"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "58",
+							y: "92",
+							width: "8",
+							height: "10",
+							rx: "1"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "143",
+							y: "85",
+							width: "8",
+							height: "11",
+							rx: "4"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "24",
+							y: "134",
+							width: "8",
+							height: "10"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "60",
+							y: "136",
+							width: "9",
+							height: "12"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "128",
+							y: "136",
+							width: "9",
+							height: "12"
+						}),
+						/* @__PURE__ */ jsx("rect", {
+							x: "164",
+							y: "136",
+							width: "9",
+							height: "12"
+						}),
+						/* @__PURE__ */ jsx("path", { d: "M93 168v-14a7 7 0 0 1 14 0v14Z" })
+					]
+				})]
+			}),
+			/* @__PURE__ */ jsx("svg", {
+				className: "ps-scene-bats",
+				viewBox: "0 0 320 90",
+				width: "320",
+				height: "90",
+				children: /* @__PURE__ */ jsxs("g", {
+					fill: "#060302",
+					children: [
+						/* @__PURE__ */ jsx("path", {
+							d: BAT,
+							transform: "translate(10 40) scale(2.2)"
+						}),
+						/* @__PURE__ */ jsx("path", {
+							d: BAT,
+							transform: "translate(120 8) scale(1.6)"
+						}),
+						/* @__PURE__ */ jsx("path", {
+							d: BAT,
+							transform: "translate(250 30) scale(1.3)"
+						}),
+						/* @__PURE__ */ jsx("path", {
+							d: BAT,
+							transform: "translate(200 62) scale(1)"
+						})
+					]
+				})
+			}),
+			/* @__PURE__ */ jsx("svg", {
+				className: "ps-tree",
+				viewBox: "0 0 220 320",
+				width: "210",
+				height: "305",
+				children: /* @__PURE__ */ jsxs("g", {
+					fill: "#060403",
+					children: [
+						/* @__PURE__ */ jsx("path", { d: "M0 0h46c-6 46 8 80 2 128-4 40-22 76-48 96Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M34 62c42-10 74-32 116-72l7 5c-32 42-74 70-118 84Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M38 118c54 0 96 22 138 66l-5 6c-42-34-84-50-133-55Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M120 12 144-6l4 4-21 18Z M150 158l30 4v6l-32-3Z M92 32l10-30 6 2-9 30Z M110 150l8 34-6 2-9-33Z" }),
+						/* @__PURE__ */ jsx("path", { d: "M40 200c30 6 56 22 78 50l-5 5c-24-24-48-38-76-45Z" })
+					]
+				})
+			}),
+			/* @__PURE__ */ jsxs("svg", {
+				className: "ps-web-big",
+				viewBox: "0 0 140 140",
+				width: "140",
+				height: "140",
+				children: [
+					/* @__PURE__ */ jsxs("g", {
+						fill: "none",
+						stroke: "#BDB2A4",
+						strokeOpacity: ".32",
+						strokeWidth: "1.1",
+						strokeLinecap: "round",
+						children: [/* @__PURE__ */ jsx("path", { d: "M140 0 30 110M140 0 70 128M140 0 6 60M140 0 108 138M140 0 2 18" }), /* @__PURE__ */ jsx("path", { d: "M116 0c4 14 8 22 24 24M92 0c6 22 16 36 48 44M66 0c8 30 26 52 74 66M40 0c10 38 38 68 100 88M14 0c12 48 50 86 126 110" })]
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M78 52v26",
+						stroke: "#BDB2A4",
+						strokeOpacity: ".4"
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M72 80c0-6 12-6 12 0s-12 8-12 0Z M70 78l-5-3M70 82l-5 3M86 78l5-3M86 82l5 3",
+						fill: "#0A0605",
+						stroke: "#0A0605",
+						strokeWidth: "1.4"
+					})
+				]
+			}),
+			/* @__PURE__ */ jsxs("svg", {
+				className: "ps-cauldron",
+				viewBox: "0 0 140 160",
+				width: "118",
+				height: "135",
+				children: [
+					/* @__PURE__ */ jsxs("g", {
+						className: "ps-smoke",
+						fill: "none",
+						stroke: "#7DFF4A",
+						strokeLinecap: "round",
+						children: [/* @__PURE__ */ jsx("path", {
+							d: "M58 64c-10-12 8-20-2-34s6-22 2-30",
+							strokeWidth: "6",
+							opacity: ".35"
+						}), /* @__PURE__ */ jsx("path", {
+							d: "M82 64c10-14-6-22 4-36s-4-18 2-26",
+							strokeWidth: "5",
+							opacity: ".28"
+						})]
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M30 140c6-10 14-14 22-10l-6 14Z M110 140c-6-10-14-14-22-10l6 14Z",
+						fill: "#141210"
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M44 146c4-12 10-18 14-10 2-10 10-16 12-4 4-10 12-12 14 2 4-6 10-4 10 12Z",
+						fill: "#FF8A1F",
+						opacity: ".85"
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M20 76c0 42 22 62 50 62s50-20 50-62Z",
+						fill: "#100E0C"
+					}),
+					/* @__PURE__ */ jsx("ellipse", {
+						cx: "70",
+						cy: "76",
+						rx: "54",
+						ry: "11",
+						fill: "#22201D"
+					}),
+					/* @__PURE__ */ jsx("ellipse", {
+						cx: "70",
+						cy: "76",
+						rx: "47",
+						ry: "7.5",
+						fill: "#6BFF3A",
+						className: "ps-brew"
+					}),
+					/* @__PURE__ */ jsxs("g", {
+						fill: "#B8FF8F",
+						children: [
+							/* @__PURE__ */ jsx("circle", {
+								cx: "52",
+								cy: "74",
+								r: "3"
+							}),
+							/* @__PURE__ */ jsx("circle", {
+								cx: "84",
+								cy: "73",
+								r: "2.2"
+							}),
+							/* @__PURE__ */ jsx("circle", {
+								cx: "70",
+								cy: "77",
+								r: "1.6"
+							})
+						]
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M34 92c4 20 16 32 34 36",
+						stroke: "#3A3530",
+						strokeWidth: "3",
+						fill: "none",
+						opacity: ".6"
+					})
+				]
+			}),
+			/* @__PURE__ */ jsxs("svg", {
+				className: "ps-lantern",
+				viewBox: "0 0 60 130",
+				width: "44",
+				height: "96",
+				children: [
+					/* @__PURE__ */ jsx("path", {
+						d: "M30 0v26",
+						stroke: "#1C140C",
+						strokeWidth: "2"
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M18 34 30 24l12 10Z",
+						fill: "#20160D"
+					}),
+					/* @__PURE__ */ jsx("rect", {
+						x: "16",
+						y: "34",
+						width: "28",
+						height: "44",
+						rx: "4",
+						fill: "#FFB347",
+						className: "ps-lamp"
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M16 34h28M16 78h28M30 34v44M16 56h28",
+						stroke: "#24180E",
+						strokeWidth: "2.4"
+					}),
+					/* @__PURE__ */ jsx("path", {
+						d: "M14 78h32l-6 8H20Z",
+						fill: "#20160D"
+					})
+				]
+			}),
+			/* @__PURE__ */ jsx(JackOLantern, {
+				width: 92,
+				className: "ps-jack"
+			}),
+			/* @__PURE__ */ jsxs("svg", {
+				className: "ps-ghost-big",
+				viewBox: "0 0 160 200",
+				width: "150",
+				height: "188",
+				children: [
+					/* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsxs("radialGradient", {
+						id: "ps-gh",
+						cx: "50%",
+						cy: "35%",
+						r: "70%",
+						children: [/* @__PURE__ */ jsx("stop", {
+							offset: "0",
+							stopColor: "#F4F1EC",
+							stopOpacity: ".55"
+						}), /* @__PURE__ */ jsx("stop", {
+							offset: "1",
+							stopColor: "#F4F1EC",
+							stopOpacity: "0"
+						})]
+					}) }),
+					/* @__PURE__ */ jsx("path", {
+						d: "M50 60c0-30 18-46 34-46s32 16 32 46l26-34c6-4 12 2 8 8l-24 42c6 30 8 60 4 110-12-10-22-6-30 4-8-12-18-12-26 0-8-10-18-14-30-4 2-40 4-74 10-100L24 50c-4-6 2-12 8-8Z",
+						fill: "url(#ps-gh)"
+					}),
+					/* @__PURE__ */ jsx("ellipse", {
+						cx: "72",
+						cy: "58",
+						rx: "6",
+						ry: "9",
+						fill: "#120C08",
+						opacity: ".7"
+					}),
+					/* @__PURE__ */ jsx("ellipse", {
+						cx: "96",
+						cy: "58",
+						rx: "6",
+						ry: "9",
+						fill: "#120C08",
+						opacity: ".7"
+					}),
+					/* @__PURE__ */ jsx("ellipse", {
+						cx: "84",
+						cy: "84",
+						rx: "8",
+						ry: "12",
+						fill: "#120C08",
+						opacity: ".6"
+					})
+				]
+			}),
+			/* @__PURE__ */ jsx("svg", {
+				className: "ps-fence",
+				viewBox: "0 0 200 130",
+				width: "170",
+				height: "110",
+				children: /* @__PURE__ */ jsxs("g", {
+					fill: "#050302",
+					children: [/* @__PURE__ */ jsx("path", { d: "M0 64h200v6H0Z M0 112h200v6H0Z" }), Array.from({ length: 9 }, (_, i) => /* @__PURE__ */ jsx("path", { d: `M${10 + i * 22} 130V30l-5 4 7-18 7 18-5-4v100Z` }, i))]
+				})
+			}),
+			/* @__PURE__ */ jsx(JackOLantern, {
+				width: 128,
+				className: "ps-jack-low"
+			}),
+			/* @__PURE__ */ jsx(JackOLantern, {
+				width: 56,
+				className: "ps-jack-small"
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "ps-tomb",
+				children: [/* @__PURE__ */ jsxs("svg", {
+					viewBox: "0 0 160 210",
+					width: "150",
+					height: "196",
+					children: [
+						/* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsxs("linearGradient", {
+							id: "ps-st",
+							x1: "0",
+							y1: "0",
+							x2: "1",
+							y2: "1",
+							children: [/* @__PURE__ */ jsx("stop", {
+								offset: "0",
+								stopColor: "#6B655E"
+							}), /* @__PURE__ */ jsx("stop", {
+								offset: "1",
+								stopColor: "#2C2825"
+							})]
+						}) }),
+						/* @__PURE__ */ jsx("path", {
+							d: "M18 210V74a62 62 0 0 1 124 0v136Z",
+							fill: "url(#ps-st)"
+						}),
+						/* @__PURE__ */ jsx("path", {
+							d: "M40 40c6 10 2 16 8 24M120 150l-10 14 6 10",
+							stroke: "#24201D",
+							strokeWidth: "2",
+							fill: "none"
+						}),
+						/* @__PURE__ */ jsx("path", {
+							d: "M126 210c-2-14 2-22 6-26l2 6c2-6 6-8 8-4 2-4 6-4 6 2 4-2 6 2 4 8l-6 14Z",
+							fill: "#D9CFC0"
+						})
+					]
+				}), /* @__PURE__ */ jsx("div", {
+					className: "ps-tomb-text",
+					children: t("hw.tombstone")
+				})]
+			}),
+			/* @__PURE__ */ jsx("div", { className: "ps-fog ps-fog-a" }),
+			/* @__PURE__ */ jsx("div", { className: "ps-fog ps-fog-b" })
+		]
+	});
+}
+/** A small witch hat on the logo. */
+function LogoHat() {
+	return /* @__PURE__ */ jsxs("svg", {
+		className: "ps-logo-hat",
+		viewBox: "0 0 64 48",
+		width: "58",
+		height: "44",
+		"aria-hidden": "true",
+		children: [
+			/* @__PURE__ */ jsx("path", {
+				d: "M4 40c10 6 46 6 56 0-8-4-48-4-56 0Z",
+				fill: "#0F0A07",
+				stroke: "#3A2A1A",
+				strokeWidth: "1.5"
+			}),
+			/* @__PURE__ */ jsx("path", {
+				d: "M18 39 30 6c2-4 7-4 8 1l2 10-5 3 13 19Z",
+				fill: "#120C08",
+				stroke: "#3A2A1A",
+				strokeWidth: "1.5"
+			}),
+			/* @__PURE__ */ jsx("path", {
+				d: "M20 33h26l2 5H18Z",
+				fill: "#E87A1C"
+			})
+		]
+	});
+}
+/** The blood drip under the Make button (red, the Make button's own colour). */
+function MakeDrip() {
+	return /* @__PURE__ */ jsx("svg", {
+		className: "ps-drip",
+		viewBox: "0 0 120 22",
+		preserveAspectRatio: "none",
+		"aria-hidden": "true",
+		children: /* @__PURE__ */ jsx("path", {
+			d: "M0 0h120v4c-6 0-7 3-8 8-1 6-6 6-6 0 0-4-3-6-7-6-5 0-5 4-6 12-1 6-7 6-7 0 0-7-3-10-9-10-5 0-6 3-7 7-1 5-6 5-6 0 0-5-4-7-10-7-5 0-6 3-7 9-1 7-7 7-7 0 0-6-3-9-8-9-3 0-5 2-6 5-1 4-6 4-6 0Z",
+			fill: "currentColor"
+		})
+	});
+}
+var CameraIcon = icon("camera", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("circle", {
+		cx: "7",
+		cy: "5.5",
+		r: "2.5"
+	}),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "13.5",
+		cy: "5.5",
+		r: "2.5"
+	}),
+	/* @__PURE__ */ jsx("path", { d: "M3 10h13v9H3Z" }),
+	/* @__PURE__ */ jsx("path", { d: "m16 13 5-3v9l-5-3" })
+] }));
+var CrystalBallIcon = icon("crystal-ball", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("circle", {
+		cx: "12",
+		cy: "10",
+		r: "7"
+	}),
+	/* @__PURE__ */ jsx("path", { d: "M8.5 8.5a4 4 0 0 1 3-2.5" }),
+	/* @__PURE__ */ jsx("path", {
+		d: "m14.5 9 .5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5Z",
+		fill: "currentColor",
+		strokeWidth: 1
+	}),
+	/* @__PURE__ */ jsx("path", { d: "M7 16.5 5 21h14l-2-4.5" })
+] }));
+var ChestIcon = icon("chest", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M3 11a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v9H3Z" }),
+	/* @__PURE__ */ jsx("path", { d: "M3 12h18" }),
+	/* @__PURE__ */ jsx("path", {
+		d: "M10.5 10.5h3v4h-3Z",
+		fill: "currentColor"
+	}),
+	/* @__PURE__ */ jsx("path", { d: "M7 6v14M17 6v14" })
+] }));
+var QuillIcon = icon("quill", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M20 3c-6 0-12 4-14 12l-2 6" }),
+	/* @__PURE__ */ jsx("path", { d: "M20 3c0 6-4 11-11 13" }),
+	/* @__PURE__ */ jsx("path", { d: "M9 9h5M7.5 12.5h4" })
+] }));
+var SpellBookOpenIcon = icon("spell-book", /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("path", { d: "M4.5 19V5a2 2 0 0 1 2-2H19v16H6.5a2 2 0 0 0 0 4H19" }), /* @__PURE__ */ jsx("path", {
+	d: "m12 6.5.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 8.7l2.1-.3Z",
+	fill: "currentColor",
+	strokeWidth: 1
+})] }));
+var SkullIcon = icon("skull", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M12 3a8 8 0 0 0-5 14.2V20h10v-2.8A8 8 0 0 0 12 3Z" }),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "9",
+		cy: "11.5",
+		r: "1.8",
+		fill: "currentColor"
+	}),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "15",
+		cy: "11.5",
+		r: "1.8",
+		fill: "currentColor"
+	}),
+	/* @__PURE__ */ jsx("path", { d: "M10 20v-2M14 20v-2M12 14.5l-.8 1.5h1.6Z" })
+] }));
+var HauntedHouseIcon = icon("haunted-house", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("path", { d: "M3 21V12l4-3 4 3v9" }),
+	/* @__PURE__ */ jsx("path", { d: "M11 21V8l3-5 3 5v13" }),
+	/* @__PURE__ */ jsx("path", { d: "M17 21v-6h4v6" }),
+	/* @__PURE__ */ jsx("path", { d: "M2 21h20" }),
+	/* @__PURE__ */ jsx("path", { d: "M13.2 11h1.6M6.2 15h1.6" })
+] }));
+var PictureIcon = icon("picture", /* @__PURE__ */ jsxs(Fragment, { children: [
+	/* @__PURE__ */ jsx("rect", {
+		x: "3",
+		y: "4",
+		width: "18",
+		height: "16",
+		rx: "2"
+	}),
+	/* @__PURE__ */ jsx("circle", {
+		cx: "9",
+		cy: "10",
+		r: "2"
+	}),
+	/* @__PURE__ */ jsx("path", { d: "m21 16-5-5-9 9" })
+] }));
 // src/content.tsx
 /**
 * Content Crew (spec content-crew): a week plan with Petiht's price per item and ONE
 * total, one confirmation for that total (rule 9), and post drafts the user previews and
 * posts (rule 10). `TotalConfirm` is shared by every "several paid items" flow.
 */
+var DRAFTS_SHOWN = 4;
 var DAYS$1 = [
 	"mon",
 	"tue",
@@ -3938,6 +4934,7 @@ function PlanCard({ t, item, price, onSave, onRemove }) {
 function DraftsSection({ t, studio, refreshKey, retryMs }) {
 	const [drafts, setDrafts] = useState([]);
 	const [open, setOpen] = useState(null);
+	const [all, setAll] = useState(false);
 	const load = useCallback(() => {
 		studio.drafts().then((d) => setDrafts(d.drafts)).catch(() => void 0);
 	}, [studio]);
@@ -3949,13 +4946,47 @@ function DraftsSection({ t, studio, refreshKey, retryMs }) {
 		style: SECTION,
 		"data-testid": "drafts",
 		children: [
-			/* @__PURE__ */ jsx("h2", {
-				id: "ps-drafts-h",
+			/* @__PURE__ */ jsxs("div", {
 				style: {
-					margin: "0 0 10px",
-					fontSize: 18
+					display: "flex",
+					alignItems: "center",
+					gap: 8,
+					marginBottom: 10
 				},
-				children: t("drafts.title", { n: waiting })
+				children: [/* @__PURE__ */ jsxs("h2", {
+					id: "ps-drafts-h",
+					style: {
+						margin: 0,
+						fontSize: 20,
+						flex: 1
+					},
+					children: [
+						/* @__PURE__ */ jsx(HauntedHouseIcon, {
+							size: 22,
+							className: "ps-h-ico",
+							"aria-hidden": true
+						}),
+						t("drafts.titleHw", { n: waiting }),
+						/* @__PURE__ */ jsx("span", {
+							className: "ps-flourish",
+							"aria-hidden": true
+						})
+					]
+				}), drafts.length > DRAFTS_SHOWN && /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					className: "ps-link",
+					"data-testid": "drafts-all",
+					"aria-expanded": all,
+					onClick: () => setAll((v) => !v),
+					children: [
+						all ? t("drafts.fewer") : t("drafts.viewAll", { n: drafts.length }),
+						" ",
+						/* @__PURE__ */ jsx(ArrowRight, {
+							size: 14,
+							"aria-hidden": true
+						})
+					]
+				})]
 			}),
 			/* @__PURE__ */ jsx("ul", {
 				style: {
@@ -3966,7 +4997,7 @@ function DraftsSection({ t, studio, refreshKey, retryMs }) {
 					gap: 10,
 					gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))"
 				},
-				children: drafts.map((d) => /* @__PURE__ */ jsx(DraftCard, {
+				children: (all ? drafts : drafts.slice(0, DRAFTS_SHOWN)).map((d) => /* @__PURE__ */ jsx(DraftCard, {
 					t,
 					studio,
 					draft: d,
@@ -9555,282 +10586,6 @@ function EpisodeView({ ctx, seriesId, episodeId, initialIdea, back }) {
 // src/logo.ts
 /** The Petiht logo (from the founder's artwork, 96 px), inlined so the header needs no extra request. */
 var LOGO_SRC = "data:image/png;base64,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";
-// src/halloween.tsx
-/**
-* The Halloween look (spec halloween-theme): an icon set drawn here, ghost particles and a
-* few decorations. Everything is decorative (aria-hidden, no pointer events) and off with
-* prefers-reduced-motion. Haiti palette only (security rule 8). Set HALLOWEEN
-* to false to go back to the everyday look.
-*/
-/** One line style for all: 24 px grid, 2 px round strokes, currentColor (like the rest of the page). */
-function icon(name, body) {
-	const Icon = ({ size = 24, color, style, ...rest }) => /* @__PURE__ */ jsx("svg", {
-		xmlns: "http://www.w3.org/2000/svg",
-		width: size,
-		height: size,
-		viewBox: "0 0 24 24",
-		fill: "none",
-		stroke: "currentColor",
-		strokeWidth: 2,
-		strokeLinecap: "round",
-		strokeLinejoin: "round",
-		"data-icon": name,
-		style: {
-			color,
-			...style
-		},
-		...rest,
-		children: body
-	});
-	Icon.displayName = `Halloween(${name})`;
-	return Icon;
-}
-var PotionIcon = icon("potion", /* @__PURE__ */ jsxs(Fragment, { children: [
-	/* @__PURE__ */ jsx("path", { d: "M9.5 3h5" }),
-	/* @__PURE__ */ jsx("path", { d: "M10.5 3v4.4a6.5 6.5 0 1 0 3 0V3" }),
-	/* @__PURE__ */ jsx("path", { d: "M6.2 14.5h11.6" }),
-	/* @__PURE__ */ jsx("circle", {
-		cx: "10",
-		cy: "17.3",
-		r: "0.9",
-		fill: "currentColor",
-		stroke: "none"
-	}),
-	/* @__PURE__ */ jsx("circle", {
-		cx: "13.6",
-		cy: "16.6",
-		r: "0.7",
-		fill: "currentColor",
-		stroke: "none"
-	})
-] }));
-var GhostIcon = icon("ghost", /* @__PURE__ */ jsxs(Fragment, { children: [
-	/* @__PURE__ */ jsx("path", { d: "M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8-2.3 1.8-2.4-1.8-2.4 1.8-2.3-1.8Z" }),
-	/* @__PURE__ */ jsx("circle", {
-		cx: "9.5",
-		cy: "10.5",
-		r: "1.1",
-		fill: "currentColor",
-		stroke: "none"
-	}),
-	/* @__PURE__ */ jsx("circle", {
-		cx: "14.5",
-		cy: "10.5",
-		r: "1.1",
-		fill: "currentColor",
-		stroke: "none"
-	}),
-	/* @__PURE__ */ jsx("path", { d: "M11 14.5a1.2 1.2 0 0 0 2 0" })
-] }));
-var BatIcon = icon("bat", /* @__PURE__ */ jsx(Fragment, { children: /* @__PURE__ */ jsx("path", {
-	d: "M1.5 9.5c2.7-.9 5.2-.4 6.8 1L9.6 7.6l1.2 1.5h2.4l1.2-1.5 1.3 2.9c1.6-1.4 4.1-1.9 6.8-1-1.7 1.5-2.2 3.5-2 5.6-1.5-1-3.3-1.2-4.8-.4-.3 1.6-1.6 2.9-3.7 3.7-2.1-.8-3.4-2.1-3.7-3.7-1.5-.8-3.3-.6-4.8.4.2-2.1-.3-4.1-2-5.6Z",
-	fill: "currentColor",
-	strokeWidth: 1
-}) }));
-var CauldronIcon = icon("cauldron", /* @__PURE__ */ jsxs(Fragment, { children: [
-	/* @__PURE__ */ jsx("path", { d: "M3.5 10.5h17" }),
-	/* @__PURE__ */ jsx("path", { d: "M5 10.5c0 4.6 3 7.6 7 7.6s7-3 7-7.6" }),
-	/* @__PURE__ */ jsx("path", { d: "M7.5 17 6 20.5M16.5 17l1.5 3.5" }),
-	/* @__PURE__ */ jsx("circle", {
-		cx: "9.5",
-		cy: "6.5",
-		r: "1.6"
-	}),
-	/* @__PURE__ */ jsx("circle", {
-		cx: "14.2",
-		cy: "5",
-		r: "1.1"
-	}),
-	/* @__PURE__ */ jsx("circle", {
-		cx: "12",
-		cy: "2.4",
-		r: "0.6",
-		fill: "currentColor",
-		stroke: "none"
-	})
-] }));
-var WitchHatIcon = icon("witch-hat", /* @__PURE__ */ jsxs(Fragment, { children: [
-	/* @__PURE__ */ jsx("path", { d: "M3 18.2c2.6 1.7 15.4 1.7 18 0" }),
-	/* @__PURE__ */ jsx("path", { d: "m6.8 17.6 4.4-13.3a.6.6 0 0 1 1.1-.1l1.6 4.3-1.3.7 4.6 8.4" }),
-	/* @__PURE__ */ jsx("path", { d: "M8 14.4h8.2" })
-] }));
-var PumpkinIcon = icon("pumpkin", /* @__PURE__ */ jsxs(Fragment, { children: [
-	/* @__PURE__ */ jsx("path", { d: "M12 6.2V3.8c0-.8.6-1.4 1.6-1.3" }),
-	/* @__PURE__ */ jsx("path", { d: "M12 6.2c-2-1.2-5-.8-6.8 1.3-1.9 2.3-1.9 7.1 0 9.6 1.8 2.4 4.6 2.6 6.8 1.5 2.2 1.1 5 .9 6.8-1.5 1.9-2.5 1.9-7.3 0-9.6C17 5.4 14 5 12 6.2Z" }),
-	/* @__PURE__ */ jsx("path", {
-		d: "m8.2 11.4 1.3-1.8 1.3 1.8Z",
-		fill: "currentColor"
-	}),
-	/* @__PURE__ */ jsx("path", {
-		d: "m13.2 11.4 1.3-1.8 1.3 1.8Z",
-		fill: "currentColor"
-	}),
-	/* @__PURE__ */ jsx("path", { d: "m8 14.4 1.3 1 1.4-1 1.3 1 1.3-1 1.4 1 1.3-1" })
-] }));
-var MoonStarIcon = icon("moon-star", /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("path", { d: "M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1Z" }), /* @__PURE__ */ jsx("path", {
-	d: "m17 3 .6 1.5L19 5l-1.4.6L17 7l-.6-1.4L15 5l1.4-.5Z",
-	fill: "currentColor",
-	strokeWidth: 1
-})] }));
-var CandleIcon = icon("candle", /* @__PURE__ */ jsxs(Fragment, { children: [
-	/* @__PURE__ */ jsx("path", { d: "M12 3c1.6 1.8 2.1 3 2.1 4.1a2.1 2.1 0 0 1-4.2 0c0-1.1.5-2.3 2.1-4.1Z" }),
-	/* @__PURE__ */ jsx("path", { d: "M9 11h6v10H9Z" }),
-	/* @__PURE__ */ jsx("path", { d: "M11.2 11v2.8" }),
-	/* @__PURE__ */ jsx("path", { d: "M5.5 21h13" })
-] }));
-var SpellBookIcon = icon("spell-book", /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("path", { d: "M4.5 19V5a2 2 0 0 1 2-2H19v16H6.5a2 2 0 0 0 0 4H19" }), /* @__PURE__ */ jsx("path", {
-	d: "m12 6.5.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 8.7l2.1-.3Z",
-	fill: "currentColor",
-	strokeWidth: 1
-})] }));
-var WandIcon = icon("wand", /* @__PURE__ */ jsxs(Fragment, { children: [
-	/* @__PURE__ */ jsx("path", { d: "m4 20 11-11" }),
-	/* @__PURE__ */ jsx("path", { d: "m14 7 3 3" }),
-	/* @__PURE__ */ jsx("path", {
-		d: "m18 2.5.6 1.6 1.6.6-1.6.6L18 6.9l-.6-1.6-1.6-.6 1.6-.6Z",
-		fill: "currentColor",
-		strokeWidth: 1
-	}),
-	/* @__PURE__ */ jsx("path", { d: "M8 3.5v2.5M6.8 4.8h2.5" }),
-	/* @__PURE__ */ jsx("path", { d: "M20 11v2.5M18.8 12.2h2.5" })
-] }));
-/** A small seeded random, so the particles are the same on every render. */
-function rand(seed) {
-	let s = seed;
-	return () => {
-		s = s * 16807 % 2147483647;
-		return (s - 1) / 2147483646;
-	};
-}
-var GHOST_PATH = "M2 22V9a8 8 0 0 1 16 0v13l-2.7-2-2.6 2-2.7-2-2.7 2-2.6-2Z";
-/** Ghosts and embers drifting up over the page (HW1). Hidden with reduced motion (CSS). */
-function GhostParticles({ ghosts = 12, embers = 10 }) {
-	const parts = useMemo(() => {
-		const r = rand(20261031);
-		return {
-			g: Array.from({ length: ghosts }, (_, i) => ({
-				key: `g${i}`,
-				left: 3 + r() * 92,
-				size: 18 + Math.round(r() * 26),
-				dur: 18 + r() * 16,
-				delay: r() * 30,
-				sway: 10 + Math.round(r() * 22),
-				opacity: .1 + r() * .1,
-				tilt: -8 + r() * 16
-			})),
-			e: Array.from({ length: embers }, (_, i) => ({
-				key: `e${i}`,
-				left: 2 + r() * 96,
-				size: 3 + Math.round(r() * 3),
-				dur: 12 + r() * 12,
-				delay: r() * 24,
-				sway: 6 + Math.round(r() * 14),
-				opacity: .25 + r() * .25,
-				tilt: 0
-			}))
-		};
-	}, [ghosts, embers]);
-	const style = (p) => ({
-		left: `${p.left}%`,
-		width: p.size,
-		animationDuration: `${p.dur}s`,
-		animationDelay: `-${p.delay}s`,
-		["--ps-o"]: p.opacity,
-		["--ps-sway"]: `${p.sway}px`,
-		["--ps-tilt"]: `${p.tilt}deg`
-	});
-	return /* @__PURE__ */ jsxs("div", {
-		className: "ps-spooky",
-		"aria-hidden": "true",
-		"data-testid": "ghost-particles",
-		children: [parts.g.map((p) => /* @__PURE__ */ jsx("span", {
-			className: "ps-rise",
-			style: style(p),
-			"data-kind": "ghost",
-			children: /* @__PURE__ */ jsxs("svg", {
-				className: "ps-sway",
-				viewBox: "0 0 20 24",
-				width: p.size,
-				height: p.size * 1.2,
-				style: { animationDuration: `${3 + p.dur % 3}s` },
-				children: [
-					/* @__PURE__ */ jsx("path", {
-						d: GHOST_PATH,
-						fill: C.text
-					}),
-					/* @__PURE__ */ jsx("circle", {
-						cx: "7",
-						cy: "9.5",
-						r: "1.4",
-						fill: C.page
-					}),
-					/* @__PURE__ */ jsx("circle", {
-						cx: "13",
-						cy: "9.5",
-						r: "1.4",
-						fill: C.page
-					}),
-					/* @__PURE__ */ jsx("ellipse", {
-						cx: "10",
-						cy: "14",
-						rx: "1.3",
-						ry: "1.7",
-						fill: C.page
-					})
-				]
-			})
-		}, p.key)), parts.e.map((p) => /* @__PURE__ */ jsx("span", {
-			className: "ps-rise",
-			style: style(p),
-			"data-kind": "ember",
-			children: /* @__PURE__ */ jsx("span", {
-				className: "ps-sway ps-ember",
-				style: {
-					width: p.size,
-					height: p.size,
-					animationDuration: `${2 + p.dur % 2}s`
-				}
-			})
-		}, p.key))]
-	});
-}
-/** Two small bats over the header (HW4). */
-function HeaderBats() {
-	const bat = (cls) => /* @__PURE__ */ jsx("svg", {
-		className: `ps-bat ${cls}`,
-		viewBox: "0 0 24 13",
-		width: "34",
-		height: "18",
-		children: /* @__PURE__ */ jsx("path", {
-			d: "M12 4.6c.8 0 1.3-.9 1.4-1.8l1.4 1.5c1.6-.9 3.9-1.3 6.7-.6-1.4 1.1-2.1 2.8-2 4.8-1.4-1-3-1.3-4.3-.7.1 1.5-.5 3-1.7 4-.5-1.1-.9-1.6-1.5-1.6s-1 .5-1.5 1.6c-1.2-1-1.8-2.5-1.7-4-1.3-.6-2.9-.3-4.3.7.1-2-.6-3.7-2-4.8 2.8-.7 5.1-.3 6.7.6l1.4-1.5c.1.9.6 1.8 1.4 1.8Z",
-			fill: "#8C95A1"
-		})
-	});
-	return /* @__PURE__ */ jsxs("span", {
-		className: "ps-bats",
-		"aria-hidden": "true",
-		"data-testid": "header-bats",
-		children: [bat("ps-bat-a"), bat("ps-bat-b")]
-	});
-}
-/** A cobweb in a card's top-right corner (HW4), behind the card's content. */
-function Cobweb() {
-	return /* @__PURE__ */ jsx("svg", {
-		className: "ps-web",
-		viewBox: "0 0 80 80",
-		width: "80",
-		height: "80",
-		"aria-hidden": "true",
-		"data-testid": "cobweb",
-		children: /* @__PURE__ */ jsxs("g", {
-			fill: "none",
-			stroke: "#3A424D",
-			strokeWidth: "1.2",
-			strokeLinecap: "round",
-			children: [/* @__PURE__ */ jsx("path", { d: "M80 0 22 58M80 0 46 70M80 0 10 34M80 0 66 78M80 0 2 12" }), /* @__PURE__ */ jsx("path", { d: "M66 0c2 8 4 12 14 14M52 0c3 13 9 21 28 26M38 0c4 18 15 30 42 38M22 0c6 22 22 40 58 52" })]
-		})
-	});
-}
 // src/StudioPage.tsx
 /**
 * Petiht Studio page: design "B · Gallery with one command bar".
@@ -9867,7 +10622,7 @@ var TOOLS = [
 	},
 	{
 		id: "video",
-		icon: GhostIcon,
+		icon: CameraIcon,
 		key: "tool.video"
 	},
 	{
@@ -9877,17 +10632,17 @@ var TOOLS = [
 	},
 	{
 		id: "skills",
-		icon: CauldronIcon,
+		icon: SpellBookOpenIcon,
 		key: "tool.skills"
 	},
 	{
 		id: "brandkit",
-		icon: WitchHatIcon,
+		icon: CauldronIcon,
 		key: "tool.brandkit"
 	},
 	{
 		id: "plan",
-		icon: PumpkinIcon,
+		icon: CrystalBallIcon,
 		key: "tool.plan"
 	},
 	{
@@ -9897,12 +10652,12 @@ var TOOLS = [
 	},
 	{
 		id: "archive",
-		icon: CandleIcon,
+		icon: ChestIcon,
 		key: "tool.archive"
 	},
 	{
 		id: "room",
-		icon: SpellBookIcon,
+		icon: QuillIcon,
 		key: "tool.room"
 	}
 ];
@@ -10008,6 +10763,7 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 		style: PAGE_STYLE,
 		children: [
 			/* @__PURE__ */ jsx("style", { children: STYLE_SHEET }),
+			/* @__PURE__ */ jsx(HauntedScene, { t }),
 			/* @__PURE__ */ jsx(GhostParticles, {}),
 			/* @__PURE__ */ jsxs("header", {
 				className: "ps-head",
@@ -10016,14 +10772,18 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 					/* @__PURE__ */ jsx(HeaderBats, {}),
 					/* @__PURE__ */ jsxs("div", {
 						className: "ps-head-brand",
-						children: [/* @__PURE__ */ jsx("img", {
-							src: LOGO_SRC,
-							alt: "",
-							className: "ps-head-logo",
-							"data-testid": "ps-logo"
+						children: [/* @__PURE__ */ jsxs("span", {
+							className: "ps-logo-wrap",
+							children: [/* @__PURE__ */ jsx(LogoHat, {}), /* @__PURE__ */ jsx("img", {
+								src: LOGO_SRC,
+								alt: "",
+								className: "ps-head-logo",
+								"data-testid": "ps-logo"
+							})]
 						}), /* @__PURE__ */ jsxs("div", {
 							style: { minWidth: 0 },
 							children: [/* @__PURE__ */ jsx("h1", {
+								className: "ps-head-title",
 								style: {
 									margin: 0,
 									fontSize: 21,
@@ -10032,6 +10792,7 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 								},
 								children: t("app.title")
 							}), /* @__PURE__ */ jsx("div", {
+								className: "ps-head-tag",
 								style: {
 									color: C.muted,
 									fontSize: 13,
@@ -10047,7 +10808,7 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 						className: "ps-head-tools",
 						children: [
 							status?.signedIn && /* @__PURE__ */ jsxs("span", {
-								className: "ps-pill",
+								className: "ps-pill ps-credits",
 								"data-testid": "credits-badge",
 								"aria-label": t("header.creditsLabel", { n: balance == null ? "…" : credits(balance) }),
 								style: {
@@ -10179,6 +10940,7 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 					}),
 					/* @__PURE__ */ jsxs("section", {
 						"aria-labelledby": "ps-bar-label",
+						className: "ps-bar-card",
 						style: {
 							...SECTION,
 							padding: 16,
@@ -10187,7 +10949,6 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 						},
 						"data-testid": "command-bar",
 						children: [
-							/* @__PURE__ */ jsx(Cobweb, {}),
 							/* @__PURE__ */ jsxs("form", {
 								onSubmit: (e) => {
 									e.preventDefault();
@@ -10224,10 +10985,10 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 											"data-testid": "bar-icon"
 										}), /* @__PURE__ */ jsx("input", {
 											id: "ps-bar",
-											className: "ps-input",
+											className: "ps-input ps-bar-input",
 											value: text,
 											onChange: (e) => setText(e.target.value),
-											placeholder: t("bar.label"),
+											placeholder: t("bar.placeholderHw"),
 											"aria-describedby": "ps-bar-picked",
 											autoComplete: "off",
 											style: {
@@ -10237,15 +10998,22 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 											}
 										})]
 									}),
-									/* @__PURE__ */ jsx("button", {
+									/* @__PURE__ */ jsxs("button", {
 										type: "submit",
-										className: "ps-btn ps-make",
+										className: "ps-btn ps-make ps-bar-make",
 										"data-testid": "bar-make",
 										style: {
 											minHeight: 46,
 											padding: "8px 22px"
 										},
-										children: t("make")
+										children: [
+											/* @__PURE__ */ jsx(WandIcon, {
+												size: 20,
+												"aria-hidden": true
+											}),
+											t("make"),
+											/* @__PURE__ */ jsx(MakeDrip, {})
+										]
 									})
 								]
 							}),
@@ -10276,7 +11044,7 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 								style: {
 									display: "flex",
 									flexWrap: "wrap",
-									gap: 8,
+									gap: 6,
 									marginTop: 10
 								},
 								children: TOOLS.map((x, i) => {
@@ -10738,13 +11506,24 @@ function JobsStrip({ t, jobs }) {
 		"aria-labelledby": "ps-jobs-h",
 		style: SECTION,
 		"data-testid": "jobs",
-		children: [/* @__PURE__ */ jsx("h2", {
+		children: [/* @__PURE__ */ jsxs("h2", {
 			id: "ps-jobs-h",
 			style: {
 				margin: "0 0 10px",
-				fontSize: 16
+				fontSize: 20
 			},
-			children: t("jobs.title")
+			children: [
+				/* @__PURE__ */ jsx(SkullIcon, {
+					size: 22,
+					className: "ps-h-ico",
+					"aria-hidden": true
+				}),
+				t("jobs.titleHw"),
+				/* @__PURE__ */ jsx("span", {
+					className: "ps-flourish",
+					"aria-hidden": true
+				})
+			]
 		}), /* @__PURE__ */ jsx("ul", {
 			style: {
 				listStyle: "none",
@@ -10757,6 +11536,7 @@ function JobsStrip({ t, jobs }) {
 			children: jobs.map((j) => {
 				const stateKey = `state.${j.state}`;
 				return /* @__PURE__ */ jsxs("li", {
+					className: "ps-job-row",
 					style: {
 						background: C.panel2,
 						borderRadius: 10,
@@ -10773,6 +11553,11 @@ function JobsStrip({ t, jobs }) {
 								alignItems: "center"
 							},
 							children: [
+								/* @__PURE__ */ jsx("span", {
+									className: "ps-job-thumb",
+									"aria-hidden": true,
+									children: /* @__PURE__ */ jsx(PictureIcon, { size: 18 })
+								}),
 								/* @__PURE__ */ jsx("strong", { children: jobLabel(t, j) }),
 								/* @__PURE__ */ jsx("span", {
 									style: { color: j.state === "done" ? C.ok : j.active ? C.yellow : C.muted },

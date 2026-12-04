@@ -22,9 +22,11 @@ import { TelenovelaPanel } from './telenovela'
 import { LOGO_SRC } from './logo'
 import { C, STYLE_SHEET } from './theme'
 import {
-  BatIcon, CandleIcon, CauldronIcon, Cobweb, GhostIcon, GhostParticles, HALLOWEEN, HeaderBats, MoonStarIcon, PotionIcon,
-  PumpkinIcon, SpellBookIcon, WandIcon, WitchHatIcon,
+  BatIcon, CauldronIcon, GhostParticles, HALLOWEEN, HeaderBats, MoonStarIcon, PotionIcon, WandIcon,
 } from './halloween'
+import {
+  CameraIcon, ChestIcon, CrystalBallIcon, HauntedScene, LogoHat, MakeDrip, PictureIcon, QuillIcon, SkullIcon, SpellBookOpenIcon,
+} from './haunted'
 import { credits, Field, Notice, SECTION, Spinner } from './ui'
 
 const PAGE_STYLE = { display: 'flex', flexDirection: 'column', flex: '1 1 0%', minHeight: 0, backgroundColor: C.page } as const
@@ -45,14 +47,14 @@ const SCROLL_STYLE = {
 type ChipIcon = ComponentType<any>
 const TOOLS: { id: Tool; icon: ChipIcon; key: MessageKey }[] = [
   { id: 'restore', icon: HALLOWEEN ? PotionIcon : Wand2, key: 'tool.restore' },
-  { id: 'video', icon: HALLOWEEN ? GhostIcon : Film, key: 'tool.video' },
+  { id: 'video', icon: HALLOWEEN ? CameraIcon : Film, key: 'tool.video' },
   { id: 'telenovela', icon: HALLOWEEN ? BatIcon : Clapperboard, key: 'tool.telenovela' },
-  { id: 'skills', icon: HALLOWEEN ? CauldronIcon : Sparkles, key: 'tool.skills' },
-  { id: 'brandkit', icon: HALLOWEEN ? WitchHatIcon : Brush, key: 'tool.brandkit' },
-  { id: 'plan', icon: HALLOWEEN ? PumpkinIcon : CalendarDays, key: 'tool.plan' },
+  { id: 'skills', icon: HALLOWEEN ? SpellBookOpenIcon : Sparkles, key: 'tool.skills' },
+  { id: 'brandkit', icon: HALLOWEEN ? CauldronIcon : Brush, key: 'tool.brandkit' },
+  { id: 'plan', icon: HALLOWEEN ? CrystalBallIcon : CalendarDays, key: 'tool.plan' },
   { id: 'schedules', icon: HALLOWEEN ? MoonStarIcon : CalendarClock, key: 'tool.schedules' },
-  { id: 'archive', icon: HALLOWEEN ? CandleIcon : Images, key: 'tool.archive' },
-  { id: 'room', icon: HALLOWEEN ? SpellBookIcon : BookOpen, key: 'tool.room' },
+  { id: 'archive', icon: HALLOWEEN ? ChestIcon : Images, key: 'tool.archive' },
+  { id: 'room', icon: HALLOWEEN ? QuillIcon : BookOpen, key: 'tool.room' },
 ]
 
 export interface PageProps {
@@ -165,19 +167,23 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
   return (
     <div lang={lang} className={HALLOWEEN ? 'ps-root ps-hw' : 'ps-root'} style={PAGE_STYLE}>
       <style>{STYLE_SHEET}</style>
+      {HALLOWEEN && <HauntedScene t={t} />}
       {HALLOWEEN && <GhostParticles />}
       <header className="ps-head" data-testid="ps-header">
         {HALLOWEEN && <HeaderBats />}
         <div className="ps-head-brand">
-          <img src={LOGO_SRC} alt="" className="ps-head-logo" data-testid="ps-logo" />
+          <span className="ps-logo-wrap">
+            {HALLOWEEN && <LogoHat />}
+            <img src={LOGO_SRC} alt="" className="ps-head-logo" data-testid="ps-logo" />
+          </span>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.2 }}>{t('app.title')}</h1>
-            <div style={{ color: C.muted, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('app.subtitle')}</div>
+            <h1 className="ps-head-title" style={{ margin: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.2 }}>{t('app.title')}</h1>
+            <div className="ps-head-tag" style={{ color: C.muted, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('app.subtitle')}</div>
           </div>
         </div>
         <div className="ps-head-tools">
           {status?.signedIn && (
-            <span className="ps-pill" data-testid="credits-badge" aria-label={t('header.creditsLabel', { n: balance == null ? '…' : credits(balance) })} style={{ background: C.yellow, color: C.onYellow, borderColor: C.yellow }}>
+            <span className="ps-pill ps-credits" data-testid="credits-badge" aria-label={t('header.creditsLabel', { n: balance == null ? '…' : credits(balance) })} style={{ background: C.yellow, color: C.onYellow, borderColor: C.yellow }}>
               <span className="ps-pill-ico" style={{ background: C.onYellow, color: C.yellow }} aria-hidden>
                 <Coins size={16} />
               </span>
@@ -250,8 +256,7 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
           </section>
         )}
 
-        <section aria-labelledby="ps-bar-label" style={{ ...SECTION, padding: 16, position: 'relative', isolation: 'isolate' }} data-testid="command-bar">
-          {HALLOWEEN && <Cobweb />}
+        <section aria-labelledby="ps-bar-label" className="ps-bar-card" style={{ ...SECTION, padding: 16, position: 'relative', isolation: 'isolate' }} data-testid="command-bar">
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -270,17 +275,19 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
               )}
               <input
                 id="ps-bar"
-                className="ps-input"
+                className="ps-input ps-bar-input"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder={t('bar.label')}
+                placeholder={HALLOWEEN ? t('bar.placeholderHw') : t('bar.label')}
                 aria-describedby="ps-bar-picked"
                 autoComplete="off"
                 style={{ paddingLeft: 42, minHeight: 46, fontSize: 16 }}
               />
             </div>
-            <button type="submit" className="ps-btn ps-make" data-testid="bar-make" style={{ minHeight: 46, padding: '8px 22px' }}>
+            <button type="submit" className="ps-btn ps-make ps-bar-make" data-testid="bar-make" style={{ minHeight: 46, padding: '8px 22px' }}>
+              {HALLOWEEN && <WandIcon size={20} aria-hidden />}
               {t('make')}
+              {HALLOWEEN && <MakeDrip />}
             </button>
           </form>
           <div id="ps-bar-picked" aria-live="polite" style={{ marginTop: 8, color: C.muted, minHeight: 21 }} data-testid="bar-picked">
@@ -295,7 +302,7 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
               t('bar.examples')
             )}
           </div>
-          <div role="radiogroup" aria-label={t('tools.label')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          <div role="radiogroup" aria-label={t('tools.label')} style={{ display: 'flex', flexWrap: 'wrap', gap: HALLOWEEN ? 6 : 8, marginTop: 10 }}>
             {TOOLS.map((x, i) => {
               const Icon = x.icon
               return (
@@ -510,13 +517,18 @@ function jobLabel(t: T, j: Job): string {
 function JobsStrip({ t, jobs }: { t: T; jobs: Job[] }) {
   return (
     <section aria-labelledby="ps-jobs-h" style={SECTION} data-testid="jobs">
-      <h2 id="ps-jobs-h" style={{ margin: '0 0 10px', fontSize: 16 }}>{t('jobs.title')}</h2>
+      <h2 id="ps-jobs-h" style={{ margin: '0 0 10px', fontSize: HALLOWEEN ? 20 : 16 }}>
+        {HALLOWEEN && <SkullIcon size={22} className="ps-h-ico" aria-hidden />}
+        {HALLOWEEN ? t('jobs.titleHw') : t('jobs.title')}
+        {HALLOWEEN && <span className="ps-flourish" aria-hidden />}
+      </h2>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }} aria-live="polite">
         {jobs.map((j) => {
           const stateKey = `state.${j.state}` as MessageKey
           return (
-            <li key={j.id} style={{ background: C.panel2, borderRadius: 10, padding: '8px 12px', display: 'grid', gap: 4 }}>
+            <li key={j.id} className="ps-job-row" style={{ background: C.panel2, borderRadius: 10, padding: '8px 12px', display: 'grid', gap: 4 }}>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                {HALLOWEEN && <span className="ps-job-thumb" aria-hidden><PictureIcon size={18} /></span>}
                 <strong>{jobLabel(t, j)}</strong>
                 <span style={{ color: j.state === 'done' ? C.ok : j.active ? C.yellow : C.muted }}>
                   {j.active ? <Spinner label={t(stateKey)} /> : t(stateKey)}

@@ -4,6 +4,7 @@
 
 | Date | What | Details |
 |---|---|---|
+| 4 Dec 2026 | **Haunted night design** from the founder's mockup: a moon and haunted house behind the header, bats, a cauldron, lantern, jack-o'-lanterns, a big ghost, a fence and a tombstone around the page, fog, ember-orange glowing frames, serif titles, a witch hat on the logo, a red Make button with a blood drip, the mockup's icons and words ("Summon your creativity. Bring your wildest ideas to life.", "The Summoning Chamber", "Haunted Content Vault"). Drawn in the app, no image files; still no purple. | [spec](.kiro/specs/halloween-theme/) · [journal step 27](docs/kiro-journal.md) · `ui/src/haunted.tsx` |
 | 3 Dec 2026 | **New header tagline**: "Turn your wildest ideas into creative magic." (French: "Transformez vos idées les plus folles en magie créative.", Kreyòl: "Fè ide ki pi fou ou yo tounen maji kreyatif.") | [journal step 26](docs/kiro-journal.md) · `ui/src/i18n/*.json` `app.subtitle` |
 | 3 Dec 2026 | **Halloween look**: ghosts and candle embers drifting over the page, a Halloween icon set drawn in the app (potion, ghost, bat, cauldron, witch hat, jack-o'-lantern, moon, candle, spell book, wand), bats in the header, a cobweb on the command bar. Decorative only, off with reduced motion, Haiti palette (no purple). | [spec](.kiro/specs/halloween-theme/) · [journal step 24](docs/kiro-journal.md) · `ui/src/halloween.tsx` |
 | 3 Dec 2026 | **Telenovela Writers' Room**: series bible, 10 outlines, continuity check, free writing, one total for the season, three agents (writer, director, Kreyòl coach), season page. | [spec](.kiro/specs/writers-room/) · journal steps 22-23 |
@@ -11,7 +12,7 @@
 | 3 Dec 2026 | **Scheduled drops**: schedules with Petiht's price and caps per run and per week, on Kiro Crew's scheduler, bell notes to the phone. | [spec](.kiro/specs/scheduled-drops/) · journal steps 18-19 |
 | 3 Dec 2026 | **Content Crew**: a week plan with one confirmed total, post drafts posted only after your preview, the Content Crew agent. | [spec](.kiro/specs/content-crew/) · journal steps 13-17 |
 
-![The Halloween look on the command bar](docs/img/stub-host-halloween-bar.png)
+![The haunted night design: header with moon and haunted house, command bar, the Telenovela panel, the scene around the page](docs/img/stub-host-video-panel.png)
 
 
 ## From the founder
@@ -222,7 +223,7 @@ A paid tool called without its confirmation spends nothing and returns Petiht's 
 |---|---|
 | `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test) | **356 passed**, 7 failed: the no-purple check on the real dashboard screenshots `docs/img/app-*.png` (Kiro Crew's own interface around the page has purple; they fail the same way without the Halloween change) |
 | `pytest tests -q -m "not browser"` (the save hook's command) | the same, without the browser test |
-| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 371 kB, host modules only |
+| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 397 kB, host modules only |
 | `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **129 checks** (with the Halloween particles on screen): layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page), and the Halloween look (particles hidden from screen readers, never taking a click, gone with reduced motion; the icon set; no purple) |
 | `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 | passed |
 | The petiht.com bridge (`community2/tests_local/studio_bridge_test.php`, two local PHP servers, a fake API that checks the signature) | **18 checks passed**; live smoke test: allow-list (404), sign-in required (401), signature accepted by Petiht |

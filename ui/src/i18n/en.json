@@ -1,6 +1,6 @@
 {
   "app.title": "Petiht Studio",
-  "app.subtitle": "Turn your wildest ideas into creative magic.",
+  "app.subtitle": "Summon your creativity. Bring your wildest ideas to life.",
   "header.credits": "{n} credits",
   "header.creditsLabel": "Petiht video credits: {n}",
   "header.signedInAs": "Signed in to Petiht as {name}",
@@ -558,5 +558,11 @@
   "settings.accountHint": "Sign in with the same username and password as in the Petiht app. No key needed.",
   "settings.advanced": "Advanced: connect with an API key",
   "settings.advancedHint": "For Petiht developers only. Everyone else signs in with their Petiht account above.",
-  "settings.useAccount": "Use my Petiht account instead (recommended)"
+  "settings.useAccount": "Use my Petiht account instead (recommended)",
+  "bar.placeholderHw": "What would you like to summon tonight?",
+  "jobs.titleHw": "The Summoning Chamber",
+  "drafts.titleHw": "Haunted Content Vault ({n} to post)",
+  "drafts.viewAll": "View all ({n})",
+  "drafts.fewer": "Show fewer",
+  "hw.tombstone": "Create beyond the ordinary"
 }
