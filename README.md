@@ -49,6 +49,12 @@ The Halloween look is optional: **Settings → Appearance → Halloween look**, 
 
 ## From the founder
 
+The project itself is new: it is a Kiro Crew app built with Kiro that I named **Petiht Studio**.
+
+I built it to enter the **Best Startup Project** category. I used Kiro to build something my existing customers were asking for: *a way to use Petiht's features on a laptop*. I used my existing mobile app's backend to make that possible, so existing users keep the same balance and the same paid plan, and they can access the content they created in the mobile app from the Kiro Crew app too. I also added new features where they can use Kiro Crew to automate tasks and create faster, better and more.
+
+It saved me months and the cost of building a separate desktop app, and customers are satisfied.
+
 > **My users asked me for a desktop app. Building one from scratch would have cost me months and money I don't have. Kiro Crew gave it to them.**
 
 I am a solo founder. Ten months ago I launched my startup in generative AI for images and video, and I built **Petiht**, a mobile app.
