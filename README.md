@@ -6,7 +6,8 @@
 |---|---|
 | 🎬 **Demo video** (3 min) | https://www.youtube.com/watch?v=EF9eBWPZaW0 |
 | 💻 **Source code** | https://github.com/bastien509/petiht-studio |
-| 🌐 **Petiht** (the platform) | https://petiht.com |
+| 📱 **Petiht on Google Play** (10,000+ downloads) | https://play.google.com/store/apps/details?id=com.petiht.app |
+| 🍎 **Petiht on the App Store** | https://apps.apple.com/us/app/petiht/id6762574066 |
 | 📦 **Install in Kiro Crew** | `kirocrew app install https://github.com/bastien509/petiht-studio` |
 | 🧭 **Kiro spec, steering, hooks** | [`.kiro/`](.kiro) |
 | 📓 **Build journal** (every step, what failed) | [`docs/kiro-journal.md`](docs/kiro-journal.md) |
