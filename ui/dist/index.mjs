@@ -202,7 +202,7 @@ async function waitJob(studio, id, onUpdate, everyMs = 1500) {
 }
 var en_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Petiht's creative tools, with your Petiht account and credits",
+	"app.subtitle": "Turn your wildest ideas into creative magic.",
 	"header.credits": "{n} credits",
 	"header.creditsLabel": "Petiht video credits: {n}",
 	"header.signedInAs": "Signed in to Petiht as {name}",
@@ -764,7 +764,7 @@ var en_default = {
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Les outils créatifs de Petiht, avec votre compte et vos crédits Petiht",
+	"app.subtitle": "Transformez vos idées les plus folles en magie créative.",
 	"header.credits": "{n} crédits",
 	"header.creditsLabel": "Crédits vidéo Petiht : {n}",
 	"header.signedInAs": "Connecté à Petiht en tant que {name}",
@@ -1326,7 +1326,7 @@ var fr_default = {
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Zouti kreyatif Petiht yo, ak kont Petiht ou ak kredi ou",
+	"app.subtitle": "Fè ide ki pi fou ou yo tounen maji kreyatif.",
 	"header.credits": "{n} kredi",
 	"header.creditsLabel": "Kredi videyo Petiht: {n}",
 	"header.signedInAs": "Ou konekte sou Petiht kòm {name}",
