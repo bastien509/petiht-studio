@@ -4,6 +4,7 @@
 
 | Date | What | Details |
 |---|---|---|
+| 4 Dec 2026 | **New demo video link**: https://www.youtube.com/watch?v=vJ-Pf7G1BoQ | README demo row and thumbnail link |
 | 4 Dec 2026 | **Honest screenshot check**: the no-purple pixel test now checks only the app's area of the real Kiro Crew screenshots (Kiro Crew's own top bar and sidebar cropped out); new real screenshots of Skills and Video. 3 screenshots still fail, on purple-ish pixels inside users' photos. | [journal step 28](docs/kiro-journal.md) · `tests/test_ui_source.py` |
 | 4 Dec 2026 | **Haunted night design** from the founder's mockup: a moon and haunted house behind the header, bats, a cauldron, lantern, jack-o'-lanterns, a big ghost, a fence and a tombstone around the page, fog, ember-orange glowing frames, serif titles, a witch hat on the logo, a red Make button with a blood drip, the mockup's icons and words ("Summon your creativity. Bring your wildest ideas to life.", "The Summoning Chamber", "Haunted Content Vault"). Drawn in the app, no image files; still no purple. | [spec](.kiro/specs/halloween-theme/) · [journal step 27](docs/kiro-journal.md) · `ui/src/haunted.tsx` |
 | 3 Dec 2026 | **New header tagline**: "Turn your wildest ideas into creative magic." (French: "Transformez vos idées les plus folles en magie créative.", Kreyòl: "Fè ide ki pi fou ou yo tounen maji kreyatif.") | [journal step 26](docs/kiro-journal.md) · `ui/src/i18n/*.json` `app.subtitle` |
@@ -38,7 +39,7 @@ I saved the time and the cost of a desktop app, and my users got the app they as
 
 | | |
 |---|---|
-| 🎬 **Demo video** (3 min) | https://www.youtube.com/watch?v=EF9eBWPZaW0 |
+| 🎬 **Demo video** (3 min) | https://www.youtube.com/watch?v=vJ-Pf7G1BoQ |
 | 💻 **Source code** | https://github.com/bastien509/petiht-studio |
 | 🧪 **For judges** | [How to test it](#for-judges-how-to-test-it) · [What is new](#what-is-new-and-what-existed-before) |
 | 📦 **Install in Kiro Crew** | `kirocrew app install https://github.com/bastien509/petiht-studio` |
@@ -47,7 +48,7 @@ I saved the time and the cost of a desktop app, and my users got the app they as
 
 Kiroween 2026 · Category **Frankenstein** · Bonus prizes **Best Startup** and **Best Kiro Crew App** · Built with **Kiro** (IDE) for **Kiro Crew** · MIT license · Author: Petit Sebastien
 
-[![Petiht Studio demo video](docs/img/demo-video.jpg)](https://www.youtube.com/watch?v=EF9eBWPZaW0)
+[![Petiht Studio demo video](docs/img/demo-video.jpg)](https://www.youtube.com/watch?v=vJ-Pf7G1BoQ)
 
 ## How it fits together
 
