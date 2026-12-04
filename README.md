@@ -4,7 +4,7 @@
 
 > **My users asked me for a desktop app. Building one from scratch would have cost me months and money I don't have. Kiro Crew gave it to them.**
 
-I am a solo founder. Ten months ago I launched my startup in generative AI for images and video, and I built **Petiht**, a mobile app on [Google Play](https://play.google.com/store/apps/details?id=com.petiht.app) and the [App Store](https://apps.apple.com/us/app/petiht/id6762574066).
+I am a solo founder. Ten months ago I launched my startup in generative AI for images and video, and I built **Petiht**, a mobile app.
 
 Petiht solves a big problem for content creators in my country, Haiti. International apps like ChatGPT and Gemini can only be paid with a debit card, and a huge number of people here don't have one. So they were locked out of the best AI. Petiht has **local payment** that every creator can use. They pay monthly and get the best AI models for text, image and video, inside one app, in Kreyòl. Today more than **10,000 people** use it.
 
@@ -24,8 +24,7 @@ I saved the time and the cost of a desktop app, and my users got the app they as
 |---|---|
 | 🎬 **Demo video** (3 min) | https://www.youtube.com/watch?v=EF9eBWPZaW0 |
 | 💻 **Source code** | https://github.com/bastien509/petiht-studio |
-| 📱 **Petiht on Google Play** (10,000+ downloads) | https://play.google.com/store/apps/details?id=com.petiht.app |
-| 🍎 **Petiht on the App Store** | https://apps.apple.com/us/app/petiht/id6762574066 |
+| 🧪 **For judges** | [How to test it](#for-judges-how-to-test-it) · [What is new](#what-is-new-and-what-existed-before) |
 | 📦 **Install in Kiro Crew** | `kirocrew app install https://github.com/bastien509/petiht-studio` |
 | 🧭 **Kiro spec, steering, hooks** | [`.kiro/`](.kiro) |
 | 📓 **Build journal** (every step, what failed) | [`docs/kiro-journal.md`](docs/kiro-journal.md) |
@@ -131,6 +130,27 @@ From `docs/next-features.md`, kept in [`.kiro/steering/security.md`](.kiro/steer
 - **A public link**: artifacts stay on this computer (publishing needs a provider this edition does not have), so every share page is also a file you can send.
 - **Writing to memory**: an app cannot add memory records; the room lives in the app and the agents read it through MCP.
 
+## What is new, and what existed before
+
+The rules ask to say what existed before the hackathon, so here it is plainly.
+
+| Built during Kiroween 2026 (3 Dec 2026, all in this repo) | Existed before (my startup, not part of this entry's code) |
+|---|---|
+| Petiht Studio: the Kiro Crew app, its Python backend, MCP server, React page, the four Kiro Crew agents, the `petiht-drops` cron, tests | The **Petiht mobile app** (Flutter) that 10,000+ people use |
+| The `.kiro/` folder: steering, five specs, the save hook | The **Petiht API** on petiht.com (accounts, credits, AI generation, gallery) |
+| The no-key sign-in bridge `petiht.com/apis/studio` (new files only, nothing existing changed) | The AI models Petiht calls behind its API |
+
+Every commit in this repo is from the Submission Period. Petiht Studio *uses* the Petiht API the same way the mobile app does; none of the API's code is in this repo.
+
+## For judges: how to test it
+
+1. Install Kiro Crew 0.14.1 or later, then run `kirocrew app install https://github.com/bastien509/petiht-studio`.
+2. In the Kiro Crew dashboard, **trust** and **enable** Petiht Studio.
+3. Open **Settings** in the app and sign in with the **test Petiht account** given in the private testing field of the Devpost submission (it has credits). No API key is needed.
+4. Try **Restore** (see the price, confirm), **Plan** (or "Plan with the Content Crew agent" in the Kiro Crew chat), and **Schedules**.
+
+Nothing spends a credit without a price you confirm, so you can look around freely.
+
 ## Install in Kiro Crew
 
 Requires Kiro Crew 0.14.1 or later. The UI bundle `ui/dist/index.mjs` is committed, so no build is needed.
@@ -200,9 +220,15 @@ cd ui && npm ci && cd ..                                              # only for
 "C:\Program Files\KiroCrew\resources\backend-dist\kirocrew-backend\python.exe" tools/smoke_run.py
 ```
 
-**Verified live by the founder in Kiro Crew (3 Dec 2026):** sign-in with a real Petiht account through the bridge (no key), credits, generation, the gallery with real photos and videos, and the redesigned pages.
+**Verified live by the founder in Kiro Crew (3 Dec 2026), with a real Petiht account:**
+- sign-in through the bridge (no key), credits, the gallery with real photos and videos
+- Restore with Petiht's price first, Story video, and a failed generation giving the credits back
+- the **Content Crew agent in a real Kiro Crew chat**: it wrote the plan, waited for the yes, and the jobs show "started by an agent"
+- a **real post on Petiht** from the post drafts ("Posted on Petiht")
+- the **`petiht-drops` cron running**: the Schedules page shows "Kiro Crew's scheduler last checked your schedules: Thu, Dec 3, 09:34 PM"; that time is only written when the cron reaches the app's MCP server through `ctx.call_tool`
+- an active schedule (Monday, Wednesday, Friday at 8:00, posts by itself, caps per run and per week)
 
-**Not verified inside Kiro Crew yet** (tested only with fakes; see the journal): the `petiht-drops` cron firing after Sync, `ctx.call_tool` reaching the app's MCP server from the cron sandbox, the bell note reaching a phone, saving artifacts with the app token, the four agents in a real chat, and a real post, schedule run, archive batch, memory video or season on petiht.com.
+**Not verified live yet** (tested with fakes only; see the journal): a scheduled run making a video (the first one is due Fri, Dec 4, 8:00), the bell note reaching a phone, saving artifacts with the app token, the Writers' Room agents in a real chat, and a real archive batch, memory video or season on petiht.com.
 
 ## Layout
 
