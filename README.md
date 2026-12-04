@@ -4,6 +4,7 @@
 
 | | |
 |---|---|
+| 🎬 **Demo video** (3 min) | https://www.youtube.com/watch?v=EF9eBWPZaW0 |
 | 💻 **Source code** | https://github.com/bastien509/petiht-studio |
 | 🌐 **Petiht** (the platform) | https://petiht.com |
 | 📦 **Install in Kiro Crew** | `kirocrew app install https://github.com/bastien509/petiht-studio` |
@@ -11,6 +12,8 @@
 | 📓 **Build journal** (every step, what failed) | [`docs/kiro-journal.md`](docs/kiro-journal.md) |
 
 Kiroween 2026 · Category **Frankenstein** · Bonus prizes **Best Startup** and **Best Kiro Crew App** · Built with **Kiro** (IDE) for **Kiro Crew** · MIT license · Author: Petit Sebastien
+
+[![Petiht Studio demo video](docs/img/demo-video.jpg)](https://www.youtube.com/watch?v=EF9eBWPZaW0)
 
 ## Why I built it
 
