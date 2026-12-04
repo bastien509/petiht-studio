@@ -186,6 +186,10 @@ Petiht Studio opens in Petiht's own look. The Halloween look is one switch in Se
 
 A seller's product photo becomes a short video for TikTok: Story video, Petiht's price shown before anything is spent, then the finished video in the gallery.
 
+![Scheduling a week of product posts to the Petiht feed with the Content Crew agent](docs/img/9-scheduled-posts.gif)
+
+A week of product posts with the Content Crew agent: it writes the captions, asks before spending (21 credits for 3 photos), and Monday's photo goes on the Petiht mobile feed.
+
 **What Kiro Crew does not offer an app here** (written in the journal with the closest supported way):
 - **Bots**: an app ships agents but cannot create a Bot (the proposal path is switched off in 0.14.1). To keep the Content Crew as a Bot, open Kiro Crew's **Bots** page and make one from the `petiht-content-crew` agent.
 - **A cron per schedule**: an app cannot register crons at run time, so one fixed 15-minute cron decides which schedules are due.

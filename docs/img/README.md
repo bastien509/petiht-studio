@@ -24,6 +24,7 @@ Recordings (not made by the browser test):
 |---|---|
 | `7-two-looks.gif` | Petiht Studio in Petiht's own look and in the optional Halloween look (Settings → Appearance, off by default). |
 | `8-tiktok-video.gif` | A seller's product photo becoming a short TikTok video: Story video, Petiht's price before anything is spent, the finished video in the gallery. |
+| `9-scheduled-posts.gif` | A week of product posts with the Content Crew agent: the captions, one question before spending (21 credits for 3 photos), Monday's photo on the Petiht mobile feed. |
 
 Not here: screenshots inside the Kiro Crew dashboard. The owner's own gallery holds personal photos, so none were taken from it during this build.
 Rule for every image here: no purple (checked by `tests/test_ui_source.py` and the browser test), and no API key, secret, token or password visible.
