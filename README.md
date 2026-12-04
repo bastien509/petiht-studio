@@ -4,6 +4,7 @@
 
 | Date | What | Details |
 |---|---|---|
+| 4 Dec 2026 | **Honest screenshot check**: the no-purple pixel test now checks only the app's area of the real Kiro Crew screenshots (Kiro Crew's own top bar and sidebar cropped out); new real screenshots of Skills and Video. 3 screenshots still fail, on purple-ish pixels inside users' photos. | [journal step 28](docs/kiro-journal.md) · `tests/test_ui_source.py` |
 | 4 Dec 2026 | **Haunted night design** from the founder's mockup: a moon and haunted house behind the header, bats, a cauldron, lantern, jack-o'-lanterns, a big ghost, a fence and a tombstone around the page, fog, ember-orange glowing frames, serif titles, a witch hat on the logo, a red Make button with a blood drip, the mockup's icons and words ("Summon your creativity. Bring your wildest ideas to life.", "The Summoning Chamber", "Haunted Content Vault"). Drawn in the app, no image files; still no purple. | [spec](.kiro/specs/halloween-theme/) · [journal step 27](docs/kiro-journal.md) · `ui/src/haunted.tsx` |
 | 3 Dec 2026 | **New header tagline**: "Turn your wildest ideas into creative magic." (French: "Transformez vos idées les plus folles en magie créative.", Kreyòl: "Fè ide ki pi fou ou yo tounen maji kreyatif.") | [journal step 26](docs/kiro-journal.md) · `ui/src/i18n/*.json` `app.subtitle` |
 | 3 Dec 2026 | **Halloween look**: ghosts and candle embers drifting over the page, a Halloween icon set drawn in the app (potion, ghost, bat, cauldron, witch hat, jack-o'-lantern, moon, candle, spell book, wand), bats in the header, a cobweb on the command bar. Decorative only, off with reduced motion, Haiti palette (no purple). | [spec](.kiro/specs/halloween-theme/) · [journal step 24](docs/kiro-journal.md) · `ui/src/halloween.tsx` |
@@ -63,23 +64,23 @@ flowchart LR
   M["Petiht mobile app"] --> API
 ```
 
-### The real app, in Kiro Crew
+### The real app, in Kiro Crew (haunted night design)
 
-![Petiht Studio in Kiro Crew: credits, the command bar, the tool chips, jobs started by an agent, and post drafts ready for Petiht](docs/img/app-home-drafts.png)
+![Story video in Kiro Crew: the haunted night header with the moon and haunted house, the photo with the people, scene and place written by Petiht](docs/img/app-video.png)
 
 | Restore: Petiht's price before anything is spent | Telenovela Kreyòl: a series with a saved cast |
 |---|---|
-| ![Restore with the photo, the optional note, Brand kit and Petiht's price of 13 credits](docs/img/app-restore.png) | ![Creating a new Telenovela series](docs/img/app-telenovela.png) |
+| ![Restore: drop a photo, the optional note, Brand kit and Petiht's price](docs/img/app-restore.png) | ![Creating a new Telenovela series](docs/img/app-telenovela.png) |
 
 | Plan a week of posts (or ask the Content Crew agent) | Schedules: Monday, Wednesday, Friday at 8:00 |
 |---|---|
-| ![The Plan tool with Plan it and Plan with the Content Crew agent](docs/img/app-plan.png) | ![An active schedule that posts by itself, with caps per run and per week](docs/img/app-schedules.png) |
+| ![The Plan tool with Plan it and Plan with the Content Crew agent](docs/img/app-plan.png) | ![An active schedule that posts by itself, with caps per run and per week, and the scheduler's last check](docs/img/app-schedules.png) |
 
-| Family Archive: a whole folder at once | Writers' Room: a season with Kiro Crew agents |
+| Family Archive: a whole folder at once | Skills: Petiht's one-tap recipes, price first |
 |---|---|
-| ![Family Archive: drop a folder of old photos](docs/img/app-family-archive.png) | ![Writers' Room with the writer, director and Kreyòl coach agents](docs/img/app-writers-room.png) |
+| ![Family Archive: drop a folder of old photos](docs/img/app-family-archive.png) | ![Skills with a photo and Petiht's price of 63 credits](docs/img/app-skills.png) |
 
-*Real screenshots of Petiht Studio running in Kiro Crew with a Petiht account, 3 Dec 2026.*
+*Real screenshots of Petiht Studio running in Kiro Crew with a Petiht account, 4 Dec 2026. The purple around the page is Kiro Crew's own sidebar, not the app.*
 
 ## Who it is for
 
@@ -219,9 +220,9 @@ A paid tool called without its confirmation spends nothing and returns Petiht's 
 
 ## Tests
 
-| Suite | Result (3 Dec 2026, this machine) |
+| Suite | Result (4 Dec 2026, this machine) |
 |---|---|
-| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test) | **356 passed**, 7 failed: the no-purple check on the real dashboard screenshots `docs/img/app-*.png` (Kiro Crew's own interface around the page has purple; they fail the same way without the Halloween change) |
+| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test; run in five groups) | **362 passed, 3 failed**. The 3 are the no-purple pixel check on the real dashboard screenshots `app-home-drafts.png`, `app-skills.png` and `app-video.png`: after cropping out Kiro Crew's own top bar and sidebar, the pixels left are in users' photos shown in the app (6, 9 and 57 pixels of skin and clothing tones), not in the app's colours. |
 | `pytest tests -q -m "not browser"` (the save hook's command) | the same, without the browser test |
 | `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 397 kB, host modules only |
 | `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **129 checks** (with the Halloween particles on screen): layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page), and the Halloween look (particles hidden from screen readers, never taking a click, gone with reduced motion; the icon set; no purple) |

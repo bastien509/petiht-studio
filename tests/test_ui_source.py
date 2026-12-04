@@ -107,13 +107,26 @@ def _png_pixels(path: Path):
     return w, h, bpp, out
 
 
+# The real dashboard screenshots (docs/img/app-*.png) show Kiro Crew's own window around the app: its top bar
+# (0-43 px) and its left sidebar (0-231 px), at the dashboard's 100% zoom. Kiro Crew's purple (its logo, the
+# selected sidebar item, the notification badge) is there, not in the app, so only the app's area is checked.
+KIRO_CREW_TOP_BAR = 44
+KIRO_CREW_SIDEBAR = 232
+
+
+def _app_area(png: Path) -> tuple[int, int]:
+    """Where the app's own area starts in a screenshot: (x0, y0)."""
+    return (KIRO_CREW_SIDEBAR, KIRO_CREW_TOP_BAR) if png.name.startswith("app-") else (0, 0)
+
+
 @pytest.mark.parametrize("png", [APP_ROOT / "assets" / "icon.png", *sorted((APP_ROOT / "docs" / "img").glob("*.png"))], ids=lambda p: p.name)
 def test_no_purple_pixels(png):
     w, h, bpp, rows = _png_pixels(png)
+    x0, y0 = _app_area(png)
     purple = 0
-    for y in range(0, h, 2):
+    for y in range(y0, h, 2):
         row = rows[y]
-        for x in range(0, w, 2):
+        for x in range(x0, w, 2):
             px = row[x * bpp : x * bpp + 3]
             if (bpp == 3 or row[x * bpp + 3] > 128) and is_purple(*px):
                 purple += 1
