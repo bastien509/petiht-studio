@@ -16,7 +16,9 @@ I saved the time and the cost of a desktop app, and my users got the app they as
 
 ---
 
-**Petiht's creative AI tools on your computer, inside Kiro Crew.** Restore old family photos, turn a photo into a short Kreyòl video, make Telenovela Kreyòl episodes with a saved cast, and run Petiht Skills, with your existing Petiht account and credits. Plan a week of posts with a Kiro Crew agent, schedule a drop every Monday, restore a whole family archive, and write a telenovela season with a writers' room of agents. Nothing spends a credit without a price you confirmed, and nothing is posted to Petiht without you seeing it first.
+**Petiht is a creative platform for people who sell.** Creators, TikTok Shop owners and small businesses use it to make the product photos and short videos that bring them more sales, and to learn how to create for their business, not just to press a generate button. Ready-made Skills show what works, the Brand kit keeps every picture in the shop's own style, and Kreyòl is built in.
+
+**Petiht Studio brings that platform to the computer, inside Kiro Crew.** Same account, same credits, same gallery as the phone. Restore old photos, turn a product photo into a video, make Telenovela Kreyòl episodes with a saved cast. Then let Kiro Crew do what a phone can't: an agent plans a week of posts, a schedule posts a new video every Monday, Wednesday and Friday, and a whole photo archive is restored at once. Nothing spends a credit without a price you confirmed, and nothing is posted without you seeing it first.
 
 | | |
 |---|---|
