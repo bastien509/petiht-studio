@@ -1,13 +1,11 @@
 /**
  * The Halloween look (spec halloween-theme): an icon set drawn here, ghost particles and a
  * few decorations. Everything is decorative (aria-hidden, no pointer events) and off with
- * prefers-reduced-motion. Haiti palette only (security rule 8). Set HALLOWEEN
- * to false to go back to the everyday look.
+ * prefers-reduced-motion. Haiti palette only (security rule 8). Drawn only while the
+ * Halloween look is on (Settings → Appearance; off by default, Petiht's own look first).
  */
 import { useMemo, type SVGProps } from 'react'
-import { C, HALLOWEEN } from './theme'
-
-export { HALLOWEEN }
+import { C } from './theme'
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number; color?: string }
 export type HIcon = (p: IconProps) => JSX.Element

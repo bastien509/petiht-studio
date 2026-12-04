@@ -93,6 +93,13 @@ class FakePetiht:
     max_accounts: int = 0
     # a set answer for auth/signup (a _Reply), as the live bridge sends it
     signup_reply: Any = None
+    # packages/status (packages/controller.php getProStatus)
+    is_pro_member: bool = False
+    package_name: str = "Pro Monthly"
+    # studio/portal_link (includes/studio_portal_link.php): links per user in 10 minutes before 429
+    portal_max: int = 20
+    # a set answer for studio/portal_link (a _Reply), e.g. a link to another host
+    portal_reply: Any = None
 
     def __post_init__(self) -> None:
         self.requests: list[Rec] = []
@@ -113,6 +120,7 @@ class FakePetiht:
         self.runs: dict[int, dict] = {}
         self.signups: list[dict] = []  # accounts made: {user_id, username, email, token, activated}
         self.activation_emails: list[str] = []  # codes "emailed" (sign-up and resend)
+        self.portal_codes: list[str] = []  # one-time codes handed out by studio/portal_link
         self.skills = [
             {
                 "slug": "studio-portrait",
@@ -338,7 +346,23 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
         f.tokens.discard(h.get("x-auth-token"))
         raise _ok()
     if path == "wallet/balance" and method == "GET":
-        raise _ok({"balance": 3.5, "video_credits": f.video_credits, "market_balance": 0})
+        # wallet/controller.php: ai_gen_credits is the same number as video_credits.
+        raise _ok({"balance": 3.5, "video_credits": f.video_credits, "ai_gen_credits": f.video_credits, "market_balance": 0})
+    if path == "packages/status" and method == "GET":
+        pro = f.is_pro_member
+        raise _ok({"is_pro": pro, "amalie_ai_access": pro, "package_id": 2 if pro else None,
+                   "package_name": f.package_name if pro else None, "subscription_date": "2026-12-04 10:00:00" if pro else None,
+                   "wallet_balance": 3.5})
+    if path == "studio/portal_link" and method == "POST":
+        if f.portal_reply is not None:
+            raise f.portal_reply
+        if len(f.portal_codes) >= f.portal_max:
+            raise _err(429, "Too many requests. Try again in a few minutes")
+        to = body.get("to")
+        target = to if to in ("credits", "pro", "topup", "dashboard") else "dashboard"
+        code = secrets.token_hex(24)  # 48 hex characters, like studio_portal_link_create
+        f.portal_codes.append(code)
+        raise _ok({"url": f"https://petiht.com/portal/studio-login?c={code}&to={target}", "target": target, "expires_in": 120})
 
     # ---- uploads ----
     if path in ("ai/goat/upload", "ai/petiht-pro/upload", "data/upload") and method == "POST":

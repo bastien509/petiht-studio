@@ -5,15 +5,16 @@
  */
 import { ArrowRight, Bot, CalendarDays, ExternalLink, Send, Trash2 } from 'lucide-react'
 import { useChatLauncher } from '@kirocrew/app-sdk'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toStudioError, type Draft, type Plan, type PlanItem, type PlanQuote, type StudioApi } from './api'
 import { useMedia } from './gallery'
-import { errorText, type MessageKey, type T } from './i18n'
+import { type MessageKey, type T } from './i18n'
+import { ErrorText, errorNode } from './portal'
 import { Lightbox } from './lightbox'
 import type { Ctx } from './panels'
 import { HauntedHouseIcon } from './haunted'
-import { C, HALLOWEEN } from './theme'
-import { ChoiceCards, credits, Field, Notice, SECTION, Spinner } from './ui'
+import { C, useHalloween } from './theme'
+import { ChoiceCards, credits, Field, Notice, section, Spinner } from './ui'
 
 const DRAFTS_SHOWN = 4
 
@@ -101,12 +102,12 @@ export function PlanPanel({ ctx, initialPrompt, onDraftsChanged }: { ctx: Ctx; i
   const [plan, setPlan] = useState<Plan | null>(null)
   const [quote, setQuote] = useState<PlanQuote | null>(null)
   const [loadingQuote, setLoadingQuote] = useState(false)
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'info'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'info'; text: ReactNode } | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => setRequest(initialPrompt), [initialPrompt])
   const fail = (e: unknown) => {
     const err = toStudioError(e)
-    setMsg({ tone: 'warn', text: errorText(t, err.code, err.message) })
+    setMsg({ tone: 'warn', text: errorNode(t, err.code, err.message) })
     return err
   }
   const loadList = useCallback(() => {
@@ -282,7 +283,7 @@ function PlanCard({ t, item, price, onSave, onRemove }: { t: T; item: PlanItem; 
           </button>
         </div>
       )}
-      {item.error && <div style={{ color: C.text }}>{errorText(t, item.error.code, item.error.message)}</div>}
+      {item.error && <div style={{ color: C.text }}><ErrorText t={t} code={item.error.code} message={item.error.message} /></div>}
     </li>
   )
 }
@@ -298,13 +299,14 @@ export function DraftsSection({ t, studio, refreshKey, retryMs }: { t: T; studio
   useEffect(load, [load, refreshKey])
   if (drafts.length === 0) return null
   const waiting = drafts.filter((d) => d.status !== 'posted').length
+  const hw = useHalloween()
   return (
-    <section aria-labelledby="ps-drafts-h" style={SECTION} data-testid="drafts">
+    <section aria-labelledby="ps-drafts-h" style={section()} data-testid="drafts">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <h2 id="ps-drafts-h" style={{ margin: 0, fontSize: HALLOWEEN ? 20 : 18, flex: 1 }}>
-          {HALLOWEEN && <HauntedHouseIcon size={22} className="ps-h-ico" aria-hidden />}
-          {HALLOWEEN ? t('drafts.titleHw', { n: waiting }) : t('drafts.title', { n: waiting })}
-          {HALLOWEEN && <span className="ps-flourish" aria-hidden />}
+        <h2 id="ps-drafts-h" style={{ margin: 0, fontSize: hw ? 20 : 18, flex: 1 }}>
+          {hw && <HauntedHouseIcon size={22} className="ps-h-ico" aria-hidden />}
+          {hw ? t('drafts.titleHw', { n: waiting }) : t('drafts.title', { n: waiting })}
+          {hw && <span className="ps-flourish" aria-hidden />}
         </h2>
         {drafts.length > DRAFTS_SHOWN && (
           <button type="button" className="ps-link" data-testid="drafts-all" aria-expanded={all} onClick={() => setAll((v) => !v)}>
@@ -351,7 +353,7 @@ function PostDialog({ t, studio, draft, onClose, onChanged, retryMs }: { t: T; s
   const full = useMedia(studio, draft.creationId, 'full', true, retryMs)
   const [d, setD] = useState(draft)
   const [caption, setCaption] = useState(draft.caption)
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: ReactNode } | null>(null)
   const [busy, setBusy] = useState(false)
   // The dialog IS the preview: once the media is on screen, tell the backend the user saw it.
   useEffect(() => {
@@ -361,7 +363,7 @@ function PostDialog({ t, studio, draft, onClose, onChanged, retryMs }: { t: T; s
   const dirty = caption !== d.caption
   const err = (e: unknown) => {
     const x = toStudioError(e)
-    setMsg({ tone: 'warn', text: errorText(t, x.code, x.message) })
+    setMsg({ tone: 'warn', text: errorNode(t, x.code, x.message) })
   }
   return (
     <Lightbox

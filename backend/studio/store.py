@@ -143,6 +143,8 @@ class DataStore:
             "baseUrl": s.get("baseUrl") if isinstance(s.get("baseUrl"), str) else DEFAULT_BASE_URL,
             "language": lang if lang in LANGS else "en",
             "mediaHosts": [h for h in hosts if isinstance(h, str)][:20] if isinstance(hosts, list) else [],
+            # Settings → Appearance (spec halloween-theme HW12): off unless the user turned it on.
+            "halloween": s.get("halloween") is True,
         }
 
     def update_settings(self, **changes: Any) -> dict[str, Any]:

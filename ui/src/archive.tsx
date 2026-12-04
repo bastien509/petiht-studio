@@ -5,11 +5,12 @@
  * a family memory video with its own price; a share page with only the chosen photos.
  */
 import { Download, FolderOpen, Square } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { toStudioError, type Archive, type ArchiveItem, type ArchiveQuote, type StudioApi } from './api'
 import { TotalConfirm } from './content'
 import { useMedia } from './gallery'
-import { errorText, type MessageKey, type T } from './i18n'
+import { type MessageKey, type T } from './i18n'
+import { ErrorText, errorNode } from './portal'
 import { Lightbox } from './lightbox'
 import type { Ctx } from './panels'
 import { C } from './theme'
@@ -90,7 +91,7 @@ export function ArchivePanel({ ctx }: { ctx: Ctx }) {
   const [found, setFound] = useState<Found | null>(null)
   const [groupBy, setGroupBy] = useState<'folder' | 'date'>('folder')
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<ReactNode>(null)
   const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const loadSaved = useCallback(() => {
@@ -139,7 +140,7 @@ export function ArchivePanel({ ctx }: { ctx: Ctx }) {
       loadSaved()
     } catch (e) {
       const err = toStudioError(e)
-      setMsg(errorText(t, err.code, err.message))
+      setMsg(errorNode(t, err.code, err.message))
     } finally {
       setAdding(null)
     }
@@ -193,7 +194,7 @@ export function ArchivePanel({ ctx }: { ctx: Ctx }) {
                 setCurrent((await studio.archive(e.target.value)).archive)
               } catch (err) {
                 const x = toStudioError(err)
-                setMsg(errorText(t, x.code, x.message))
+                setMsg(errorNode(t, x.code, x.message))
               }
             }}>
               <option value="">{t('arch.pick')}</option>
@@ -213,12 +214,12 @@ function ArchiveView({ ctx, initial, onDeleted }: { ctx: Ctx; initial: Archive; 
   const [quote, setQuote] = useState<ArchiveQuote | null>(null)
   const [retry, setRetry] = useState<ArchiveQuote | null>(null)
   const [loading, setLoading] = useState(false)
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'info'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'info'; text: ReactNode } | null>(null)
   const [chosen, setChosen] = useState<number[]>([])
   const [open, setOpen] = useState<number | null>(null)
   const fail = (e: unknown) => {
     const err = toStudioError(e)
-    setMsg({ tone: 'warn', text: errorText(t, err.code, err.message) })
+    setMsg({ tone: 'warn', text: errorNode(t, err.code, err.message) })
     return err
   }
   const running = a.status === 'running' || a.status === 'stopping'
@@ -241,7 +242,7 @@ function ArchiveView({ ctx, initial, onDeleted }: { ctx: Ctx; initial: Archive; 
   return (
     <div style={{ display: 'grid', gap: 12 }} data-testid="archive">
       <h3 style={{ margin: 0, fontSize: 16 }}>{a.name}</h3>
-      <div data-testid="arch-status" aria-live="polite">{t(statusKey)}{a.reason && a.status !== 'running' ? ` ${errorText(t, a.reason.code, a.reason.message)}` : ''}</div>
+      <div data-testid="arch-status" aria-live="polite">{t(statusKey)}{a.reason && a.status !== 'running' ? <> <ErrorText t={t} code={a.reason.code} message={a.reason.message} /></> : null}</div>
       <div role="progressbar" aria-label={t('arch.progress')} aria-valuemin={0} aria-valuemax={a.counts.total} aria-valuenow={finished}
         style={{ height: 10, borderRadius: 999, background: C.border, overflow: 'hidden' }}>
         <div style={{ width: `${(100 * finished) / Math.max(1, a.counts.total)}%`, height: '100%', background: C.yellow }} />
@@ -352,7 +353,7 @@ function ArchiveTile({ t, studio, aid, it, chosen, onToggle, onOpen }: { t: T; s
           </button>
         )}
       </div>
-      {it.error && it.state !== 'done' && <div style={{ padding: '0 8px 8px', fontSize: 12, color: C.muted }}>{errorText(t, it.error.code, it.error.message)}</div>}
+      {it.error && it.state !== 'done' && <div style={{ padding: '0 8px 8px', fontSize: 12, color: C.muted }}><ErrorText t={t} code={it.error.code} message={it.error.message} /></div>}
     </li>
   )
 }
@@ -392,7 +393,7 @@ function MemoryBox({ ctx, aid, chosen }: { ctx: Ctx; aid: string; chosen: number
   const [loading, setLoading] = useState(false)
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: ReactNode } | null>(null)
   const key = chosen.join(',')
   const tooMany = chosen.length > 5
   useEffect(() => {
@@ -424,7 +425,7 @@ function MemoryBox({ ctx, aid, chosen }: { ctx: Ctx; aid: string; chosen: number
               const err = toStudioError(e)
               if (err.code === 'PRICE_CHANGED' && typeof err.extra.price === 'number') setPrice(err.extra.price)
               setAsking(false)
-              setMsg({ tone: 'warn', text: errorText(t, err.code, err.message) })
+              setMsg({ tone: 'warn', text: errorNode(t, err.code, err.message) })
             } finally {
               setBusy(false)
             }
@@ -442,7 +443,7 @@ function ShareBox({ t, studio, a, chosen }: { t: T; studio: StudioApi; a: Archiv
   const [caps, setCaps] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<NonNullable<Archive['share']> | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<ReactNode>(null)
   const items = chosen.map((n) => a.items.find((i) => i.n === n)!).filter(Boolean)
   return (
     <div data-testid="arch-share" style={{ display: 'grid', gap: 4 }}>
@@ -473,7 +474,7 @@ function ShareBox({ t, studio, a, chosen }: { t: T; studio: StudioApi; a: Archiv
             setResult((await studio.shareArchive(a.id, { title, intro, items: items.map((it) => ({ n: it.n, caption: caps[it.n] ?? '' })) })).share)
           } catch (e) {
             const err = toStudioError(e)
-            setMsg(err.code === 'TOO_LARGE' ? t('arch.tooLarge') : errorText(t, err.code, err.message))
+            setMsg(err.code === 'TOO_LARGE' ? t('arch.tooLarge') : errorNode(t, err.code, err.message))
           } finally {
             setBusy(false)
           }
@@ -491,7 +492,7 @@ function ShareBox({ t, studio, a, chosen }: { t: T; studio: StudioApi; a: Archiv
               setTimeout(() => URL.revokeObjectURL(url), 5000)
             } catch (e) {
               const err = toStudioError(e)
-              setMsg(errorText(t, err.code, err.message))
+              setMsg(errorNode(t, err.code, err.message))
             }
           }}><Download size={16} aria-hidden /> {t('arch.download')}</button>
         )}

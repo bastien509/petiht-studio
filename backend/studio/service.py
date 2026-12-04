@@ -5,7 +5,7 @@ import base64
 import binascii
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from . import pricing, telenovela
 from .account import Account
@@ -18,6 +18,7 @@ from .gateway import Gateway
 from .jobs import JobManager
 from .media import Media
 from .petiht import PetihtClient, PetihtError, is_bridge, sniff_image
+from .portal import Portal
 from .room import Rooms
 from .router import route
 from .schedules import Schedules
@@ -28,10 +29,12 @@ log = logging.getLogger("petiht-studio")
 
 class Studio:
     def __init__(self, data_dir: Path, *, owner: str = "server", poll_scale: float = 1.0, max_polls: int = 120, workers: int = 2,
-                 gateway: Gateway | None = None) -> None:
+                 gateway: Gateway | None = None, open_url: Callable[[str], bool] | None = None) -> None:
         self.store = DataStore(data_dir)
         self.gateway = gateway or Gateway()
         self.account = Account(self.store, self.client)
+        # Buy AI credits, Get Pro, Add money (spec petiht-portal); open_url is injected by tests.
+        self.portal = Portal(self.store, self.client, open_url)
         self.brandkit = BrandKit(self.store)
         self.creations = Creations(self.store, self.client)
         self.media = Media(self.store, self.creations, self.client)
@@ -80,12 +83,16 @@ class Studio:
     # -- small actions ----------------------------------------------------
     def credits(self) -> dict[str, Any]:
         d = self.client().get("wallet/balance").get("data") or {}
-        vc = d.get("video_credits")
-        try:
-            vc = float(vc)
-        except (TypeError, ValueError):
-            vc = None
-        return {"videoCredits": vc, "username": self.store.credentials().get("username")}
+
+        def num(v: Any) -> float | None:
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+        vc = num(d.get("video_credits"))
+        # ai_gen_credits is the AI credit balance (wallet/controller.php; the same number as video_credits).
+        agc = num(d.get("ai_gen_credits"))
+        return {"credits": agc if agc is not None else vc, "videoCredits": vc, "username": self.store.credentials().get("username")}
 
     def route(self, text: Any) -> dict[str, Any]:
         if not isinstance(text, str):

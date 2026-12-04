@@ -6,10 +6,11 @@
  */
 import { useChatLauncher } from '@kirocrew/app-sdk'
 import { Bot, Download, ListChecks, PenLine, Square } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { toStudioError, type ArchiveQuote, type Room, type RoomIssue, type RoomOutline, type Series } from './api'
 import { TotalConfirm } from './content'
-import { errorText, type MessageKey, type T } from './i18n'
+import { type MessageKey, type T } from './i18n'
+import { ErrorText, errorNode } from './portal'
 import type { Ctx } from './panels'
 import { C } from './theme'
 import { ChoiceCards, credits, Field, Notice, Spinner, Toggle } from './ui'
@@ -25,7 +26,7 @@ export function RoomPanel({ ctx }: { ctx: Ctx }) {
   const [resolution, setResolution] = useState('720p')
   const [room, setRoom] = useState<Room | null>(null)
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<ReactNode>(null)
   const load = useCallback(() => {
     studio.tnSeries().then((d) => setSeries(d.series)).catch(() => undefined)
     studio.rooms().then((d) => setSaved(d.rooms)).catch(() => undefined)
@@ -46,7 +47,7 @@ export function RoomPanel({ ctx }: { ctx: Ctx }) {
                 setRoom((await studio.room(e.target.value)).room)
               } catch (err) {
                 const x = toStudioError(err)
-                setMsg(errorText(t, x.code, x.message))
+                setMsg(errorNode(t, x.code, x.message))
               }
             }}>
               <option value="">{t('room.pick')}</option>
@@ -80,7 +81,7 @@ export function RoomPanel({ ctx }: { ctx: Ctx }) {
                   load()
                 } catch (e) {
                   const x = toStudioError(e)
-                  setMsg(errorText(t, x.code, x.message))
+                  setMsg(errorNode(t, x.code, x.message))
                 } finally {
                   setBusy(false)
                 }
@@ -102,10 +103,10 @@ function RoomView({ ctx, initial, onClose }: { ctx: Ctx; initial: Room; onClose:
   const [budget, setBudget] = useState<number | null>(null)
   const [issues, setIssues] = useState<RoomIssue[] | null>(null)
   const [quote, setQuote] = useState<ArchiveQuote | null>(null)
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'info'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'info'; text: ReactNode } | null>(null)
   const fail = (e: unknown) => {
     const x = toStudioError(e)
-    setMsg({ tone: 'warn', text: errorText(t, x.code, x.message) })
+    setMsg({ tone: 'warn', text: errorNode(t, x.code, x.message) })
     return x
   }
   useEffect(() => {
@@ -172,7 +173,7 @@ function RoomView({ ctx, initial, onClose }: { ctx: Ctx; initial: Room; onClose:
       </section>
       <section aria-labelledby="ps-room-season" data-testid="room-season" style={{ display: 'grid', gap: 8 }}>
         <h4 id="ps-room-season" style={{ margin: 0, fontSize: 15 }}>{t('room.season')}</h4>
-        <div data-testid="room-season-status">{t(`room.status.${r.season.status}` as MessageKey)}{r.season.reason && r.season.status !== 'running' ? ` ${errorText(t, r.season.reason.code, r.season.reason.message)}` : ''}</div>
+        <div data-testid="room-season-status">{t(`room.status.${r.season.status}` as MessageKey)}{r.season.reason && r.season.status !== 'running' ? <> <ErrorText t={t} code={r.season.reason.code} message={r.season.reason.message} /></> : null}</div>
         {r.season.status === 'running' ? (
           <button type="button" className="ps-btn" style={{ justifySelf: 'start' }} onClick={async () => { try { setR((await studio.stopSeason(r.id)).room) } catch (e) { fail(e) } }}>
             <Square size={14} aria-hidden /> {t('arch.stop')}
@@ -269,7 +270,7 @@ function OutlineCard({ t, o, budget, disabled, onSave, onWrite }: { t: T; o: Roo
           </div>
         </div>
       )}
-      {o.error && <div style={{ fontSize: 13, color: C.muted }}>{errorText(t, o.error.code, o.error.message)}</div>}
+      {o.error && <div style={{ fontSize: 13, color: C.muted }}><ErrorText t={t} code={o.error.code} message={o.error.message} /></div>}
       {editable && (
         <button type="button" className="ps-btn" style={{ justifySelf: 'start' }} onClick={() => void onWrite()} aria-label={t('room.writeOf', { n: o.n })}>
           <PenLine size={16} aria-hidden /> {o.scene ? t('room.rewrite') : t('room.write')}
@@ -284,7 +285,7 @@ function SeasonPage({ t, studio, r }: { t: T; studio: Ctx['studio']; r: Room }) 
   const [parts, setParts] = useState({ bible: true, outlines: true, scripts: false })
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{ artifact: { name: string } | null } | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<ReactNode>(null)
   const chosen = (Object.keys(parts) as (keyof typeof parts)[]).filter((k) => parts[k])
   return (
     <section aria-labelledby="ps-room-page" data-testid="room-page" style={{ display: 'grid', gap: 4 }}>
@@ -304,7 +305,7 @@ function SeasonPage({ t, studio, r }: { t: T; studio: Ctx['studio']; r: Room }) 
             setDone((await studio.seasonPage(r.id, { title, parts: chosen })).page)
           } catch (e) {
             const x = toStudioError(e)
-            setMsg(errorText(t, x.code, x.message))
+            setMsg(errorNode(t, x.code, x.message))
           } finally {
             setBusy(false)
           }
@@ -322,7 +323,7 @@ function SeasonPage({ t, studio, r }: { t: T; studio: Ctx['studio']; r: Room }) 
               setTimeout(() => URL.revokeObjectURL(url), 5000)
             } catch (e) {
               const x = toStudioError(e)
-              setMsg(errorText(t, x.code, x.message))
+              setMsg(errorNode(t, x.code, x.message))
             }
           }}><Download size={16} aria-hidden /> {t('arch.download')}</button>
         )}

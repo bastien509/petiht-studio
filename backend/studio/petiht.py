@@ -305,7 +305,7 @@ class PetihtClient:
         if looks_like_insufficient(message, status, str(body.get("error_code") or "") or None):
             raise PetihtError("NOT_ENOUGH_CREDITS", message, status, extra)
         if body.get("pro_required") is True:
-            raise PetihtError("PRO_REQUIRED", "Story video is for Petiht Pro members. Upgrade in the Petiht app.", status)
+            raise PetihtError("PRO_REQUIRED", "Story video is for Petiht Pro members. Get Pro on petiht.com.", status)
         if status == 403 and any(v in low for v in ("verified", "verifye", "vérifi")):
             raise PetihtError("VERIFIED_ONLY", message, status)
         raise PetihtError("PETIHT_ERROR", message, status, extra)

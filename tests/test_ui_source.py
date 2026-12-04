@@ -57,7 +57,7 @@ def test_design_colors_are_the_haiti_palette():
     # Red belongs to the Make button only: every CSS rule that uses Haiti red (as ${C.red} or as #D21034,
     # for example the Halloween blood drip under Make) has `.ps-make` in its selector.
     assert ".ps-make { background: ${C.red}; border-color: ${C.red}" in theme
-    css = theme[theme.index("STYLE_SHEET"):]
+    css = theme[theme.index("const baseSheet"):]
     red_rules = [(sel.strip(), body) for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
                  if "${C.red}" in body or "#d21034" in body.lower()]
     assert red_rules, "no rule uses Haiti red"
@@ -66,6 +66,26 @@ def test_design_colors_are_the_haiti_palette():
     for p in SRC.rglob("*.tsx"):
         text = p.read_text(encoding="utf-8")
         assert "C.red" not in text and "#d21034" not in text.lower(), f"Haiti red used outside the Make button in {p.name}"
+
+
+def test_petiht_look_is_the_default_and_halloween_only_behind_the_switch():
+    """spec halloween-theme HW12-HW14: Petiht's own palette first; no Halloween part without the Settings switch."""
+    theme = (SRC / "theme.ts").read_text(encoding="utf-8")
+    for name, value in (("page", "#0F1216"), ("panel", "#171B21"), ("panel2", "#1E232B"), ("border", "#2C333D"), ("text", "#F2F4F7"),
+                        ("muted", "#B9C0CA"), ("yellow", "#F5C518"), ("red", "#D21034"), ("light", "#F4F6FB"), ("blue", "#00209F"), ("ok", "#8FE3A1")):
+        everyday = theme[theme.index("const EVERYDAY = {"):theme.index("const HAUNTED")]
+        assert f"  {name}: '{value}'," in everyday, name
+    assert "export let C: Palette = EVERYDAY" in theme
+    assert "return baseSheet() + (halloween ? halloweenSheet() : '')" in theme
+    base = theme[theme.index("const baseSheet"):theme.index("const halloweenSheet")]
+    assert ".ps-hw" not in base and "ps-rise" not in base and "Georgia" not in base
+    page = (SRC / "StudioPage.tsx").read_text(encoding="utf-8")
+    assert "const hw = status?.halloween === true" in page
+    for part in ("<HauntedScene", "<GhostParticles", "<HeaderBats", "<MakeDrip", "<LogoHat"):
+        for line in [l for l in page.splitlines() if part in l and "import" not in l]:
+            assert "hw &&" in line or line.strip().startswith(part) and "hw ?" in page, (part, line)
+    for p in SRC.glob("*.ts*"):
+        assert "HALLOWEEN" not in p.read_text(encoding="utf-8"), p.name
 
 
 def _png_pixels(path: Path):
@@ -223,6 +243,6 @@ def test_built_bundle_is_current():
 def test_layout_in_a_real_browser():
     node = shutil.which("node.exe") or shutil.which("node")
     assert node, "node not found"
-    r = subprocess.run([node, "test/layout.test.mjs"], cwd=UI, capture_output=True, text=True, timeout=240)
+    r = subprocess.run([node, "test/layout.test.mjs"], cwd=UI, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "layout test: passed" in r.stdout

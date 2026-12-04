@@ -9,7 +9,8 @@
 import { ArrowLeft, Clapperboard, Pencil, Play, Plus, Save, Trash2, Users, Wand2, X } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { toStudioError, waitJob, type Character, type Episode, type Series, type StudioApi } from './api'
-import { errorText, type MessageKey, type T } from './i18n'
+import { type MessageKey, type T } from './i18n'
+import { errorNode } from './portal'
 import { Lightbox } from './lightbox'
 import { MakeFlow, type Ctx } from './panels'
 import { C } from './theme'
@@ -98,7 +99,7 @@ export function TelenovelaPanel({ ctx, initialPrompt }: { ctx: Ctx; initialPromp
 
 function useRun(t: T) {
   const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ReactNode>(null)
   const run = async (label: string, f: () => Promise<void>) => {
     setBusy(label)
     setError(null)
@@ -106,7 +107,7 @@ function useRun(t: T) {
       await f()
     } catch (e) {
       const err = toStudioError(e)
-      setError(errorText(t, err.code, err.message))
+      setError(errorNode(t, err.code, err.message))
     } finally {
       setBusy(null)
     }

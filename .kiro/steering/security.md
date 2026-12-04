@@ -29,6 +29,12 @@ These are not trade-offs. A change that breaks one of them is wrong even if ever
 18. **Client-side cooldown**: the submit button is disabled until the answer comes back, and for 2 seconds after an error (sign-up, activation and resend).
 19. **Demo mode** is a loopback API address only (a local demo Petiht): the page shows a DEMO banner and nothing goes to petiht.com.
 
+## Rules for buying on petiht.com (spec `.kiro/specs/petiht-portal/`)
+20. **Payment stays on petiht.com.** The app never takes payment, never asks for card or MonCash details, and never shows a price of its own for credits, Pro or wallet money. Its buttons only open the Petiht portal in the user's browser; what the user buys there is read back from Petiht (`wallet/balance`, `packages/status`).
+21. **The portal link is a one-time sign-in code.** Ask Petiht for a new link (`studio/portal_link`) on every click and open it at once; never reuse or cache one. Never log it, store it, return it to the page, put it in an error or in a committed test fixture. The backend answers only `{opened, target}`.
+22. **Open only the Petiht portal**: a link that starts with `https://petiht.com/portal/studio-login` (scheme https, host exactly `petiht.com`, that exact path, printable characters only). Anything else is refused and nothing is opened. In demo mode (rule 19) nothing is opened.
+23. **Tests never buy anything and never create accounts on petiht.com**, and never open a browser (the opener is injected). The founder presses each button live.
+
 ## Also
 - Validate input at the trust boundary (body size caps, types, enums for durations, ratios and resolutions, image type by magic bytes, path containment for files served from `data/`).
 - MCP paid tools (`petiht_restore_photo`, `petiht_make_video`) refuse to start without `confirm_price` equal to the price Petiht just returned.

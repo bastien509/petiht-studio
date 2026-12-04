@@ -1,6 +1,6 @@
 import { activeLocale, useAppApi, useChatLauncher } from "@kirocrew/app-sdk";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Bot, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, ListChecks, Loader2, LogIn, LogOut, MailCheck, Maximize2, Pause, PenLine, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Square, Trash2, UserPlus, UserRound, Users, Wand2, X, Zap } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Bot, Brush, CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, Images, ListChecks, Loader2, LogIn, LogOut, MailCheck, Maximize2, Pause, PenLine, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, ShieldCheck, Smartphone, Sparkles, Square, Trash2, UserPlus, UserRound, Users, Wallet, Wand2, X, Zap } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
 var API_BASE = "/apps/petiht-studio/api";
@@ -89,6 +89,8 @@ function studioApi(api) {
 		activate: (code) => post("/signup/activate", { code }),
 		resendActivation: () => post("/signup/resend", {}),
 		credits: () => get("/credits"),
+		portal: (to) => post("/portal", { to }),
+		accountPlan: () => get("/account/plan"),
 		route: (text) => post("/route", { text }),
 		addPhoto: async (file) => post("/photos", {
 			name: file.name,
@@ -205,7 +207,7 @@ async function waitJob(studio, id, onUpdate, everyMs = 1500) {
 }
 var en_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Summon your creativity. Bring your wildest ideas to life.",
+	"app.subtitle": "Turn your wildest ideas into creative magic.",
 	"header.credits": "{n} credits",
 	"header.creditsLabel": "Petiht video credits: {n}",
 	"header.signedInAs": "Signed in to Petiht as {name}",
@@ -392,7 +394,7 @@ var en_default = {
 	"err.BAD_BASE_URL": "The API address must be https on petiht.com.",
 	"err.PETIHT_UNREACHABLE": "Petiht can't be reached. Check your internet and try again.",
 	"err.PETIHT_TIMEOUT": "Petiht did not answer in time. Try again in a moment.",
-	"err.NOT_ENOUGH_CREDITS": "Not enough Petiht credits for this. Top up in the Petiht app, then try again.",
+	"err.NOT_ENOUGH_CREDITS": "Not enough Petiht credits for this.",
 	"err.PRICE_CHANGED": "Petiht's price changed. Check the new price and confirm again. Nothing was charged.",
 	"err.CONFIRM_PRICE_REQUIRED": "Confirm Petiht's price first. Nothing was charged.",
 	"err.VERIFIED_ONLY": "Petiht makes videos for verified members only. Verify your account in the Petiht app.",
@@ -457,7 +459,7 @@ var en_default = {
 	"story.needSpeech": "Write what Person {n} says, or mark them silent.",
 	"story.needActions": "Write what happens in the video.",
 	"story.badTag": "{tag} is not in the cast.",
-	"err.PRO_REQUIRED": "Story video is for Petiht Pro members. Upgrade in the Petiht app.",
+	"err.PRO_REQUIRED": "Story video is for Petiht Pro members.",
 	"tn.back": "Back",
 	"tn.noSeriesHint": "Create a series, add its cast, then make the first episode.",
 	"tn.settingHint": "For example: a family lakou in Jacmel, today",
@@ -809,11 +811,48 @@ var en_default = {
 	"demo.label": "DEMO",
 	"demo.local": "local Petiht",
 	"demo.hint": "Connected to a Petiht on this computer, not petiht.com.",
-	"err.TRY_AGAIN": "Try again in a moment."
+	"err.TRY_AGAIN": "Try again in a moment.",
+	"register.button": "Register",
+	"register.title": "Join Petiht",
+	"register.lead": "Create your free Petiht account here, then start making photos and short Kreyòl videos right away.",
+	"register.perk.same": "One account for the Petiht app and Petiht Studio: the same credits and the same gallery on your phone and your computer.",
+	"register.perk.make": "Restore old family photos, turn a photo into a video, write a Kreyòl telenovela, plan a week of posts.",
+	"register.perk.credits": "Creating the account is free. Every creation shows Petiht's price first, and nothing is spent until you confirm.",
+	"register.perk.safe": "Your password goes to Petiht once and Petiht Studio never keeps it.",
+	"register.close": "Close the register page",
+	"register.signedOut": "You are signed out of Petiht.",
+	"register.or": "or",
+	"register.create": "create an account",
+	"portal.buyCredits": "Buy AI credits",
+	"portal.getPro": "Get Pro",
+	"portal.addMoney": "Add money",
+	"portal.hint": "Buying happens on the Petiht website, signed in with this account. Payment stays on Petiht; what you buy shows up here.",
+	"portal.opened": "Petiht opened in your browser. Press “Continue as @{name}”, then finish there. Payment stays on Petiht's site; your credits update here when you come back.",
+	"portal.demo": "Demo Petiht: with your real Petiht account, this opens the Petiht website in your browser. Nothing was opened.",
+	"portal.added": "+{n} credits added",
+	"portal.proNow": "You're Pro now",
+	"portal.proNowPackage": "You're Pro now: {package}",
+	"portal.proBadge": "Pro",
+	"portal.closeNote": "Close this message",
+	"err.TOO_MANY_LINKS": "Too many tries. Wait a few minutes.",
+	"err.PORTAL_LINK_REFUSED": "Petiht sent a link this app does not open. Try again in a moment.",
+	"err.BROWSER_FAILED": "Your browser could not be opened. Try again.",
+	"app.subtitleHw": "Summon your creativity. Bring your wildest ideas to life.",
+	"settings.appearance": "Appearance",
+	"settings.halloween": "Halloween look",
+	"settings.halloweenHint": "Optional: ghosts, a haunted night scene and Halloween icons. Off by default, with Petiht's own look.",
+	"profile.menu": "Profile menu",
+	"profile.creditsChip": "{n} credits. Open the profile menu",
+	"profile.proSr": "Petiht Pro",
+	"profile.pro": "Petiht Pro · {package}",
+	"profile.proNoName": "Petiht Pro",
+	"profile.free": "Free plan",
+	"profile.topup": "Wallet · Add money",
+	"profile.managePro": "Manage Pro"
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Invoquez votre créativité. Donnez vie à vos idées les plus folles.",
+	"app.subtitle": "Transformez vos idées les plus folles en magie créative.",
 	"header.credits": "{n} crédits",
 	"header.creditsLabel": "Crédits vidéo Petiht : {n}",
 	"header.signedInAs": "Connecté à Petiht en tant que {name}",
@@ -1000,7 +1039,7 @@ var fr_default = {
 	"err.BAD_BASE_URL": "L'adresse de l'API doit être en https sur petiht.com.",
 	"err.PETIHT_UNREACHABLE": "Petiht est injoignable. Vérifiez votre connexion internet et réessayez.",
 	"err.PETIHT_TIMEOUT": "Petiht n'a pas répondu à temps. Réessayez dans un instant.",
-	"err.NOT_ENOUGH_CREDITS": "Pas assez de crédits Petiht pour cela. Rechargez dans l'application Petiht, puis réessayez.",
+	"err.NOT_ENOUGH_CREDITS": "Pas assez de crédits Petiht pour cela.",
 	"err.PRICE_CHANGED": "Le prix Petiht a changé. Vérifiez le nouveau prix et confirmez à nouveau. Rien n'a été débité.",
 	"err.CONFIRM_PRICE_REQUIRED": "Confirmez d'abord le prix Petiht. Rien n'a été débité.",
 	"err.VERIFIED_ONLY": "Petiht crée des vidéos pour les membres vérifiés seulement. Vérifiez votre compte dans l'application Petiht.",
@@ -1065,7 +1104,7 @@ var fr_default = {
 	"story.needSpeech": "Écrivez ce que dit la personne {n}, ou indiquez qu'elle ne parle pas.",
 	"story.needActions": "Écrivez ce qui se passe dans la vidéo.",
 	"story.badTag": "{tag} ne fait pas partie des personnes.",
-	"err.PRO_REQUIRED": "La vidéo histoire est réservée aux membres Petiht Pro. Passez Pro dans l'application Petiht.",
+	"err.PRO_REQUIRED": "La vidéo histoire est réservée aux membres Petiht Pro.",
 	"tn.back": "Retour",
 	"tn.noSeriesHint": "Créez une série, ajoutez les personnages, puis faites le premier épisode.",
 	"tn.settingHint": "Par exemple : une cour familiale à Jacmel, aujourd'hui",
@@ -1417,11 +1456,48 @@ var fr_default = {
 	"demo.label": "DÉMO",
 	"demo.local": "Petiht local",
 	"demo.hint": "Connecté à un Petiht sur cet ordinateur, pas à petiht.com.",
-	"err.TRY_AGAIN": "Réessayez dans un instant."
+	"err.TRY_AGAIN": "Réessayez dans un instant.",
+	"register.button": "S'inscrire",
+	"register.title": "Rejoindre Petiht",
+	"register.lead": "Créez ici votre compte Petiht gratuit, puis faites tout de suite des photos et de courtes vidéos en kreyòl.",
+	"register.perk.same": "Un seul compte pour l'app Petiht et Petiht Studio : les mêmes crédits et la même galerie sur le téléphone et l'ordinateur.",
+	"register.perk.make": "Restaurez de vieilles photos de famille, faites une vidéo à partir d'une photo, écrivez une télénovela en kreyòl, planifiez une semaine de publications.",
+	"register.perk.credits": "La création du compte est gratuite. Chaque création affiche d'abord le prix Petiht, et rien n'est dépensé avant votre confirmation.",
+	"register.perk.safe": "Votre mot de passe part une fois chez Petiht et Petiht Studio ne le garde jamais.",
+	"register.close": "Fermer la page d'inscription",
+	"register.signedOut": "Vous êtes déconnecté de Petiht.",
+	"register.or": "ou",
+	"register.create": "créer un compte",
+	"portal.buyCredits": "Acheter des crédits IA",
+	"portal.getPro": "Passer Pro",
+	"portal.addMoney": "Ajouter de l'argent",
+	"portal.hint": "L'achat se fait sur le site Petiht, connecté avec ce compte. Le paiement reste chez Petiht ; ce que vous achetez apparaît ici.",
+	"portal.opened": "Petiht est ouvert dans votre navigateur. Appuyez sur « Continuer en tant que @{name} », puis terminez là-bas. Le paiement reste sur le site de Petiht ; vos crédits se mettent à jour ici à votre retour.",
+	"portal.demo": "Petiht de démo : avec votre vrai compte Petiht, ceci ouvre le site Petiht dans votre navigateur. Rien n'a été ouvert.",
+	"portal.added": "+{n} crédits ajoutés",
+	"portal.proNow": "Vous êtes Pro",
+	"portal.proNowPackage": "Vous êtes Pro : {package}",
+	"portal.proBadge": "Pro",
+	"portal.closeNote": "Fermer ce message",
+	"err.TOO_MANY_LINKS": "Trop d'essais. Attendez quelques minutes.",
+	"err.PORTAL_LINK_REFUSED": "Petiht a envoyé un lien que cette application n'ouvre pas. Réessayez dans un instant.",
+	"err.BROWSER_FAILED": "Votre navigateur n'a pas pu s'ouvrir. Réessayez.",
+	"app.subtitleHw": "Invoquez votre créativité. Donnez vie à vos idées les plus folles.",
+	"settings.appearance": "Apparence",
+	"settings.halloween": "Look Halloween",
+	"settings.halloweenHint": "Facultatif : des fantômes, une nuit hantée et des icônes d'Halloween. Désactivé par défaut, avec le look de Petiht.",
+	"profile.menu": "Menu du profil",
+	"profile.creditsChip": "{n} crédits. Ouvrir le menu du profil",
+	"profile.proSr": "Petiht Pro",
+	"profile.pro": "Petiht Pro · {package}",
+	"profile.proNoName": "Petiht Pro",
+	"profile.free": "Forfait gratuit",
+	"profile.topup": "Portefeuille · Ajouter de l'argent",
+	"profile.managePro": "Gérer Pro"
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
-	"app.subtitle": "Rele kreyativite ou. Bay ide ki pi fou ou yo lavi.",
+	"app.subtitle": "Fè ide ki pi fou ou yo tounen maji kreyatif.",
 	"header.credits": "{n} kredi",
 	"header.creditsLabel": "Kredi videyo Petiht: {n}",
 	"header.signedInAs": "Ou konekte sou Petiht kòm {name}",
@@ -1608,7 +1684,7 @@ var ht_default = {
 	"err.BAD_BASE_URL": "Adrès API a dwe an https sou petiht.com.",
 	"err.PETIHT_UNREACHABLE": "Nou pa ka jwenn Petiht. Verifye entènèt ou epi eseye ankò.",
 	"err.PETIHT_TIMEOUT": "Petiht pa t reponn alè. Eseye ankò nan yon ti moman.",
-	"err.NOT_ENOUGH_CREDITS": "Ou pa gen ase kredi Petiht pou sa. Mete kredi nan aplikasyon Petiht la, epi eseye ankò.",
+	"err.NOT_ENOUGH_CREDITS": "Ou pa gen ase kredi Petiht pou sa.",
 	"err.PRICE_CHANGED": "Pri Petiht la chanje. Gade nouvo pri a epi konfime ankò. Yo pa t retire anyen.",
 	"err.CONFIRM_PRICE_REQUIRED": "Konfime pri Petiht la anvan. Yo pa t retire anyen.",
 	"err.VERIFIED_ONLY": "Petiht fè videyo pou manm ki verifye sèlman. Verifye kont ou nan aplikasyon Petiht la.",
@@ -1673,7 +1749,7 @@ var ht_default = {
 	"story.needSpeech": "Ekri sa Moun {n} di, oswa make li pa pale.",
 	"story.needActions": "Ekri sa k ap pase nan videyo a.",
 	"story.badTag": "{tag} pa nan lis moun yo.",
-	"err.PRO_REQUIRED": "Videyo istwa se pou manm Petiht Pro. Monte nivo nan aplikasyon Petiht la.",
+	"err.PRO_REQUIRED": "Videyo istwa se pou manm Petiht Pro.",
 	"tn.back": "Retounen",
 	"tn.noSeriesHint": "Kreye yon seri, ajoute moun ladan l, epi fè premye epizòd la.",
 	"tn.settingHint": "Pa egzanp: yon lakou fanmi Jacmel, jodi a",
@@ -2025,7 +2101,44 @@ var ht_default = {
 	"demo.label": "DEMO",
 	"demo.local": "Petiht lokal",
 	"demo.hint": "Konekte ak yon Petiht sou òdinatè sa a, pa petiht.com.",
-	"err.TRY_AGAIN": "Eseye ankò nan yon ti moman."
+	"err.TRY_AGAIN": "Eseye ankò nan yon ti moman.",
+	"register.button": "Enskri",
+	"register.title": "Vin sou Petiht",
+	"register.lead": "Kreye kont Petiht ou gratis isit la, epi kòmanse fè foto ak ti videyo an kreyòl touswit.",
+	"register.perk.same": "Yon sèl kont pou app Petiht la ak Petiht Studio: menm kredi yo ak menm galri a sou telefòn ou ak sou òdinatè ou.",
+	"register.perk.make": "Restore vye foto fanmi, fè yon videyo ak yon foto, ekri yon telenovela kreyòl, planifye yon semèn piblikasyon.",
+	"register.perk.credits": "Kreye kont lan gratis. Chak kreyasyon montre pri Petiht la anvan, epi ou pa depanse anyen anvan ou konfime.",
+	"register.perk.safe": "Modpas ou ale yon sèl fwa bay Petiht epi Petiht Studio pa janm kenbe l.",
+	"register.close": "Fèmen paj enskripsyon an",
+	"register.signedOut": "Ou dekonekte sou Petiht.",
+	"register.or": "oswa",
+	"register.create": "kreye yon kont",
+	"portal.buyCredits": "Achte kredi IA",
+	"portal.getPro": "Pran Pro",
+	"portal.addMoney": "Mete lajan",
+	"portal.hint": "Ou achte sou sit Petiht la, konekte ak kont sa a. Peman an rete kay Petiht; sa ou achte parèt isit la.",
+	"portal.opened": "Petiht louvri nan navigatè w. Peze « Kontinye kòm @{name} », epi fini la. Peman an rete sou sit Petiht la; kredi w ap mete ajou isit la lè ou tounen.",
+	"portal.demo": "Petiht demo: ak vrè kont Petiht ou, sa a louvri sit Petiht la nan navigatè w. Anyen pa t louvri.",
+	"portal.added": "+{n} kredi ajoute",
+	"portal.proNow": "Ou se Pro kounye a",
+	"portal.proNowPackage": "Ou se Pro kounye a: {package}",
+	"portal.proBadge": "Pro",
+	"portal.closeNote": "Fèmen mesaj sa a",
+	"err.TOO_MANY_LINKS": "Twòp esè. Tann kèk minit.",
+	"err.PORTAL_LINK_REFUSED": "Petiht voye yon lyen aplikasyon sa a pa louvri. Eseye ankò nan yon ti moman.",
+	"err.BROWSER_FAILED": "Navigatè w la pa t ka louvri. Eseye ankò.",
+	"app.subtitleHw": "Rele kreyativite ou. Bay ide ki pi fou ou yo lavi.",
+	"settings.appearance": "Aparans",
+	"settings.halloween": "Stil Halloween",
+	"settings.halloweenHint": "Si ou vle: fantòm, yon nwit ante ak ikòn Halloween. Fèmen pa defo, ak pwòp stil Petiht la.",
+	"profile.menu": "Meni pwofil",
+	"profile.creditsChip": "{n} kredi. Louvri meni pwofil la",
+	"profile.proSr": "Petiht Pro",
+	"profile.pro": "Petiht Pro · {package}",
+	"profile.proNoName": "Petiht Pro",
+	"profile.free": "Plan gratis",
+	"profile.topup": "Bous · Mete lajan",
+	"profile.managePro": "Jere Pro"
 };
 // src/i18n.ts
 /**
@@ -2063,7 +2176,19 @@ function errorText(t, code, message) {
 	if (key in en_default) return t(key);
 	return message || t("err.ERROR");
 }
-var C = {
+// src/theme.ts
+/**
+* "B · Gallery with one command bar" colors. Haiti palette only (checked by
+* tests/test_ui_source.py and in the browser by test/layout.test.mjs).
+* Contrast (WCAG, measured by the layout test in the browser):
+*   text     #F2F4F7 on panel #171B21   ~15.8:1
+*   muted    #B9C0CA on panel #171B21   ~9.6:1
+*   Make     #FFFFFF on red  #D21034    ~5.6:1
+*   badge    #1A1300 on yellow #F5C518  ~11.6:1
+*   light    #121826 on #F4F6FB         ~16:1, blue #00209F on #F4F6FB ~11.9:1
+*/
+/** Petiht's own look ("B · Gallery with one command bar"), the default. */
+var EVERYDAY = {
 	page: "#0F1216",
 	panel: "#171B21",
 	panel2: "#1E232B",
@@ -2080,7 +2205,15 @@ var C = {
 	ok: "#8FE3A1",
 	/** The panels' frame and the Halloween glow (everyday: the plain border). */
 	frame: "#2C333D",
-	ember: "#F5C518",
+	ember: "#F5C518"
+};
+/**
+* Haunted night (the owner's mockup, 4 Dec 2026): warm near-black, ember-orange frames,
+* candle gold, parchment for the light cards. Contrast (measured by the layout test):
+*   text #F7EEE3 on panel ~16:1, muted #D2C1AC ~10:1, parchment text #1F140B on #F6ECD9 ~16:1.
+*/
+var HAUNTED = {
+	...EVERYDAY,
 	page: "#0B0806",
 	panel: "rgba(17, 11, 8, 0.9)",
 	panel2: "#1F150E",
@@ -2093,10 +2226,24 @@ var C = {
 	frame: "rgba(255, 138, 31, 0.55)",
 	ember: "#FF9A2E"
 };
-/** Our own class names, so hover and focus states work without the dashboard's CSS. */
-var STYLE_SHEET = `
+/**
+* The palette in use. Petiht's own look unless the user turned the Halloween look on in
+* Settings → Appearance (spec halloween-theme HW12-HW15). StudioPage calls setLook() before its
+* children render, so every `C.x` read while rendering gets the chosen look.
+*/
+var C = EVERYDAY;
+function setLook(halloween) {
+	C = halloween ? HAUNTED : EVERYDAY;
+}
+/** True while the Halloween look is on (Settings → Appearance; off by default). */
+var LookContext = createContext(false);
+function useHalloween() {
+	return useContext(LookContext);
+}
+/** Our own class names, so hover and focus states work without the dashboard's CSS. Petiht's own look. */
+var baseSheet = () => `
 .ps-root, .ps-root * { box-sizing: border-box; }
-.ps-root { color: ${C.text}; background: ${C.page}; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.ps-root { position: relative; color: ${C.text}; background: ${C.page}; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .ps-root button, .ps-root input, .ps-root textarea, .ps-root select { font: inherit; }
 .ps-root :focus { outline: none; }
 .ps-root :focus-visible { outline: 3px solid ${C.yellow}; outline-offset: 2px; }
@@ -2169,6 +2316,70 @@ var STYLE_SHEET = `
 .ps-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(15,18,22,.82); color: ${C.text}; border: 1px solid ${C.border}; }
 .ps-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) { .ps-tile .ps-actions { transition: none; } }
+/* Settings → Appearance: a switch (a checkbox with role="switch"); the off track keeps 3:1 against the panel. */
+.ps-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; min-height: 40px; }
+.ps-switch input { appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 46px; height: 26px; border-radius: 999px; border: 2px solid ${C.muted}; background: ${C.page}; position: relative; cursor: pointer; transition: background .15s, border-color .15s; }
+.ps-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: ${C.muted}; transition: left .15s, background .15s; }
+.ps-switch input:checked { background: ${C.yellow}; border-color: ${C.yellow}; }
+.ps-switch input:checked::after { left: 23px; background: ${C.onYellow}; }
+.ps-switch input:disabled { opacity: .55; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .ps-switch input, .ps-switch input::after { transition: none; } }
+/* Register (spec registration RG1.5): gold, never red (red is the Make button's only). */
+.ps-register-btn { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; font-weight: 700; }
+.ps-register-btn:hover:not(:disabled) { border-color: ${C.text}; }
+.ps-register { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0; border-radius: 16px; overflow: hidden; border: 1px solid ${C.frame}; background: ${C.panel}; }
+.ps-register-hero { padding: 28px 28px 24px; background: radial-gradient(ellipse 380px 260px at 20% 0%, rgba(245,197,24,.18), transparent 70%), linear-gradient(160deg, ${C.panel2} 0%, ${C.page} 100%); border-right: 1px solid ${C.border}; }
+.ps-register-title { margin: 0 0 8px; font-size: 26px; line-height: 1.2; color: ${C.text}; }
+.ps-register-lead { margin: 0 0 18px; color: ${C.muted}; font-size: 15px; line-height: 1.5; }
+.ps-register-perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ps-register-perks li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.45; }
+.ps-register-ico { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; flex: none; background: ${C.yellow}; color: ${C.onYellow}; }
+.ps-register-card { position: relative; padding: 24px 28px; }
+.ps-register-close { position: absolute; top: 14px; right: 14px; }
+.ps-register-form-h { margin: 0 44px 14px 0; font-size: 18px; }
+.ps-register-card [data-testid="su-submit"], .ps-register-card [data-testid="su-activate"] { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; font-weight: 700; }
+.ps-register-card [data-testid="su-submit"]:hover:not(:disabled), .ps-register-card [data-testid="su-activate"]:hover:not(:disabled) { border-color: ${C.text}; }
+/* Buy on Petiht's site (spec petiht-portal): gold for Buy AI credits, the others plain; never red. */
+.ps-buy { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; vertical-align: middle; }
+.ps-buy-btn svg { color: ${C.yellow}; flex: none; }
+.ps-buy-main { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; font-weight: 700; }
+.ps-buy-main svg { color: ${C.onYellow}; }
+.ps-buy-main:hover:not(:disabled) { border-color: ${C.text}; }
+.ps-buy-compact .ps-btn { min-height: 36px; padding: 6px 10px; }
+.ps-buy-compact .ps-buy-icon { min-width: 40px; justify-content: center; }
+.ps-err-buy .ps-buy { margin-top: 8px; display: flex; }
+/* Anchored to the app (the page root is positioned and does not scroll), above the scroll area. */
+.ps-portal-notes { position: absolute; right: 16px; bottom: 16px; z-index: 7; display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); }
+.ps-portal-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 12px 12px 14px; border-radius: 12px; background: ${C.panel2}; color: ${C.text}; border: 1px solid ${C.border}; border-left: 4px solid ${C.yellow}; box-shadow: 0 8px 28px rgba(0,0,0,.55); line-height: 1.45; }
+.ps-portal-note-ok { border-left-color: ${C.ok}; }
+.ps-portal-note svg { color: ${C.yellow}; }
+.ps-portal-x { position: static; flex: none; }
+/* Profile menu (spec profile-menu): the credit chip, the profile button and its drop-down, in both looks. */
+.ps-profile { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.ps-credit-chip { min-height: 36px; padding: 3px 12px 3px 4px; gap: 6px; font-size: 13px; cursor: pointer; }
+.ps-credit-chip .ps-pill-ico { width: 26px; height: 26px; }
+.ps-credit-chip:hover { box-shadow: 0 0 0 2px ${C.text}; }
+.ps-profile-btn { cursor: pointer; padding: 4px 10px 4px 5px; gap: 8px; }
+.ps-profile-btn:hover, .ps-profile-btn[aria-expanded="true"] { border-color: ${C.yellow}; }
+.ps-profile-name { font-weight: 600; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.ps-profile-caret { color: ${C.yellow}; flex: none; transition: transform .15s; }
+.ps-profile-btn[aria-expanded="true"] .ps-profile-caret { transform: rotate(180deg); }
+.ps-avatar-sm { position: relative; border-radius: 999px; display: grid; place-items: center; color: #FFFFFF; font-weight: 800; flex: none; }
+.ps-avatar-crown { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 999px; background: ${C.yellow}; color: ${C.onYellow}; display: grid; place-items: center; box-shadow: 0 0 0 2px ${C.panel2}; }
+.ps-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 300px; max-width: calc(100vw - 16px); padding: 6px; border-radius: 12px; background: ${C.panel2}; color: ${C.text}; border: 1px solid ${C.border}; box-shadow: 0 14px 36px rgba(0,0,0,.55); text-align: left; }
+.ps-menu-left { right: auto; left: 0; }
+.ps-menu-head { display: flex; gap: 12px; align-items: center; padding: 10px 10px 12px; margin-bottom: 6px; border-bottom: 1px solid ${C.border}; }
+.ps-menu-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-menu-sub { color: ${C.muted}; font-size: 13px; line-height: 1.4; }
+.ps-menu-item { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border: none; border-radius: 8px; background: none; color: ${C.text}; cursor: pointer; text-align: left; }
+.ps-menu-item svg { color: ${C.yellow}; flex: none; }
+.ps-menu-item:hover, .ps-menu-item:focus { background: ${C.page}; }
+.ps-root .ps-menu-item:focus-visible { outline-offset: -3px; }
+.ps-menu-sep { height: 1px; margin: 6px 4px; background: ${C.border}; }
+@media (prefers-reduced-motion: reduce) { .ps-profile-caret { transition: none; } }
+`;
+/** The Halloween look's rules (spec halloween-theme), only in the page while the switch is on. */
+var halloweenSheet = () => `
 /* Halloween look (spec halloween-theme), only under .ps-hw. Candle-yellow glow and ghost white, the Haiti palette only. */
 .ps-hw { position: relative; }
 .ps-hw .ps-head { background: radial-gradient(ellipse 420px 90px at 12% 0%, rgba(245,197,24,.16), transparent 70%), linear-gradient(180deg, ${C.panel} 0%, ${C.page} 100%); }
@@ -2192,6 +2403,8 @@ var STYLE_SHEET = `
 /* Haunted night v2 (the owner's mockup): the scene behind, warm frames, serif titles. */
 .ps-hw { container: ps-hw / inline-size; background: radial-gradient(ellipse 900px 420px at 58% -80px, #2A160A 0%, transparent 70%), radial-gradient(ellipse 420px 380px at 0% 0%, #22120A 0%, transparent 70%), ${C.page}; }
 .ps-hw > [data-testid="ps-scroll"] { position: relative; z-index: 1; }
+/* A preview (.ps-lb) lives inside the scroll area's layer; while one is open, that layer goes above the sticky header (z 5) so the header never covers the preview's buttons. */
+.ps-hw > [data-testid="ps-scroll"]:has(.ps-lb) { z-index: 6; }
 .ps-hw .ps-head { background: linear-gradient(180deg, rgba(8,5,3,.55) 0%, rgba(8,5,3,0) 100%); border-bottom: none; padding-top: 18px; padding-bottom: 14px; }
 .ps-hw .ps-head-title { font-family: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif; font-size: 34px !important; font-weight: 700 !important; color: #FFF1D6; letter-spacing: .5px; text-shadow: 0 0 18px rgba(255,140,30,.55), 0 2px 0 #000; }
 .ps-hw .ps-head-tag { font-family: Georgia, "Palatino Linotype", "Times New Roman", serif; font-style: italic; font-size: 15px !important; color: ${C.yellow} !important; text-shadow: 0 1px 0 #000; }
@@ -2199,6 +2412,8 @@ var STYLE_SHEET = `
 .ps-hw .ps-logo-wrap { position: relative; flex: none; }
 .ps-logo-hat { position: absolute; left: -14px; top: -26px; transform: rotate(-16deg); pointer-events: none; }
 .ps-hw .ps-pill, .ps-hw .ps-head .ps-btn { background: rgba(14,9,6,.85); border-color: #6A4524; }
+.ps-hw .ps-head .ps-register-btn { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; box-shadow: 0 0 14px rgba(245,197,24,.4); }
+.ps-hw .ps-head .ps-buy-main { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; }
 .ps-hw .ps-credits { background: rgba(14,9,6,.9) !important; color: ${C.yellow} !important; border: 1.5px solid ${C.yellow} !important; box-shadow: 0 0 14px rgba(245,197,24,.4); }
 .ps-hw .ps-credits .ps-pill-ico { background: none !important; color: ${C.yellow} !important; }
 .ps-hw .ps-chip { border-radius: 12px; padding: 6px 11px; gap: 7px; font-size: 13px; background: rgba(20,12,7,.92); border-color: rgba(255,138,31,.55); color: #F7EEE3; box-shadow: inset 0 0 10px rgba(255,120,20,.12); }
@@ -2247,15 +2462,22 @@ var STYLE_SHEET = `
 @container ps-hw (max-width: 979px) { .ps-tree, .ps-cauldron, .ps-lantern, .ps-jack, .ps-ghost-big, .ps-fence, .ps-jack-low, .ps-jack-small, .ps-tomb, .ps-web-big { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ps-lantern, .ps-ghost-big, .ps-fog, .ps-cauldron .ps-smoke { animation: none; } }
 `;
+/** The page's style sheet for the look in use (call after setLook). */
+function styleSheet(halloween) {
+	return baseSheet() + (halloween ? halloweenSheet() : "");
+}
 // src/ui.tsx
 /** Small shared pieces: fields, drop zone, prompt box, choice cards, price card, notices. */
-var SECTION = {
-	background: C.panel,
-	border: `1px solid ${C.frame}`,
-	borderRadius: 14,
-	padding: 18,
-	boxShadow: C.frame === C.border ? void 0 : "0 0 18px rgba(255, 120, 20, 0.16), inset 0 0 30px rgba(0, 0, 0, 0.35)"
-};
+/** A section card in the look in use (read at render time: the Halloween look can be switched on). */
+function section() {
+	return {
+		background: C.panel,
+		border: `1px solid ${C.frame}`,
+		borderRadius: 14,
+		padding: 18,
+		boxShadow: C.frame === C.border ? void 0 : "0 0 18px rgba(255, 120, 20, 0.16), inset 0 0 30px rgba(0, 0, 0, 0.35)"
+	};
+}
 function Field({ label, hint, children }) {
 	const id = useId();
 	const hintId = hint ? `${id}-hint` : void 0;
@@ -3091,7 +3313,7 @@ function Gallery({ t, studio, refreshKey, signedIn, retryMs }) {
 	};
 	return /* @__PURE__ */ jsxs("section", {
 		"aria-labelledby": "ps-gallery-h",
-		style: SECTION,
+		style: section(),
 		"data-testid": "gallery",
 		children: [
 			/* @__PURE__ */ jsxs("div", {
@@ -3614,12 +3836,248 @@ function Preview({ t, studio, item, position, onPrev, onNext, onClose, act, retr
 		})
 	});
 }
+// src/portal.tsx
+/**
+* Buy AI credits, Get Pro, Add money (spec petiht-portal; security rules 20-22).
+* The page only asks the backend to open the Petiht portal in the browser: payment stays
+* on Petiht's site, the one-time link never reaches the page, and the app shows no price of its own.
+* After an opening, the credits and the Pro status are read again on window focus and every
+* 15 seconds for 5 minutes: "+N credits added", "You're Pro now".
+*/
+var WATCH_MS = 3e5;
+var EVERY_MS = 15e3;
+var COOLDOWN_MS$1 = 2e3;
+var Ctx = createContext(null);
+function usePortal() {
+	return useContext(Ctx);
+}
+function PortalProvider({ t, studio, signedIn, username, balance, onBalance, everyMs = EVERY_MS, watchMs = WATCH_MS, children }) {
+	const [busy, setBusy] = useState(false);
+	const [plan, setPlan] = useState({
+		isPro: false,
+		packageName: null
+	});
+	const [notes, setNotes] = useState([]);
+	const [watching, setWatching] = useState(false);
+	const until = useRef(0);
+	const last = useRef(balance);
+	const wasPro = useRef(null);
+	const seq = useRef(0);
+	useEffect(() => {
+		last.current = balance;
+	}, [balance]);
+	const note = useCallback((tone, text, testid) => {
+		seq.current += 1;
+		const n = {
+			id: seq.current,
+			tone,
+			text,
+			testid
+		};
+		setNotes((old) => [n, ...old.filter((x) => x.testid !== testid)].slice(0, 3));
+	}, []);
+	useEffect(() => {
+		if (!signedIn) {
+			setPlan({
+				isPro: false,
+				packageName: null
+			});
+			wasPro.current = null;
+			setWatching(false);
+			return;
+		}
+		studio.accountPlan().then((p) => {
+			wasPro.current = p.isPro;
+			setPlan(p);
+		}).catch(() => void 0);
+	}, [signedIn, studio]);
+	const check = useCallback(async () => {
+		const [c, p] = await Promise.allSettled([studio.credits(), studio.accountPlan()]);
+		if (c.status === "fulfilled") {
+			const n = c.value.credits ?? c.value.videoCredits;
+			if (typeof n === "number") {
+				if (last.current != null && n > last.current) note("ok", t("portal.added", { n: credits(n - last.current) }), "portal-added");
+				last.current = n;
+				onBalance(n);
+			}
+		}
+		if (p.status === "fulfilled") {
+			if (wasPro.current === false && p.value.isPro) note("ok", p.value.packageName ? t("portal.proNowPackage", { package: p.value.packageName }) : t("portal.proNow"), "portal-pro");
+			if (wasPro.current !== null || p.value.isPro) wasPro.current = p.value.isPro;
+			setPlan(p.value);
+		}
+		if (Date.now() > until.current) setWatching(false);
+	}, [
+		studio,
+		t,
+		note,
+		onBalance
+	]);
+	useEffect(() => {
+		if (!watching) return;
+		const onFocus = () => void check();
+		window.addEventListener("focus", onFocus);
+		const h = setInterval(() => void check(), everyMs);
+		return () => {
+			window.removeEventListener("focus", onFocus);
+			clearInterval(h);
+		};
+	}, [
+		watching,
+		check,
+		everyMs
+	]);
+	const open = useCallback((to) => {
+		if (busy) return;
+		setBusy(true);
+		if (wasPro.current === null) wasPro.current = plan.isPro;
+		studio.portal(to).then((r) => {
+			setBusy(false);
+			if (r.demo) return note("info", t("portal.demo"), "portal-open");
+			note("info", t("portal.opened", { name: username ?? "" }), "portal-open");
+			until.current = Date.now() + watchMs;
+			setWatching(true);
+		}, (e) => {
+			const err = toStudioError(e);
+			note("warn", errorText(t, err.code, err.message), "portal-open");
+			setTimeout(() => setBusy(false), COOLDOWN_MS$1);
+		});
+	}, [
+		busy,
+		plan.isPro,
+		studio,
+		t,
+		note,
+		username,
+		watchMs
+	]);
+	return /* @__PURE__ */ jsxs(Ctx.Provider, {
+		value: {
+			t,
+			busy,
+			isPro: plan.isPro,
+			packageName: plan.packageName,
+			open
+		},
+		children: [children, notes.length > 0 && /* @__PURE__ */ jsx("div", {
+			className: "ps-portal-notes",
+			"data-testid": "portal-notes",
+			children: notes.map((n) => /* @__PURE__ */ jsxs("div", {
+				className: `ps-portal-note ps-portal-note-${n.tone}`,
+				role: n.tone === "warn" ? "alert" : "status",
+				"data-testid": n.testid,
+				children: [
+					n.testid === "portal-pro" && /* @__PURE__ */ jsx(Crown, {
+						size: 18,
+						"aria-hidden": true,
+						style: { flex: "none" }
+					}),
+					n.testid === "portal-added" && /* @__PURE__ */ jsx(Coins, {
+						size: 18,
+						"aria-hidden": true,
+						style: { flex: "none" }
+					}),
+					/* @__PURE__ */ jsx("span", {
+						style: { flex: 1 },
+						children: n.text
+					}),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-x ps-portal-x",
+						"aria-label": t("portal.closeNote"),
+						onClick: () => setNotes((o) => o.filter((x) => x.id !== n.id)),
+						children: /* @__PURE__ */ jsx(X, {
+							size: 14,
+							"aria-hidden": true
+						})
+					})
+				]
+			}, n.id))
+		})]
+	});
+}
+var BUY = {
+	credits: {
+		key: "portal.buyCredits",
+		icon: Coins
+	},
+	pro: {
+		key: "portal.getPro",
+		icon: Crown
+	},
+	topup: {
+		key: "portal.addMoney",
+		icon: Wallet
+	}
+};
+/** Any of the three buttons. "Get Pro" is left out while the account is Pro. */
+function BuyButtons({ targets = [
+	"credits",
+	"pro",
+	"topup"
+], compact = false, where }) {
+	const p = usePortal();
+	if (!p) return null;
+	const shown = targets.filter((to) => !(to === "pro" && p.isPro));
+	if (shown.length === 0) return null;
+	return /* @__PURE__ */ jsx("span", {
+		className: compact ? "ps-buy ps-buy-compact" : "ps-buy",
+		"data-testid": `buy-${where}`,
+		children: shown.map((to) => {
+			const { key, icon: Icon } = BUY[to];
+			const label = p.t(key);
+			const iconOnly = compact && to !== "credits";
+			return /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: `ps-btn ps-buy-btn${to === "credits" ? " ps-buy-main" : ""}${iconOnly ? " ps-buy-icon" : ""}`,
+				"data-testid": `buy-${where}-${to}`,
+				disabled: p.busy,
+				"aria-busy": p.busy,
+				"aria-label": compact ? label : void 0,
+				title: iconOnly ? label : void 0,
+				onClick: () => p.open(to),
+				children: [/* @__PURE__ */ jsx(Icon, {
+					size: 16,
+					"aria-hidden": true
+				}), iconOnly ? null : /* @__PURE__ */ jsxs(Fragment, { children: [" ", /* @__PURE__ */ jsx("span", {
+					className: compact ? "ps-hide-sm" : void 0,
+					children: label
+				})] })]
+			}, to);
+		})
+	});
+}
+/** An error's words; for not enough credits and Pro only, the buttons that fix it (PT1.3). */
+function ErrorText({ t, code, message }) {
+	const text = errorText(t, code, message);
+	const targets = code === "NOT_ENOUGH_CREDITS" ? ["credits", "topup"] : code === "PRO_REQUIRED" ? ["pro"] : null;
+	if (!targets) return /* @__PURE__ */ jsx(Fragment, { children: text });
+	return /* @__PURE__ */ jsxs("span", {
+		className: "ps-err-buy",
+		children: [
+			text,
+			" ",
+			/* @__PURE__ */ jsx(BuyButtons, {
+				targets: [...targets],
+				where: code === "PRO_REQUIRED" ? "pro-required" : "no-credits"
+			})
+		]
+	});
+}
+/** For places that keep an error in state: the words, with the buttons when they help. */
+function errorNode(t, code, message) {
+	return code === "NOT_ENOUGH_CREDITS" || code === "PRO_REQUIRED" ? /* @__PURE__ */ jsx(ErrorText, {
+		t,
+		code,
+		message
+	}) : errorText(t, code, message);
+}
 // src/halloween.tsx
 /**
 * The Halloween look (spec halloween-theme): an icon set drawn here, ghost particles and a
 * few decorations. Everything is decorative (aria-hidden, no pointer events) and off with
-* prefers-reduced-motion. Haiti palette only (security rule 8). Set HALLOWEEN
-* to false to go back to the everyday look.
+* prefers-reduced-motion. Haiti palette only (security rule 8). Drawn only while the
+* Halloween look is on (Settings → Appearance; off by default, Petiht's own look first).
 */
 /** One line style for all: 24 px grid, 2 px round strokes, currentColor (like the rest of the page). */
 function icon(name, body) {
@@ -4666,7 +5124,7 @@ function PlanPanel({ ctx, initialPrompt, onDraftsChanged }) {
 		const err = toStudioError(e);
 		setMsg({
 			tone: "warn",
-			text: errorText(t, err.code, err.message)
+			text: errorNode(t, err.code, err.message)
 		});
 		return err;
 	};
@@ -5049,7 +5507,11 @@ function PlanCard({ t, item, price, onSave, onRemove }) {
 			}),
 			item.error && /* @__PURE__ */ jsx("div", {
 				style: { color: C.text },
-				children: errorText(t, item.error.code, item.error.message)
+				children: /* @__PURE__ */ jsx(ErrorText, {
+					t,
+					code: item.error.code,
+					message: item.error.message
+				})
 			})
 		]
 	});
@@ -5065,9 +5527,10 @@ function DraftsSection({ t, studio, refreshKey, retryMs }) {
 	useEffect(load, [load, refreshKey]);
 	if (drafts.length === 0) return null;
 	const waiting = drafts.filter((d) => d.status !== "posted").length;
+	const hw = useHalloween();
 	return /* @__PURE__ */ jsxs("section", {
 		"aria-labelledby": "ps-drafts-h",
-		style: SECTION,
+		style: section(),
 		"data-testid": "drafts",
 		children: [
 			/* @__PURE__ */ jsxs("div", {
@@ -5081,17 +5544,17 @@ function DraftsSection({ t, studio, refreshKey, retryMs }) {
 					id: "ps-drafts-h",
 					style: {
 						margin: 0,
-						fontSize: 20,
+						fontSize: hw ? 20 : 18,
 						flex: 1
 					},
 					children: [
-						/* @__PURE__ */ jsx(HauntedHouseIcon, {
+						hw && /* @__PURE__ */ jsx(HauntedHouseIcon, {
 							size: 22,
 							className: "ps-h-ico",
 							"aria-hidden": true
 						}),
-						t("drafts.titleHw", { n: waiting }),
-						/* @__PURE__ */ jsx("span", {
+						hw ? t("drafts.titleHw", { n: waiting }) : t("drafts.title", { n: waiting }),
+						hw && /* @__PURE__ */ jsx("span", {
 							className: "ps-flourish",
 							"aria-hidden": true
 						})
@@ -5261,7 +5724,7 @@ function PostDialog({ t, studio, draft, onClose, onChanged, retryMs }) {
 		const x = toStudioError(e);
 		setMsg({
 			tone: "warn",
-			text: errorText(t, x.code, x.message)
+			text: errorNode(t, x.code, x.message)
 		});
 	};
 	return /* @__PURE__ */ jsx(Lightbox, {
@@ -5464,7 +5927,7 @@ function SchedulesPanel({ ctx, lang, initialPrompt = "", hints = {} }) {
 			const err = toStudioError(e);
 			setMsg({
 				tone: "warn",
-				text: errorText(t, err.code, err.message)
+				text: errorNode(t, err.code, err.message)
 			});
 		}
 	}, [studio, t]);
@@ -5618,7 +6081,7 @@ function ScheduleForm({ ctx, onSaved, onCancel, initialPrompt = "", hints = {} }
 			});
 		}).catch((e) => {
 			const err = toStudioError(e);
-			setError(errorText(t, err.code, err.message));
+			setError(errorNode(t, err.code, err.message));
 		}).finally(() => setLoading(false));
 	}, [priceKey, studio]);
 	const blocked = !f.name.trim() || !f.prompt.trim() || f.days.length === 0 || !(f.capRun > 0) || !(f.capWeek > 0) || !price;
@@ -5636,7 +6099,7 @@ function ScheduleForm({ ctx, onSaved, onCancel, initialPrompt = "", hints = {} }
 				usd: p?.usd ?? null
 			}));
 			setAsking(false);
-			setError(err.code === "CAP_TOO_LOW" ? err.extra.which === "run" ? t("sched.capRunLow", { price: credits(Number(err.extra.price)) }) : t("sched.capWeekLow") : errorText(t, err.code, err.message));
+			setError(err.code === "CAP_TOO_LOW" ? err.extra.which === "run" ? t("sched.capRunLow", { price: credits(Number(err.extra.price)) }) : t("sched.capWeekLow") : errorNode(t, err.code, err.message));
 		} finally {
 			setBusy(false);
 		}
@@ -5923,7 +6386,7 @@ function ScheduleCard({ ctx, lang, s, onChanged }) {
 		const err = toStudioError(e);
 		setMsg({
 			tone: "warn",
-			text: errorText(t, err.code, err.message)
+			text: errorNode(t, err.code, err.message)
 		});
 		return err;
 	};
@@ -6324,7 +6787,7 @@ function ArchivePanel({ ctx }) {
 			loadSaved();
 		} catch (e) {
 			const err = toStudioError(e);
-			setMsg(errorText(t, err.code, err.message));
+			setMsg(errorNode(t, err.code, err.message));
 		} finally {
 			setAdding(null);
 		}
@@ -6470,7 +6933,7 @@ function ArchivePanel({ ctx }) {
 							setCurrent((await studio.archive(e.target.value)).archive);
 						} catch (err) {
 							const x = toStudioError(err);
-							setMsg(errorText(t, x.code, x.message));
+							setMsg(errorNode(t, x.code, x.message));
 						}
 					},
 					children: [/* @__PURE__ */ jsx("option", {
@@ -6506,7 +6969,7 @@ function ArchiveView({ ctx, initial, onDeleted }) {
 		const err = toStudioError(e);
 		setMsg({
 			tone: "warn",
-			text: errorText(t, err.code, err.message)
+			text: errorNode(t, err.code, err.message)
 		});
 		return err;
 	};
@@ -6554,7 +7017,11 @@ function ArchiveView({ ctx, initial, onDeleted }) {
 			/* @__PURE__ */ jsxs("div", {
 				"data-testid": "arch-status",
 				"aria-live": "polite",
-				children: [t(statusKey), a.reason && a.status !== "running" ? ` ${errorText(t, a.reason.code, a.reason.message)}` : ""]
+				children: [t(statusKey), a.reason && a.status !== "running" ? /* @__PURE__ */ jsxs(Fragment, { children: [" ", /* @__PURE__ */ jsx(ErrorText, {
+					t,
+					code: a.reason.code,
+					message: a.reason.message
+				})] }) : null]
 			}),
 			/* @__PURE__ */ jsx("div", {
 				role: "progressbar",
@@ -6863,7 +7330,11 @@ function ArchiveTile({ t, studio, aid, it, chosen, onToggle, onOpen }) {
 					fontSize: 12,
 					color: C.muted
 				},
-				children: errorText(t, it.error.code, it.error.message)
+				children: /* @__PURE__ */ jsx(ErrorText, {
+					t,
+					code: it.error.code,
+					message: it.error.message
+				})
 			})
 		]
 	});
@@ -7082,7 +7553,7 @@ function MemoryBox({ ctx, aid, chosen }) {
 								setAsking(false);
 								setMsg({
 									tone: "warn",
-									text: errorText(t, err.code, err.message)
+									text: errorNode(t, err.code, err.message)
 								});
 							} finally {
 								setBusy(false);
@@ -7197,7 +7668,7 @@ function ShareBox({ t, studio, a, chosen }) {
 							})).share);
 						} catch (e) {
 							const err = toStudioError(e);
-							setMsg(err.code === "TOO_LARGE" ? t("arch.tooLarge") : errorText(t, err.code, err.message));
+							setMsg(err.code === "TOO_LARGE" ? t("arch.tooLarge") : errorNode(t, err.code, err.message));
 						} finally {
 							setBusy(false);
 						}
@@ -7219,7 +7690,7 @@ function ShareBox({ t, studio, a, chosen }) {
 							setTimeout(() => URL.revokeObjectURL(url), 5e3);
 						} catch (e) {
 							const err = toStudioError(e);
-							setMsg(errorText(t, err.code, err.message));
+							setMsg(errorNode(t, err.code, err.message));
 						}
 					},
 					children: [
@@ -7289,7 +7760,7 @@ function RoomPanel({ ctx }) {
 							setRoom((await studio.room(e.target.value)).room);
 						} catch (err) {
 							const x = toStudioError(err);
-							setMsg(errorText(t, x.code, x.message));
+							setMsg(errorNode(t, x.code, x.message));
 						}
 					},
 					children: [/* @__PURE__ */ jsx("option", {
@@ -7371,7 +7842,7 @@ function RoomPanel({ ctx }) {
 								load();
 							} catch (e) {
 								const x = toStudioError(e);
-								setMsg(errorText(t, x.code, x.message));
+								setMsg(errorNode(t, x.code, x.message));
 							} finally {
 								setBusy(false);
 							}
@@ -7407,7 +7878,7 @@ function RoomView({ ctx, initial, onClose }) {
 		const x = toStudioError(e);
 		setMsg({
 			tone: "warn",
-			text: errorText(t, x.code, x.message)
+			text: errorNode(t, x.code, x.message)
 		});
 		return x;
 	};
@@ -7671,7 +8142,11 @@ function RoomView({ ctx, initial, onClose }) {
 					}),
 					/* @__PURE__ */ jsxs("div", {
 						"data-testid": "room-season-status",
-						children: [t(`room.status.${r.season.status}`), r.season.reason && r.season.status !== "running" ? ` ${errorText(t, r.season.reason.code, r.season.reason.message)}` : ""]
+						children: [t(`room.status.${r.season.status}`), r.season.reason && r.season.status !== "running" ? /* @__PURE__ */ jsxs(Fragment, { children: [" ", /* @__PURE__ */ jsx(ErrorText, {
+							t,
+							code: r.season.reason.code,
+							message: r.season.reason.message
+						})] }) : null]
 					}),
 					r.season.status === "running" ? /* @__PURE__ */ jsxs("button", {
 						type: "button",
@@ -8018,7 +8493,11 @@ function OutlineCard({ t, o, budget, disabled, onSave, onWrite }) {
 					fontSize: 13,
 					color: C.muted
 				},
-				children: errorText(t, o.error.code, o.error.message)
+				children: /* @__PURE__ */ jsx(ErrorText, {
+					t,
+					code: o.error.code,
+					message: o.error.message
+				})
 			}),
 			editable && /* @__PURE__ */ jsxs("button", {
 				type: "button",
@@ -8136,7 +8615,7 @@ function SeasonPage({ t, studio, r }) {
 							})).page);
 						} catch (e) {
 							const x = toStudioError(e);
-							setMsg(errorText(t, x.code, x.message));
+							setMsg(errorNode(t, x.code, x.message));
 						} finally {
 							setBusy(false);
 						}
@@ -8158,7 +8637,7 @@ function SeasonPage({ t, studio, r }) {
 							setTimeout(() => URL.revokeObjectURL(url), 5e3);
 						} catch (e) {
 							const x = toStudioError(e);
-							setMsg(errorText(t, x.code, x.message));
+							setMsg(errorNode(t, x.code, x.message));
 						}
 					},
 					children: [
@@ -8247,7 +8726,78 @@ function Under({ id, text }) {
 		children: text
 	});
 }
-function SignUpForm({ t, studio, onStatus, onSignIn }) {
+/** The register page (RG1.5): a welcome side and the form, or the code step when Petiht asks for it. */
+function RegisterPage({ t, studio, status, onStatus, onSignIn, onClose }) {
+	const perks = [
+		{
+			icon: Smartphone,
+			key: "register.perk.same"
+		},
+		{
+			icon: Sparkles,
+			key: "register.perk.make"
+		},
+		{
+			icon: Coins,
+			key: "register.perk.credits"
+		},
+		{
+			icon: ShieldCheck,
+			key: "register.perk.safe"
+		}
+	];
+	return /* @__PURE__ */ jsxs("section", {
+		className: "ps-register",
+		"aria-labelledby": "ps-register-h",
+		"data-testid": "register-page",
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "ps-register-hero",
+			children: [
+				/* @__PURE__ */ jsx("h2", {
+					id: "ps-register-h",
+					className: "ps-register-title",
+					children: t("register.title")
+				}),
+				/* @__PURE__ */ jsx("p", {
+					className: "ps-register-lead",
+					children: t("register.lead")
+				}),
+				/* @__PURE__ */ jsx("ul", {
+					className: "ps-register-perks",
+					children: perks.map(({ icon: Icon, key }) => /* @__PURE__ */ jsxs("li", { children: [/* @__PURE__ */ jsx("span", {
+						className: "ps-register-ico",
+						"aria-hidden": true,
+						children: /* @__PURE__ */ jsx(Icon, { size: 18 })
+					}), /* @__PURE__ */ jsx("span", { children: t(key) })] }, key))
+				})
+			]
+		}), /* @__PURE__ */ jsxs("div", {
+			className: "ps-register-card",
+			children: [/* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "ps-btn ps-icon-btn ps-register-close",
+				onClick: onClose,
+				"aria-label": t("register.close"),
+				"data-testid": "register-close",
+				children: /* @__PURE__ */ jsx(X, {
+					size: 16,
+					"aria-hidden": true
+				})
+			}), status.activationPending ? /* @__PURE__ */ jsx(ActivationForm, {
+				t,
+				studio,
+				onStatus
+			}) : /* @__PURE__ */ jsx(SignUpForm, {
+				t,
+				studio,
+				onStatus,
+				onSignIn,
+				heading: false
+			})]
+		})]
+	});
+}
+function SignUpForm({ t, studio, onStatus, onSignIn, heading = true }) {
 	const [f, setF] = useState({
 		username: "",
 		email: "",
@@ -8330,7 +8880,7 @@ function SignUpForm({ t, studio, onStatus, onSignIn }) {
 			submit();
 		},
 		children: [
-			/* @__PURE__ */ jsxs("h3", {
+			heading ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsxs("h3", {
 				style: {
 					marginTop: 0,
 					fontSize: 15
@@ -8345,14 +8895,16 @@ function SignUpForm({ t, studio, onStatus, onSignIn }) {
 					" ",
 					t("signup.title")
 				]
-			}),
-			/* @__PURE__ */ jsx("p", {
+			}), /* @__PURE__ */ jsx("p", {
 				style: {
 					color: C.muted,
 					marginTop: 0,
 					fontSize: 13
 				},
 				children: t("signup.intro")
+			})] }) : /* @__PURE__ */ jsx("h3", {
+				className: "ps-register-form-h",
+				children: t("signup.title")
 			}),
 			input("username", t("signup.username"), {
 				autoComplete: "username",
@@ -8604,6 +9156,333 @@ function ActivationForm({ t, studio, onStatus }) {
 		]
 	});
 }
+// src/profile.tsx
+/**
+* The header's profile menu (spec profile-menu): the credit chip and the profile button open
+* one drop-down with the account summary and Buy AI credits, Wallet · Add money, Get Pro /
+* Manage Pro, Settings and Sign out. Menu button pattern (WAI-ARIA APG): aria-haspopup,
+* aria-expanded, role="menu" / "menuitem", roving focus with the arrow keys, Home / End,
+* Esc closes and gives focus back, Tab and a click outside close it.
+*/
+var MENU_ID = "ps-profile-menu";
+var EDGE = 8;
+function Avatar$1({ name, pro, size = 30 }) {
+	return /* @__PURE__ */ jsxs("span", {
+		className: "ps-avatar-sm",
+		style: {
+			width: size,
+			height: size,
+			background: C.blue,
+			fontSize: size > 30 ? 18 : 14
+		},
+		"aria-hidden": true,
+		children: [name.slice(0, 1).toUpperCase(), pro && /* @__PURE__ */ jsx("span", {
+			className: "ps-avatar-crown",
+			"data-testid": "pro-crown",
+			children: /* @__PURE__ */ jsx(Crown, {
+				size: 11,
+				strokeWidth: 2.6
+			})
+		})]
+	});
+}
+function ProfileMenu({ t, username, balance, onSettings, onSignOut }) {
+	const p = usePortal();
+	const isPro = !!p?.isPro;
+	const [open, setOpen] = useState(false);
+	const [align, setAlign] = useState("right");
+	const wrapRef = useRef(null);
+	const btnRef = useRef(null);
+	const panelRef = useRef(null);
+	const menuRef = useRef(null);
+	const returnTo = useRef(null);
+	const focusOnOpen = useRef("first");
+	const n = balance == null ? "…" : credits(balance);
+	const items = () => [...menuRef.current?.querySelectorAll("[role=\"menuitem\"]") ?? []];
+	const focusAt = (i) => {
+		const els = items();
+		if (els.length) els[(i + els.length) % els.length].focus();
+	};
+	const show = (from, where = "first") => {
+		returnTo.current = from;
+		focusOnOpen.current = where;
+		setAlign("right");
+		setOpen(true);
+	};
+	const close = useCallback((refocus) => {
+		setOpen(false);
+		if (refocus) (returnTo.current ?? btnRef.current)?.focus();
+	}, []);
+	useLayoutEffect(() => {
+		if (!open || !panelRef.current) return;
+		const r = panelRef.current.getBoundingClientRect();
+		if (align === "right" && r.left < EDGE) setAlign("left");
+		else focusAt(focusOnOpen.current === "first" ? 0 : -1);
+	}, [open, align]);
+	useEffect(() => {
+		if (!open) return;
+		const onDown = (e) => {
+			if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+		};
+		document.addEventListener("mousedown", onDown);
+		return () => document.removeEventListener("mousedown", onDown);
+	}, [open]);
+	const onButtonKey = (e) => {
+		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+			e.preventDefault();
+			show(e.currentTarget, e.key === "ArrowUp" ? "last" : "first");
+		}
+	};
+	const onButtonClick = (e) => {
+		if (open) close(false);
+		else show(e.currentTarget);
+	};
+	const onMenuKey = (e) => {
+		const i = items().indexOf(document.activeElement);
+		if (e.key === "ArrowDown") {
+			e.preventDefault();
+			focusAt(i + 1);
+		} else if (e.key === "ArrowUp") {
+			e.preventDefault();
+			focusAt(i - 1);
+		} else if (e.key === "Home") {
+			e.preventDefault();
+			focusAt(0);
+		} else if (e.key === "End") {
+			e.preventDefault();
+			focusAt(-1);
+		} else if (e.key === "Escape") {
+			e.preventDefault();
+			e.stopPropagation();
+			close(true);
+		} else if (e.key === "Tab") setOpen(false);
+	};
+	const buy = (to) => {
+		close(true);
+		p?.open(to);
+	};
+	const plan = isPro ? p?.packageName ? t("profile.pro", { package: p.packageName }) : t("profile.proNoName") : t("profile.free");
+	return /* @__PURE__ */ jsxs("span", {
+		className: "ps-profile",
+		ref: wrapRef,
+		children: [
+			/* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "ps-pill ps-credits ps-credit-chip",
+				"data-testid": "credits-badge",
+				"aria-haspopup": "menu",
+				"aria-expanded": open,
+				"aria-controls": MENU_ID,
+				"aria-label": t("profile.creditsChip", { n }),
+				onClick: onButtonClick,
+				onKeyDown: onButtonKey,
+				style: {
+					background: C.yellow,
+					color: C.onYellow,
+					borderColor: C.yellow
+				},
+				children: [/* @__PURE__ */ jsx("span", {
+					className: "ps-pill-ico",
+					style: {
+						background: C.onYellow,
+						color: C.yellow
+					},
+					"aria-hidden": true,
+					children: /* @__PURE__ */ jsx(Coins, { size: 14 })
+				}), /* @__PURE__ */ jsx("strong", { children: t("header.credits", { n }) })]
+			}),
+			/* @__PURE__ */ jsxs("button", {
+				type: "button",
+				ref: btnRef,
+				id: "ps-profile-btn",
+				className: "ps-pill ps-profile-btn",
+				"data-testid": "profile-btn",
+				"aria-haspopup": "menu",
+				"aria-expanded": open,
+				"aria-controls": MENU_ID,
+				onClick: onButtonClick,
+				onKeyDown: onButtonKey,
+				children: [
+					/* @__PURE__ */ jsx(Avatar$1, {
+						name: username,
+						pro: isPro
+					}),
+					/* @__PURE__ */ jsxs("span", {
+						className: "ps-profile-name",
+						children: ["@", username]
+					}),
+					isPro && /* @__PURE__ */ jsxs("span", {
+						className: "ps-sr",
+						children: [" · ", t("profile.proSr")]
+					}),
+					/* @__PURE__ */ jsxs("span", {
+						className: "ps-sr",
+						children: [" · ", t("profile.menu")]
+					}),
+					/* @__PURE__ */ jsx(ChevronDown, {
+						size: 16,
+						"aria-hidden": true,
+						className: "ps-profile-caret"
+					})
+				]
+			}),
+			open && /* @__PURE__ */ jsxs("div", {
+				ref: panelRef,
+				className: `ps-menu ps-menu-${align}`,
+				"data-testid": "profile-menu",
+				"data-align": align,
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "ps-menu-head",
+					"data-testid": "profile-summary",
+					children: [/* @__PURE__ */ jsx(Avatar$1, {
+						name: username,
+						pro: isPro,
+						size: 40
+					}), /* @__PURE__ */ jsxs("div", {
+						style: { minWidth: 0 },
+						children: [
+							/* @__PURE__ */ jsxs("div", {
+								className: "ps-menu-name",
+								children: ["@", username]
+							}),
+							/* @__PURE__ */ jsx("div", {
+								className: "ps-menu-sub",
+								"data-testid": "profile-credits",
+								children: t("header.credits", { n })
+							}),
+							/* @__PURE__ */ jsx("div", {
+								className: "ps-menu-sub",
+								"data-testid": "profile-plan",
+								children: plan
+							})
+						]
+					})]
+				}), /* @__PURE__ */ jsxs("div", {
+					role: "menu",
+					id: MENU_ID,
+					ref: menuRef,
+					"aria-label": t("profile.menu"),
+					onKeyDown: onMenuKey,
+					children: [
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							role: "menuitem",
+							tabIndex: -1,
+							className: "ps-menu-item",
+							"data-testid": "menu-credits",
+							onClick: () => buy("credits"),
+							children: [
+								/* @__PURE__ */ jsx(Coins, {
+									size: 18,
+									"aria-hidden": true
+								}),
+								" ",
+								t("portal.buyCredits")
+							]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							role: "menuitem",
+							tabIndex: -1,
+							className: "ps-menu-item",
+							"data-testid": "menu-topup",
+							onClick: () => buy("topup"),
+							children: [
+								/* @__PURE__ */ jsx(Wallet, {
+									size: 18,
+									"aria-hidden": true
+								}),
+								" ",
+								t("profile.topup")
+							]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							role: "menuitem",
+							tabIndex: -1,
+							className: "ps-menu-item",
+							"data-testid": "menu-pro",
+							onClick: () => buy("pro"),
+							children: [
+								/* @__PURE__ */ jsx(Crown, {
+									size: 18,
+									"aria-hidden": true
+								}),
+								" ",
+								isPro ? t("profile.managePro") : t("portal.getPro")
+							]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							role: "menuitem",
+							tabIndex: -1,
+							className: "ps-menu-item",
+							"data-testid": "menu-settings",
+							onClick: () => {
+								close(false);
+								onSettings();
+							},
+							children: [
+								/* @__PURE__ */ jsx(Settings, {
+									size: 18,
+									"aria-hidden": true
+								}),
+								" ",
+								t("header.settings")
+							]
+						}),
+						/* @__PURE__ */ jsx("div", {
+							role: "separator",
+							className: "ps-menu-sep"
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							role: "menuitem",
+							tabIndex: -1,
+							className: "ps-menu-item",
+							"data-testid": "menu-signout",
+							onClick: () => {
+								close(false);
+								onSignOut();
+							},
+							children: [
+								/* @__PURE__ */ jsx(LogOut, {
+									size: 18,
+									"aria-hidden": true
+								}),
+								" ",
+								t("settings.signOut")
+							]
+						})
+					]
+				})]
+			})
+		]
+	});
+}
+/** Signed out: the profile button is "Sign in" and opens Settings → Petiht account. */
+function SignInButton({ t, onClick }) {
+	return /* @__PURE__ */ jsxs("button", {
+		type: "button",
+		id: "ps-signin-btn",
+		className: "ps-pill ps-profile-btn",
+		"data-testid": "signin-btn",
+		"aria-controls": "ps-settings",
+		onClick,
+		children: [/* @__PURE__ */ jsx("span", {
+			className: "ps-pill-ico",
+			style: {
+				background: C.blue,
+				color: "#fff"
+			},
+			"aria-hidden": true,
+			children: /* @__PURE__ */ jsx(LogIn, { size: 15 })
+		}), /* @__PURE__ */ jsx("span", {
+			className: "ps-profile-name",
+			children: t("setup.signIn")
+		})]
+	});
+}
 // src/panels.tsx
 /** The tool panels. Every paid panel uses MakeFlow: Petiht's price, then Confirm, then the job. */
 var words = (s) => s.trim() ? s.trim().split(/\s+/).length : 0;
@@ -8636,7 +9515,7 @@ function MakeFlow({ ctx, tool, priceTool, options, count = 1, blocked, buildSpec
 			return q;
 		} catch (e) {
 			const err = toStudioError(e);
-			setError(errorText(t, err.code, err.message));
+			setError(errorNode(t, err.code, err.message));
 			setQuote(null);
 			return null;
 		} finally {
@@ -8671,7 +9550,7 @@ function MakeFlow({ ctx, tool, priceTool, options, count = 1, blocked, buildSpec
 				credits: err.extra.price,
 				usd: err.extra.usd ?? quote.usd
 			});
-			setError(errorText(t, err.code, err.message));
+			setError(errorNode(t, err.code, err.message));
 		} finally {
 			setBusy(false);
 		}
@@ -8955,7 +9834,7 @@ function SkillsPanel({ ctx }) {
 		if (!ctx.signedIn) return;
 		studio.skills().then((d) => setSkills(d.skills)).catch((e) => {
 			const err = toStudioError(e);
-			setError(errorText(t, err.code, err.message));
+			setError(errorNode(t, err.code, err.message));
 		});
 	}, [
 		ctx.signedIn,
@@ -9116,7 +9995,7 @@ function BrandKitPanel({ ctx, onSaved }) {
 			const err = toStudioError(e);
 			setMsg({
 				tone: "warn",
-				text: errorText(t, err.code, err.message)
+				text: errorNode(t, err.code, err.message)
 			});
 		}
 	};
@@ -9375,7 +10254,7 @@ function StoryPanel({ ctx, initialPrompt, hints }) {
 			const done = await waitJob(studio, job.id);
 			if (mine !== run.current) return;
 			if (done.state !== "done") {
-				setAnalyzeError(errorText(t, done.error?.code ?? "ERROR", done.error?.message ?? ""));
+				setAnalyzeError(errorNode(t, done.error?.code ?? "ERROR", done.error?.message ?? ""));
 				return;
 			}
 			const r = done.result ?? {};
@@ -9391,7 +10270,7 @@ function StoryPanel({ ctx, initialPrompt, hints }) {
 		} catch (e) {
 			if (mine !== run.current) return;
 			const err = toStudioError(e);
-			setAnalyzeError(errorText(t, err.code, err.message));
+			setAnalyzeError(errorNode(t, err.code, err.message));
 		} finally {
 			if (mine === run.current) setAnalyzing(false);
 		}
@@ -9939,7 +10818,7 @@ function useRun(t) {
 			await f();
 		} catch (e) {
 			const err = toStudioError(e);
-			setError(errorText(t, err.code, err.message));
+			setError(errorNode(t, err.code, err.message));
 		} finally {
 			setBusy(null);
 		}
@@ -11154,8 +12033,7 @@ var PAGE_STYLE = {
 	display: "flex",
 	flexDirection: "column",
 	flex: "1 1 0%",
-	minHeight: 0,
-	backgroundColor: C.page
+	minHeight: 0
 };
 var SCROLL_STYLE = {
 	flex: "1 1 0%",
@@ -11171,57 +12049,68 @@ var SCROLL_STYLE = {
 var TOOLS = [
 	{
 		id: "restore",
-		icon: PotionIcon,
+		icon: Wand2,
+		hwIcon: PotionIcon,
 		key: "tool.restore"
 	},
 	{
 		id: "video",
-		icon: CameraIcon,
+		icon: Film,
+		hwIcon: CameraIcon,
 		key: "tool.video"
 	},
 	{
 		id: "telenovela",
-		icon: BatIcon,
+		icon: Clapperboard,
+		hwIcon: BatIcon,
 		key: "tool.telenovela"
 	},
 	{
 		id: "skills",
-		icon: SpellBookOpenIcon,
+		icon: Sparkles,
+		hwIcon: SpellBookOpenIcon,
 		key: "tool.skills"
 	},
 	{
 		id: "brandkit",
-		icon: CauldronIcon,
+		icon: Brush,
+		hwIcon: CauldronIcon,
 		key: "tool.brandkit"
 	},
 	{
 		id: "plan",
-		icon: CrystalBallIcon,
+		icon: CalendarDays,
+		hwIcon: CrystalBallIcon,
 		key: "tool.plan"
 	},
 	{
 		id: "schedules",
-		icon: MoonStarIcon,
+		icon: CalendarClock,
+		hwIcon: MoonStarIcon,
 		key: "tool.schedules"
 	},
 	{
 		id: "archive",
-		icon: ChestIcon,
+		icon: Images,
+		hwIcon: ChestIcon,
 		key: "tool.archive"
 	},
 	{
 		id: "room",
-		icon: QuillIcon,
+		icon: BookOpen,
+		hwIcon: QuillIcon,
 		key: "tool.room"
 	}
 ];
-function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2e3, mediaRetryMs }) {
+function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2e3, mediaRetryMs, portalEveryMs }) {
 	const [lang, setLang] = useState(initialLang);
 	const t = useMemo(() => translator(lang), [lang]);
 	const [status, setStatus] = useState(null);
 	const [balance, setBalance] = useState(null);
 	const [backendDown, setBackendDown] = useState(false);
 	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [registerOpen, setRegisterOpen] = useState(false);
+	const registerRef = useRef(null);
 	const [text, setText] = useState("");
 	const [route, setRoute] = useState(null);
 	const [tool, setTool] = useState(initialTool);
@@ -11236,18 +12125,19 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 	const panelRef = useRef(null);
 	const settingsRef = useRef(null);
 	const chipRefs = useRef([]);
+	const readBalance = useCallback(() => studio.credits().then((c) => setBalance(c.credits ?? c.videoCredits)), [studio]);
 	const refreshStatus = useCallback(async () => {
 		try {
 			const s = await studio.status();
 			setStatus(s);
 			setLang(s.language);
 			setBackendDown(false);
-			if (s.signedIn) studio.credits().then((c) => setBalance(c.videoCredits)).catch(() => setBalance(null));
+			if (s.signedIn) readBalance().catch(() => setBalance(null));
 			else setBalance(null);
 		} catch {
 			setBackendDown(true);
 		}
-	}, [studio]);
+	}, [studio, readBalance]);
 	useEffect(() => {
 		refreshStatus();
 		studio.jobs().then((d) => setJobs(d.jobs.slice(0, 8))).catch(() => void 0);
@@ -11310,437 +12200,457 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 		brandSuffix,
 		onJob
 	};
+	const openSettings = () => {
+		setRegisterOpen(false);
+		setSettingsOpen(true);
+		setTimeout(() => settingsRef.current?.focus(), 0);
+	};
+	const signOut = () => {
+		studio.signOut().then((s) => {
+			setStatus(s);
+			setBalance(null);
+			setGalleryKey((k) => k + 1);
+			setTimeout(() => document.getElementById("ps-signin-btn")?.focus(), 0);
+		}).catch(() => void 0);
+	};
+	const hw = status?.halloween === true;
+	setLook(hw);
 	const picked = route?.tool ? t(TOOLS.find((x) => x.id === route.tool).key) : null;
-	return /* @__PURE__ */ jsxs("div", {
-		lang,
-		className: "ps-root ps-hw",
-		style: PAGE_STYLE,
-		children: [
-			/* @__PURE__ */ jsx("style", { children: STYLE_SHEET }),
-			/* @__PURE__ */ jsx(HauntedScene, { t }),
-			/* @__PURE__ */ jsx(GhostParticles, {}),
-			/* @__PURE__ */ jsxs("header", {
-				className: "ps-head",
-				"data-testid": "ps-header",
+	return /* @__PURE__ */ jsx(LookContext.Provider, {
+		value: hw,
+		children: /* @__PURE__ */ jsxs("div", {
+			lang,
+			className: hw ? "ps-root ps-hw" : "ps-root",
+			style: {
+				...PAGE_STYLE,
+				backgroundColor: C.page
+			},
+			"data-look": hw ? "halloween" : "petiht",
+			children: [/* @__PURE__ */ jsx("style", { children: styleSheet(hw) }), /* @__PURE__ */ jsxs(PortalProvider, {
+				t,
+				studio,
+				signedIn: !!status?.signedIn,
+				username: status?.username ?? null,
+				balance,
+				onBalance: setBalance,
+				everyMs: portalEveryMs,
 				children: [
-					/* @__PURE__ */ jsx(HeaderBats, {}),
-					/* @__PURE__ */ jsxs("div", {
-						className: "ps-head-brand",
-						children: [/* @__PURE__ */ jsxs("span", {
-							className: "ps-logo-wrap",
-							children: [/* @__PURE__ */ jsx(LogoHat, {}), /* @__PURE__ */ jsx("img", {
-								src: LOGO_SRC,
-								alt: "",
-								className: "ps-head-logo",
-								"data-testid": "ps-logo"
-							})]
-						}), /* @__PURE__ */ jsxs("div", {
-							style: { minWidth: 0 },
-							children: [/* @__PURE__ */ jsx("h1", {
-								className: "ps-head-title",
-								style: {
-									margin: 0,
-									fontSize: 21,
-									fontWeight: 800,
-									lineHeight: 1.2
-								},
-								children: t("app.title")
-							}), /* @__PURE__ */ jsx("div", {
-								className: "ps-head-tag",
-								style: {
-									color: C.muted,
-									fontSize: 13,
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-									whiteSpace: "nowrap"
-								},
-								children: t("app.subtitle")
-							})]
-						})]
+					hw && /* @__PURE__ */ jsx(HauntedScene, { t }),
+					hw && /* @__PURE__ */ jsx(GhostParticles, {}),
+					/* @__PURE__ */ jsxs("header", {
+						className: "ps-head",
+						"data-testid": "ps-header",
+						children: [
+							hw && /* @__PURE__ */ jsx(HeaderBats, {}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "ps-head-brand",
+								children: [hw ? /* @__PURE__ */ jsxs("span", {
+									className: "ps-logo-wrap",
+									children: [/* @__PURE__ */ jsx(LogoHat, {}), /* @__PURE__ */ jsx("img", {
+										src: LOGO_SRC,
+										alt: "",
+										className: "ps-head-logo",
+										"data-testid": "ps-logo"
+									})]
+								}) : /* @__PURE__ */ jsx("img", {
+									src: LOGO_SRC,
+									alt: "",
+									className: "ps-head-logo",
+									"data-testid": "ps-logo"
+								}), /* @__PURE__ */ jsxs("div", {
+									style: { minWidth: 0 },
+									children: [/* @__PURE__ */ jsx("h1", {
+										className: "ps-head-title",
+										style: {
+											margin: 0,
+											fontSize: 21,
+											fontWeight: 800,
+											lineHeight: 1.2
+										},
+										children: t("app.title")
+									}), /* @__PURE__ */ jsx("div", {
+										className: "ps-head-tag",
+										style: {
+											color: C.muted,
+											fontSize: 13,
+											overflow: "hidden",
+											textOverflow: "ellipsis",
+											whiteSpace: "nowrap"
+										},
+										children: hw ? t("app.subtitleHw") : t("app.subtitle")
+									})]
+								})]
+							}),
+							/* @__PURE__ */ jsx("div", {
+								className: "ps-head-tools",
+								children: status?.signedIn ? /* @__PURE__ */ jsx(ProfileMenu, {
+									t,
+									username: status.username ?? "",
+									balance,
+									onSettings: openSettings,
+									onSignOut: signOut
+								}) : status ? /* @__PURE__ */ jsx(SignInButton, {
+									t,
+									onClick: openSettings
+								}) : null
+							})
+						]
 					}),
 					/* @__PURE__ */ jsxs("div", {
-						className: "ps-head-tools",
+						"data-testid": "ps-scroll",
+						style: SCROLL_STYLE,
 						children: [
-							status?.demo && /* @__PURE__ */ jsxs("span", {
+							status?.demo && /* @__PURE__ */ jsxs("div", {
 								className: "ps-pill ps-demo",
 								"data-testid": "demo-banner",
 								title: t("demo.hint"),
+								style: { justifySelf: "start" },
 								children: [
 									/* @__PURE__ */ jsx("strong", { children: t("demo.label") }),
 									" ",
-									/* @__PURE__ */ jsx("span", {
-										className: "ps-hide-sm",
-										children: t("demo.local")
+									/* @__PURE__ */ jsx("span", { children: t("demo.local") })
+								]
+							}),
+							backendDown && /* @__PURE__ */ jsx(Notice, {
+								tone: "warn",
+								children: t("err.BACKEND_UNREACHABLE")
+							}),
+							status && !status.configured && !settingsOpen && /* @__PURE__ */ jsxs(Notice, {
+								tone: "warn",
+								children: [
+									t("setup.needKeys"),
+									" ",
+									/* @__PURE__ */ jsx("button", {
+										type: "button",
+										className: "ps-link",
+										onClick: () => setSettingsOpen(true),
+										children: t("setup.open")
 									})
 								]
 							}),
-							status?.signedIn && /* @__PURE__ */ jsxs("span", {
-								className: "ps-pill ps-credits",
-								"data-testid": "credits-badge",
-								"aria-label": t("header.creditsLabel", { n: balance == null ? "…" : credits(balance) }),
+							status && status.configured && !status.signedIn && !settingsOpen && !registerOpen && /* @__PURE__ */ jsx(Notice, {
+								tone: "warn",
+								children: /* @__PURE__ */ jsxs("span", {
+									"data-testid": "signed-out-notice",
+									children: [
+										t("register.signedOut"),
+										" ",
+										/* @__PURE__ */ jsx("button", {
+											type: "button",
+											className: "ps-link",
+											onClick: () => setSettingsOpen(true),
+											children: t("setup.signIn")
+										}),
+										" ",
+										t("register.or"),
+										" ",
+										/* @__PURE__ */ jsx("button", {
+											type: "button",
+											className: "ps-link",
+											"data-testid": "notice-register",
+											"aria-controls": "ps-register",
+											onClick: () => {
+												setRegisterOpen(true);
+												setTimeout(() => registerRef.current?.focus(), 0);
+											},
+											children: t("register.create")
+										})
+									]
+								})
+							}),
+							registerOpen && status && !status.signedIn && /* @__PURE__ */ jsx("div", {
+								id: "ps-register",
+								ref: registerRef,
+								tabIndex: -1,
+								children: /* @__PURE__ */ jsx(RegisterPage, {
+									t,
+									studio,
+									status,
+									onStatus: (s) => {
+										setStatus(s);
+										setLang(s.language);
+										if (s.signedIn) {
+											readBalance().catch(() => void 0);
+											setGalleryKey((k) => k + 1);
+											setRegisterOpen(false);
+											setSettingsOpen(true);
+										}
+									},
+									onSignIn: () => {
+										setRegisterOpen(false);
+										setSettingsOpen(true);
+										setTimeout(() => settingsRef.current?.focus(), 0);
+									},
+									onClose: () => setRegisterOpen(false)
+								})
+							}),
+							settingsOpen && status && /* @__PURE__ */ jsx("section", {
+								id: "ps-settings",
+								ref: settingsRef,
+								tabIndex: -1,
+								"aria-labelledby": "ps-settings-h",
+								style: section(),
+								children: /* @__PURE__ */ jsx(SettingsPanel, {
+									t,
+									studio,
+									status,
+									lang,
+									onStatus: (s) => {
+										setStatus(s);
+										setLang(s.language);
+										if (s.signedIn) readBalance().catch(() => void 0);
+										setGalleryKey((k) => k + 1);
+									},
+									onClose: () => setSettingsOpen(false)
+								})
+							}),
+							/* @__PURE__ */ jsxs("section", {
+								"aria-labelledby": "ps-bar-label",
+								className: "ps-bar-card",
 								style: {
-									background: C.yellow,
-									color: C.onYellow,
-									borderColor: C.yellow
+									...section(),
+									padding: 16,
+									position: "relative",
+									isolation: "isolate"
 								},
-								children: [/* @__PURE__ */ jsx("span", {
-									className: "ps-pill-ico",
-									style: {
-										background: C.onYellow,
-										color: C.yellow
-									},
-									"aria-hidden": true,
-									children: /* @__PURE__ */ jsx(Coins, { size: 16 })
-								}), /* @__PURE__ */ jsx("strong", { children: t("header.credits", { n: balance == null ? "…" : credits(balance) }) })]
-							}),
-							status?.signedIn && status.username && /* @__PURE__ */ jsxs("span", {
-								className: "ps-pill",
-								"aria-label": t("header.signedInAs", { name: status.username }),
-								"data-testid": "ps-user",
-								children: [/* @__PURE__ */ jsx("span", {
-									className: "ps-pill-ico",
-									style: {
-										background: C.blue,
-										color: "#fff",
-										fontWeight: 800
-									},
-									"aria-hidden": true,
-									children: status.username.slice(0, 1).toUpperCase()
-								}), /* @__PURE__ */ jsxs("span", {
-									className: "ps-hide-sm",
-									children: ["@", status.username]
-								})]
-							}),
-							status && !status.signedIn && /* @__PURE__ */ jsxs("button", {
-								type: "button",
-								className: "ps-btn ps-make",
-								onClick: () => setSettingsOpen(true),
+								"data-testid": "command-bar",
 								children: [
-									/* @__PURE__ */ jsx(LogIn, {
-										size: 16,
-										"aria-hidden": true
+									/* @__PURE__ */ jsxs("form", {
+										onSubmit: (e) => {
+											e.preventDefault();
+											make();
+										},
+										style: {
+											display: "flex",
+											gap: 10,
+											alignItems: "center",
+											flexWrap: "wrap"
+										},
+										children: [
+											/* @__PURE__ */ jsx("label", {
+												id: "ps-bar-label",
+												htmlFor: "ps-bar",
+												className: "ps-sr",
+												children: t("bar.label")
+											}),
+											/* @__PURE__ */ jsxs("div", {
+												style: {
+													position: "relative",
+													flex: "1 1 320px",
+													minWidth: 0
+												},
+												children: [hw ? /* @__PURE__ */ jsx(WandIcon, {
+													size: 20,
+													color: C.yellow,
+													"aria-hidden": true,
+													style: {
+														position: "absolute",
+														left: 12,
+														top: 13
+													},
+													"data-testid": "bar-icon"
+												}) : /* @__PURE__ */ jsx(Sparkles, {
+													size: 20,
+													color: C.yellow,
+													"aria-hidden": true,
+													style: {
+														position: "absolute",
+														left: 12,
+														top: 12
+													}
+												}), /* @__PURE__ */ jsx("input", {
+													id: "ps-bar",
+													className: "ps-input ps-bar-input",
+													value: text,
+													onChange: (e) => setText(e.target.value),
+													placeholder: hw ? t("bar.placeholderHw") : t("bar.label"),
+													"aria-describedby": "ps-bar-picked",
+													autoComplete: "off",
+													style: {
+														paddingLeft: 42,
+														minHeight: 46,
+														fontSize: 16
+													}
+												})]
+											}),
+											/* @__PURE__ */ jsxs("button", {
+												type: "submit",
+												className: "ps-btn ps-make ps-bar-make",
+												"data-testid": "bar-make",
+												style: {
+													minHeight: 46,
+													padding: "8px 22px"
+												},
+												children: [
+													hw && /* @__PURE__ */ jsx(WandIcon, {
+														size: 20,
+														"aria-hidden": true
+													}),
+													t("make"),
+													hw && /* @__PURE__ */ jsx(MakeDrip, {})
+												]
+											})
+										]
 									}),
-									" ",
-									t("setup.signIn")
-								]
-							}),
-							/* @__PURE__ */ jsxs("button", {
-								type: "button",
-								className: "ps-btn",
-								"aria-expanded": settingsOpen,
-								"aria-controls": "ps-settings",
-								"data-testid": "settings-btn",
-								onClick: () => {
-									setSettingsOpen((o) => !o);
-									setTimeout(() => settingsRef.current?.focus(), 0);
-								},
-								children: [
-									/* @__PURE__ */ jsx(Settings, {
-										size: 16,
-										color: C.yellow,
-										"aria-hidden": true
+									/* @__PURE__ */ jsx("div", {
+										id: "ps-bar-picked",
+										"aria-live": "polite",
+										style: {
+											marginTop: 8,
+											color: C.muted,
+											minHeight: 21
+										},
+										"data-testid": "bar-picked",
+										children: picked ? /* @__PURE__ */ jsxs(Fragment, { children: [
+											t("bar.picked"),
+											" ",
+											/* @__PURE__ */ jsx("strong", {
+												style: { color: C.yellow },
+												children: picked
+											}),
+											route?.hints.duration ? ` · ${t("seconds", { n: route.hints.duration })}` : "",
+											" · ",
+											t("bar.change")
+										] }) : text.trim() ? t("bar.none") : t("bar.examples")
 									}),
-									" ",
-									/* @__PURE__ */ jsx("span", {
-										className: "ps-hide-sm",
-										children: t("header.settings")
+									/* @__PURE__ */ jsx("div", {
+										role: "radiogroup",
+										"aria-label": t("tools.label"),
+										style: {
+											display: "flex",
+											flexWrap: "wrap",
+											gap: hw ? 6 : 8,
+											marginTop: 10
+										},
+										children: TOOLS.map((x, i) => {
+											const Icon = hw ? x.hwIcon : x.icon;
+											return /* @__PURE__ */ jsxs("button", {
+												ref: (el) => {
+													chipRefs.current[i] = el;
+												},
+												type: "button",
+												role: "radio",
+												"aria-checked": tool === x.id,
+												tabIndex: tool === x.id || tool === null && i === 0 ? 0 : -1,
+												className: "ps-chip",
+												onClick: () => openTool(x.id, text),
+												onKeyDown: (e) => {
+													const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+													if (d) {
+														e.preventDefault();
+														chipRefs.current[(i + d + TOOLS.length) % TOOLS.length]?.focus();
+													}
+												},
+												children: [
+													/* @__PURE__ */ jsx(Icon, {
+														size: 16,
+														color: tool === x.id ? C.onYellow : C.yellow,
+														"aria-hidden": true,
+														"data-testid": `chip-icon-${x.id}`
+													}),
+													" ",
+													t(x.key)
+												]
+											}, x.id);
+										})
+									}),
+									pickHint && /* @__PURE__ */ jsx("div", {
+										style: { marginTop: 8 },
+										children: /* @__PURE__ */ jsx(Notice, {
+											tone: "info",
+											children: t("bar.pickTool")
+										})
 									})
 								]
-							})
-						]
-					})
-				]
-			}),
-			/* @__PURE__ */ jsxs("div", {
-				"data-testid": "ps-scroll",
-				style: SCROLL_STYLE,
-				children: [
-					backendDown && /* @__PURE__ */ jsx(Notice, {
-						tone: "warn",
-						children: t("err.BACKEND_UNREACHABLE")
-					}),
-					status && !status.configured && !settingsOpen && /* @__PURE__ */ jsxs(Notice, {
-						tone: "warn",
-						children: [
-							t("setup.needKeys"),
-							" ",
-							/* @__PURE__ */ jsx("button", {
-								type: "button",
-								className: "ps-link",
-								onClick: () => setSettingsOpen(true),
-								children: t("setup.open")
-							})
-						]
-					}),
-					status && status.configured && !status.signedIn && !settingsOpen && /* @__PURE__ */ jsxs(Notice, {
-						tone: "warn",
-						children: [
-							t("err.NOT_SIGNED_IN"),
-							" ",
-							/* @__PURE__ */ jsx("button", {
-								type: "button",
-								className: "ps-link",
-								onClick: () => setSettingsOpen(true),
-								children: t("setup.signIn")
-							})
-						]
-					}),
-					settingsOpen && status && /* @__PURE__ */ jsx("section", {
-						id: "ps-settings",
-						ref: settingsRef,
-						tabIndex: -1,
-						"aria-labelledby": "ps-settings-h",
-						style: SECTION,
-						children: /* @__PURE__ */ jsx(SettingsPanel, {
-							t,
-							studio,
-							status,
-							lang,
-							onStatus: (s) => {
-								setStatus(s);
-								setLang(s.language);
-								if (s.signedIn) studio.credits().then((c) => setBalance(c.videoCredits)).catch(() => void 0);
-								setGalleryKey((k) => k + 1);
-							},
-							onClose: () => setSettingsOpen(false)
-						})
-					}),
-					/* @__PURE__ */ jsxs("section", {
-						"aria-labelledby": "ps-bar-label",
-						className: "ps-bar-card",
-						style: {
-							...SECTION,
-							padding: 16,
-							position: "relative",
-							isolation: "isolate"
-						},
-						"data-testid": "command-bar",
-						children: [
-							/* @__PURE__ */ jsxs("form", {
-								onSubmit: (e) => {
-									e.preventDefault();
-									make();
-								},
-								style: {
-									display: "flex",
-									gap: 10,
-									alignItems: "center",
-									flexWrap: "wrap"
-								},
+							}),
+							tool && /* @__PURE__ */ jsxs("section", {
+								ref: panelRef,
+								tabIndex: -1,
+								"aria-labelledby": "ps-panel-h",
+								style: section(),
+								"data-testid": `panel-${tool}`,
 								children: [
-									/* @__PURE__ */ jsx("label", {
-										id: "ps-bar-label",
-										htmlFor: "ps-bar",
-										className: "ps-sr",
-										children: t("bar.label")
-									}),
 									/* @__PURE__ */ jsxs("div", {
 										style: {
-											position: "relative",
-											flex: "1 1 320px",
-											minWidth: 0
+											display: "flex",
+											alignItems: "center",
+											gap: 8,
+											marginBottom: 10
 										},
-										children: [/* @__PURE__ */ jsx(WandIcon, {
-											size: 20,
-											color: C.yellow,
-											"aria-hidden": true,
+										children: [/* @__PURE__ */ jsx("h2", {
+											id: "ps-panel-h",
 											style: {
-												position: "absolute",
-												left: 12,
-												top: 13
+												margin: 0,
+												fontSize: 18,
+												flex: 1
 											},
-											"data-testid": "bar-icon"
-										}), /* @__PURE__ */ jsx("input", {
-											id: "ps-bar",
-											className: "ps-input ps-bar-input",
-											value: text,
-											onChange: (e) => setText(e.target.value),
-											placeholder: t("bar.placeholderHw"),
-											"aria-describedby": "ps-bar-picked",
-											autoComplete: "off",
-											style: {
-												paddingLeft: 42,
-												minHeight: 46,
-												fontSize: 16
-											}
+											children: t(TOOLS.find((x) => x.id === tool).key)
+										}), /* @__PURE__ */ jsx("button", {
+											type: "button",
+											className: "ps-btn",
+											onClick: () => setTool(null),
+											"aria-label": t("panel.close"),
+											children: /* @__PURE__ */ jsx(X, {
+												size: 16,
+												"aria-hidden": true
+											})
 										})]
 									}),
-									/* @__PURE__ */ jsxs("button", {
-										type: "submit",
-										className: "ps-btn ps-make ps-bar-make",
-										"data-testid": "bar-make",
-										style: {
-											minHeight: 46,
-											padding: "8px 22px"
-										},
-										children: [
-											/* @__PURE__ */ jsx(WandIcon, {
-												size: 20,
-												"aria-hidden": true
-											}),
-											t("make"),
-											/* @__PURE__ */ jsx(MakeDrip, {})
-										]
+									tool === "restore" && /* @__PURE__ */ jsx(RestorePanel, {
+										ctx,
+										initialPrompt: panelPrompt
+									}),
+									tool === "video" && /* @__PURE__ */ jsx(VideoPanel, {
+										ctx,
+										initialPrompt: panelPrompt,
+										hints
+									}),
+									tool === "telenovela" && /* @__PURE__ */ jsx(TelenovelaPanel, {
+										ctx,
+										initialPrompt: panelPrompt
+									}),
+									tool === "skills" && /* @__PURE__ */ jsx(SkillsPanel, { ctx }),
+									tool === "brandkit" && /* @__PURE__ */ jsx(BrandKitPanel, {
+										ctx,
+										onSaved: setBrandSuffix
+									}),
+									tool === "plan" && /* @__PURE__ */ jsx(PlanPanel, {
+										ctx,
+										initialPrompt: panelPrompt,
+										onDraftsChanged: bumpDrafts
+									}),
+									tool === "archive" && /* @__PURE__ */ jsx(ArchivePanel, { ctx }),
+									tool === "room" && /* @__PURE__ */ jsx(RoomPanel, { ctx }),
+									tool === "schedules" && /* @__PURE__ */ jsx(SchedulesPanel, {
+										ctx,
+										lang,
+										initialPrompt: panelPrompt,
+										hints
 									})
 								]
 							}),
-							/* @__PURE__ */ jsx("div", {
-								id: "ps-bar-picked",
-								"aria-live": "polite",
-								style: {
-									marginTop: 8,
-									color: C.muted,
-									minHeight: 21
-								},
-								"data-testid": "bar-picked",
-								children: picked ? /* @__PURE__ */ jsxs(Fragment, { children: [
-									t("bar.picked"),
-									" ",
-									/* @__PURE__ */ jsx("strong", {
-										style: { color: C.yellow },
-										children: picked
-									}),
-									route?.hints.duration ? ` · ${t("seconds", { n: route.hints.duration })}` : "",
-									" · ",
-									t("bar.change")
-								] }) : text.trim() ? t("bar.none") : t("bar.examples")
+							jobs.length > 0 && /* @__PURE__ */ jsx(JobsStrip, {
+								t,
+								jobs
 							}),
-							/* @__PURE__ */ jsx("div", {
-								role: "radiogroup",
-								"aria-label": t("tools.label"),
-								style: {
-									display: "flex",
-									flexWrap: "wrap",
-									gap: 6,
-									marginTop: 10
-								},
-								children: TOOLS.map((x, i) => {
-									const Icon = x.icon;
-									return /* @__PURE__ */ jsxs("button", {
-										ref: (el) => {
-											chipRefs.current[i] = el;
-										},
-										type: "button",
-										role: "radio",
-										"aria-checked": tool === x.id,
-										tabIndex: tool === x.id || tool === null && i === 0 ? 0 : -1,
-										className: "ps-chip",
-										onClick: () => openTool(x.id, text),
-										onKeyDown: (e) => {
-											const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-											if (d) {
-												e.preventDefault();
-												chipRefs.current[(i + d + TOOLS.length) % TOOLS.length]?.focus();
-											}
-										},
-										children: [
-											/* @__PURE__ */ jsx(Icon, {
-												size: 16,
-												color: tool === x.id ? C.onYellow : C.yellow,
-												"aria-hidden": true,
-												"data-testid": `chip-icon-${x.id}`
-											}),
-											" ",
-											t(x.key)
-										]
-									}, x.id);
-								})
+							status?.signedIn && /* @__PURE__ */ jsx(DraftsSection, {
+								t,
+								studio,
+								refreshKey: galleryKey + draftsKey,
+								retryMs: mediaRetryMs
 							}),
-							pickHint && /* @__PURE__ */ jsx("div", {
-								style: { marginTop: 8 },
-								children: /* @__PURE__ */ jsx(Notice, {
-									tone: "info",
-									children: t("bar.pickTool")
-								})
+							/* @__PURE__ */ jsx(Gallery, {
+								t,
+								studio,
+								refreshKey: galleryKey,
+								signedIn: !!status?.signedIn,
+								retryMs: mediaRetryMs
 							})
 						]
-					}),
-					tool && /* @__PURE__ */ jsxs("section", {
-						ref: panelRef,
-						tabIndex: -1,
-						"aria-labelledby": "ps-panel-h",
-						style: SECTION,
-						"data-testid": `panel-${tool}`,
-						children: [
-							/* @__PURE__ */ jsxs("div", {
-								style: {
-									display: "flex",
-									alignItems: "center",
-									gap: 8,
-									marginBottom: 10
-								},
-								children: [/* @__PURE__ */ jsx("h2", {
-									id: "ps-panel-h",
-									style: {
-										margin: 0,
-										fontSize: 18,
-										flex: 1
-									},
-									children: t(TOOLS.find((x) => x.id === tool).key)
-								}), /* @__PURE__ */ jsx("button", {
-									type: "button",
-									className: "ps-btn",
-									onClick: () => setTool(null),
-									"aria-label": t("panel.close"),
-									children: /* @__PURE__ */ jsx(X, {
-										size: 16,
-										"aria-hidden": true
-									})
-								})]
-							}),
-							tool === "restore" && /* @__PURE__ */ jsx(RestorePanel, {
-								ctx,
-								initialPrompt: panelPrompt
-							}),
-							tool === "video" && /* @__PURE__ */ jsx(VideoPanel, {
-								ctx,
-								initialPrompt: panelPrompt,
-								hints
-							}),
-							tool === "telenovela" && /* @__PURE__ */ jsx(TelenovelaPanel, {
-								ctx,
-								initialPrompt: panelPrompt
-							}),
-							tool === "skills" && /* @__PURE__ */ jsx(SkillsPanel, { ctx }),
-							tool === "brandkit" && /* @__PURE__ */ jsx(BrandKitPanel, {
-								ctx,
-								onSaved: setBrandSuffix
-							}),
-							tool === "plan" && /* @__PURE__ */ jsx(PlanPanel, {
-								ctx,
-								initialPrompt: panelPrompt,
-								onDraftsChanged: bumpDrafts
-							}),
-							tool === "archive" && /* @__PURE__ */ jsx(ArchivePanel, { ctx }),
-							tool === "room" && /* @__PURE__ */ jsx(RoomPanel, { ctx }),
-							tool === "schedules" && /* @__PURE__ */ jsx(SchedulesPanel, {
-								ctx,
-								lang,
-								initialPrompt: panelPrompt,
-								hints
-							})
-						]
-					}),
-					jobs.length > 0 && /* @__PURE__ */ jsx(JobsStrip, {
-						t,
-						jobs
-					}),
-					status?.signedIn && /* @__PURE__ */ jsx(DraftsSection, {
-						t,
-						studio,
-						refreshKey: galleryKey + draftsKey,
-						retryMs: mediaRetryMs
-					}),
-					/* @__PURE__ */ jsx(Gallery, {
-						t,
-						studio,
-						refreshKey: galleryKey,
-						signedIn: !!status?.signedIn,
-						retryMs: mediaRetryMs
 					})
 				]
-			})
-		]
+			})]
+		})
 	});
 }
 function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
@@ -11799,6 +12709,7 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
 				className: "ps-btn",
 				onClick: onClose,
 				"aria-label": t("settings.close"),
+				"data-testid": "settings-close",
 				children: /* @__PURE__ */ jsx(X, {
 					size: 16,
 					"aria-hidden": true
@@ -11835,6 +12746,18 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
 				}),
 				status.signedIn ? /* @__PURE__ */ jsxs(Fragment, { children: [
 					/* @__PURE__ */ jsx("p", { children: t("header.signedInAs", { name: status.username ?? "" }) }),
+					/* @__PURE__ */ jsx("p", {
+						style: {
+							color: C.muted,
+							fontSize: 13,
+							margin: "0 0 8px"
+						},
+						children: t("portal.hint")
+					}),
+					/* @__PURE__ */ jsx("div", {
+						style: { marginBottom: 12 },
+						children: /* @__PURE__ */ jsx(BuyButtons, { where: "settings" })
+					}),
 					status.welcome && /* @__PURE__ */ jsx("div", {
 						style: { marginBottom: 10 },
 						"data-testid": "signup-welcome",
@@ -11981,6 +12904,40 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
 							}, l))
 						})
 					})
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					style: { marginTop: 16 },
+					"data-testid": "settings-appearance",
+					children: [
+						/* @__PURE__ */ jsx("h3", {
+							style: {
+								margin: "0 0 8px",
+								fontSize: 15
+							},
+							children: t("settings.appearance")
+						}),
+						/* @__PURE__ */ jsxs("label", {
+							className: "ps-switch",
+							children: [/* @__PURE__ */ jsx("input", {
+								type: "checkbox",
+								role: "switch",
+								"data-testid": "halloween-switch",
+								checked: status.halloween === true,
+								disabled: busy,
+								"aria-describedby": "ps-hw-hint",
+								onChange: (e) => void run(() => studio.saveSettings({ halloween: e.target.checked }))
+							}), /* @__PURE__ */ jsx("span", { children: t("settings.halloween") })]
+						}),
+						/* @__PURE__ */ jsx("p", {
+							id: "ps-hw-hint",
+							style: {
+								color: C.muted,
+								fontSize: 13,
+								margin: "6px 0 0"
+							},
+							children: t("settings.halloweenHint")
+						})
+					]
 				})
 			] }), /* @__PURE__ */ jsxs("details", {
 				open: status.mode === "key",
@@ -12111,24 +13068,25 @@ function jobLabel(t, j) {
 	return tool ? t(tool) : j.tool;
 }
 function JobsStrip({ t, jobs }) {
+	const hw = useHalloween();
 	return /* @__PURE__ */ jsxs("section", {
 		"aria-labelledby": "ps-jobs-h",
-		style: SECTION,
+		style: section(),
 		"data-testid": "jobs",
 		children: [/* @__PURE__ */ jsxs("h2", {
 			id: "ps-jobs-h",
 			style: {
 				margin: "0 0 10px",
-				fontSize: 20
+				fontSize: hw ? 20 : 16
 			},
 			children: [
-				/* @__PURE__ */ jsx(SkullIcon, {
+				hw && /* @__PURE__ */ jsx(SkullIcon, {
 					size: 22,
 					className: "ps-h-ico",
 					"aria-hidden": true
 				}),
-				t("jobs.titleHw"),
-				/* @__PURE__ */ jsx("span", {
+				hw ? t("jobs.titleHw") : t("jobs.title"),
+				hw && /* @__PURE__ */ jsx("span", {
 					className: "ps-flourish",
 					"aria-hidden": true
 				})
@@ -12162,7 +13120,7 @@ function JobsStrip({ t, jobs }) {
 								alignItems: "center"
 							},
 							children: [
-								/* @__PURE__ */ jsx("span", {
+								hw && /* @__PURE__ */ jsx("span", {
 									className: "ps-job-thumb",
 									"aria-hidden": true,
 									children: /* @__PURE__ */ jsx(PictureIcon, { size: 18 })
@@ -12192,12 +13150,20 @@ function JobsStrip({ t, jobs }) {
 								"· ",
 								i.name,
 								": ",
-								errorText(t, i.error.code, i.error.message)
+								/* @__PURE__ */ jsx(ErrorText, {
+									t,
+									code: i.error.code,
+									message: i.error.message
+								})
 							] }, i.photoId))]
 						}),
 						j.error && !j.batch && /* @__PURE__ */ jsx("div", {
 							style: { color: C.text },
-							children: errorText(t, j.error.code, j.error.message)
+							children: /* @__PURE__ */ jsx(ErrorText, {
+								t,
+								code: j.error.code,
+								message: j.error.message
+							})
 						})
 					]
 				}, j.id);

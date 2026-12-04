@@ -12,7 +12,7 @@ import { toStudioError, type Creation, type StudioApi } from './api'
 import { errorText, type MessageKey, type T } from './i18n'
 import { C } from './theme'
 import { Lightbox } from './lightbox'
-import { Notice, SECTION, Spinner } from './ui'
+import { Notice, section, Spinner } from './ui'
 
 const FILTERS = ['all', 'photos', 'videos', 'episodes'] as const
 const PREPARING_TRIES = 20
@@ -116,7 +116,7 @@ export function Gallery({ t, studio, refreshKey, signedIn, retryMs }: { t: T; st
   const openIndex = open ? items.findIndex((x) => x.id === open.id) : -1
   const filterKeys: Record<string, MessageKey> = { all: 'filter.all', photos: 'filter.photos', videos: 'filter.videos', episodes: 'filter.episodes' }
   return (
-    <section aria-labelledby="ps-gallery-h" style={SECTION} data-testid="gallery">
+    <section aria-labelledby="ps-gallery-h" style={section()} data-testid="gallery">
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 14 }}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <h2 id="ps-gallery-h" style={{ margin: 0, fontSize: 18 }}>{t('gallery.title')}</h2>

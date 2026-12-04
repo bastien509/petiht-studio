@@ -13,6 +13,7 @@ inclusion: always
 - `ThreadingHTTPServer` on 127.0.0.1. The gateway signs every proxied request; the backend checks it with Kiro Crew's `verify_proxy_request` (and v2 with replay cache when present), with the same documented v1 fallback as Dokiman Desk when the host module is absent.
 - The gateway proxy has a 30 s total timeout, so anything that can take longer (uploads to Petiht, paid generations, AI script writing, polling, downloads) runs as a background job; the page polls the job.
 - Petiht API: base URL `https://petiht.com/apis/php`. Headers `x-api-key`, `x-timestamp` (unix seconds), `x-signature` = hex HMAC-SHA256(key = API secret, message = timestamp), and `x-auth-token` after sign-in. Responses are `{status: "success", data, message?}` or `{status: "error", message, ...}`.
+- Petiht portal (spec `petiht-portal`): `POST studio/portal_link {to: credits|pro|topup|dashboard}` gives a one-use, 120-second link `https://petiht.com/portal/studio-login?c=…&to=…` (20 per 10 minutes, then 429); the backend opens it with the standard library's `webbrowser`. `GET packages/status` gives `is_pro` and `package_name`; `GET wallet/balance` gives `ai_gen_credits`.
 - MCP server: `backend/mcp_server.py`, newline-delimited JSON-RPC 2.0 on stdio, standard library only, sharing the `studio` package and the app data folder with the backend.
 
 ## Page

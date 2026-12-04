@@ -54,7 +54,22 @@ const jobs = [
   job({}),
   job({ id: 'job-2', tool: 'batch_restore', state: 'partly-done', active: false, price: { credits: 21, usd: 0.21, count: 3 },
     batch: { total: 3, done: 2, failed: 1, items: [{ photoId: 'a', name: 'grann.jpg', state: 'failed', error: { code: 'GENERATION_FAILED', message: '' } }] } }),
+  // Spec petiht-portal: a video that Petiht refused for lack of credits shows the buy buttons in its message.
+  job({ id: 'job-3', tool: 'video', state: 'failed', active: false, price: { credits: 57, usd: null }, error: { code: 'NOT_ENOUGH_CREDITS', message: 'Not enough video credits' } }),
 ]
+// Buy on Petiht's site (spec petiht-portal): window.__portal records the opened targets; the test sets
+// credits / pro as if the user bought them in the browser, and fail to make the next opening fail.
+const prec = ((window as unknown as { __portal: { opened: string[]; credits: number; pro: boolean; fail: string | null } }).__portal =
+  { opened: [], credits: 479, pro: false, fail: null })
+const portalApi = {
+  portal: async (to: string) => {
+    await new Promise((r) => setTimeout(r, 200))
+    if (prec.fail) { const code = prec.fail; prec.fail = null; throw new StudioError(code, 'Too many tries. Wait a few minutes.') }
+    prec.opened.push(to)
+    return { opened: true, target: to }
+  },
+  accountPlan: async () => ({ isPro: prec.pro, packageName: prec.pro ? 'Pro Monthly' : null }),
+}
 const never = () => new Promise<never>(() => {})
 const SERIES = { id: 3, title: 'Lakay Grann', setting: 'A family lakou in Jacmel, today', character_count: 2, episode_count: 2 }
 const CAST = [
@@ -251,9 +266,21 @@ const roomApi = {
 // Create a Petiht account (spec registration): Sign out lands on a local demo Petiht; "manmanjo" is taken;
 // the new account needs the emailed code 482910. window.__signup records what the page sent (passwords as "set").
 const surec = ((window as unknown as { __signup: Record<string, unknown[]> }).__signup = { signup: [], activate: [], resend: [] } as Record<string, unknown[]>)
-let current: Status = status as Status
+// Settings → Appearance: the Halloween switch is saved like the backend's settings.json, here in
+// localStorage, so a page reload is a restart that keeps the choice (spec halloween-theme HW12).
+const HW_KEY = 'ps-harness-halloween'
+const savedLook = () => localStorage.getItem(HW_KEY) === 'on'
+let current: Status = { ...(status as Status), halloween: savedLook() }
+const settingsApi = {
+  saveSettings: async (s: { halloween?: boolean }) => {
+    await new Promise((r) => setTimeout(r, 120))
+    if (typeof s.halloween === 'boolean') localStorage.setItem(HW_KEY, s.halloween ? 'on' : 'off')
+    current = { ...current, halloween: savedLook() }
+    return current
+  },
+}
 const signupApi = {
-  signOut: async () => (current = { ...(status as Status), signedIn: false, username: null, demo: true, activationPending: false }),
+  signOut: async () => (current = { ...(status as Status), halloween: savedLook(), signedIn: false, username: null, demo: true, activationPending: false }),
   signUp: async (f: SignUpForm) => {
     surec.signup!.push({ ...f, password: f.password ? 'set' : '', passwordConfirm: f.passwordConfirm ? 'set' : '' })
     await new Promise((r) => setTimeout(r, 300))
@@ -264,7 +291,7 @@ const signupApi = {
   activate: async (code: string) => {
     surec.activate!.push(code)
     if (code !== '482910') throw new StudioError('ACTIVATION_REFUSED', 'Invalid verification code', { field: 'code' })
-    current = { ...(status as Status), signedIn: true, username: 'tijan.lakay', demo: true, activationPending: false }
+    current = { ...(status as Status), halloween: savedLook(), signedIn: true, username: 'tijan.lakay', demo: true, activationPending: false }
     return { ...current, welcome: true }
   },
   resendActivation: async () => (surec.resend!.push(1), { ...current, resent: true }),
@@ -281,7 +308,9 @@ const route = async (text: string) => {
 const fake = {
   status: async () => current,
   ...signupApi,
-  credits: async () => ({ videoCredits: 479, username: 'manmanjo' }),
+  ...settingsApi,
+  credits: async () => ({ credits: prec.credits, videoCredits: prec.credits, username: 'manmanjo' }),
+  ...portalApi,
   jobs: async () => ({ jobs }),
   brandkit: async () => ({ brandkit: { name: 'Boutik Lakay', slogan: 'Bèl kalite', style: 'bright', colors: ['#00209F', '#F5C518'], hasLogo: false }, suffix: 'Brand: Boutik Lakay.' }),
   route,
@@ -318,7 +347,7 @@ const fake = {
   tnSeriesGet: async () => ({ series: SERIES, characters: CAST, episodes: EPISODES }),
   tnEpisodeNew: async () => ({ episode: EPISODES[1] }),
   tnEpisodeSave: async () => ({ episode: EPISODES[1] }),
-  saveSettings: never, forgetKeys: never, signIn: never, twoFactor: never,
+  forgetKeys: never, signIn: never, twoFactor: never,
   keepCopy: never, deleteLocal: never, saveBrandkit: never, logoUrl: never,
   tnSeriesSave: never, tnSeriesDelete: never, tnCharacterSave: never, tnCharacterDelete: never,
   ...contentCrew,
@@ -328,4 +357,4 @@ const fake = {
 } as unknown as StudioApi
 
 // pollMs 900: the active job makes the page poll; the test checks the gallery does not reload with it.
-createRoot(document.getElementById('app')!).render(<StudioPage studio={fake} initialTool="restore" pollMs={900} mediaRetryMs={150} />)
+createRoot(document.getElementById('app')!).render(<StudioPage studio={fake} initialTool="restore" pollMs={900} mediaRetryMs={150} portalEveryMs={4000} />)

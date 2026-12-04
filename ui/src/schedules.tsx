@@ -4,9 +4,10 @@
  * this week's credits; Pause/Resume, Run now (its own price confirmation) and Delete (rule 11).
  */
 import { CalendarClock, Pause, Play, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toStudioError, type Lang, type Schedule, type ScheduleInput, type ScheduleRun } from './api'
-import { errorText, type MessageKey } from './i18n'
+import { type MessageKey } from './i18n'
+import { errorNode } from './portal'
 import type { Ctx } from './panels'
 import { C } from './theme'
 import { ChoiceCards, credits, Field, Notice, PriceCard, Spinner, Toggle } from './ui'
@@ -42,7 +43,7 @@ export function SchedulesPanel({ ctx, lang, initialPrompt = '', hints = {} }: { 
   useEffect(() => {
     if (initialPrompt) setAdding(true)
   }, [initialPrompt])
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'info'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'info'; text: ReactNode } | null>(null)
   const load = useCallback(async () => {
     try {
       const d = await studio.schedules()
@@ -51,7 +52,7 @@ export function SchedulesPanel({ ctx, lang, initialPrompt = '', hints = {} }: { 
       if (d.schedules.length === 0) setAdding(true)
     } catch (e) {
       const err = toStudioError(e)
-      setMsg({ tone: 'warn', text: errorText(t, err.code, err.message) })
+      setMsg({ tone: 'warn', text: errorNode(t, err.code, err.message) })
     }
   }, [studio, t])
   useEffect(() => {
@@ -118,7 +119,7 @@ function ScheduleForm({ ctx, onSaved, onCancel, initialPrompt = '', hints = {} }
   const [loading, setLoading] = useState(false)
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ReactNode>(null)
   const set = (p: Partial<ScheduleInput>) => {
     setAsking(false)
     setF((x) => ({ ...x, ...p }))
@@ -135,7 +136,7 @@ function ScheduleForm({ ctx, onSaved, onCancel, initialPrompt = '', hints = {} }
       })
       .catch((e) => {
         const err = toStudioError(e)
-        setError(errorText(t, err.code, err.message))
+        setError(errorNode(t, err.code, err.message))
       })
       .finally(() => setLoading(false))
   }, [priceKey, studio]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -158,7 +159,7 @@ function ScheduleForm({ ctx, onSaved, onCancel, initialPrompt = '', hints = {} }
           ? err.extra.which === 'run'
             ? t('sched.capRunLow', { price: credits(Number(err.extra.price)) })
             : t('sched.capWeekLow')
-          : errorText(t, err.code, err.message),
+          : errorNode(t, err.code, err.message),
       )
     } finally {
       setBusy(false)
@@ -247,10 +248,10 @@ function ScheduleCard({ ctx, lang, s, onChanged }: { ctx: Ctx; lang: Lang; s: Sc
   const { t, studio } = ctx
   const [ask, setAsk] = useState<null | { kind: 'run'; price: number } | { kind: 'delete' }>(null)
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: ReactNode } | null>(null)
   const fail = (e: unknown) => {
     const err = toStudioError(e)
-    setMsg({ tone: 'warn', text: errorText(t, err.code, err.message) })
+    setMsg({ tone: 'warn', text: errorNode(t, err.code, err.message) })
     return err
   }
   const act = async (f: () => Promise<unknown>) => {

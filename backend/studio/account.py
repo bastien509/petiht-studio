@@ -71,6 +71,7 @@ class Account:
             "username": c.get("username") if c.get("token") else None,
             "baseUrl": s["baseUrl"],
             "language": s["language"],
+            "halloween": s["halloween"],
             "twoFactorPending": {"method": pending["method"]} if pending else None,
         }
 
@@ -82,6 +83,7 @@ class Account:
         apiSecret: str | None = None,  # noqa: N803
         language: str | None = None,
         useAccount: bool = False,  # noqa: N803: back to the Petiht Studio bridge (no key)
+        halloween: bool | None = None,
     ) -> dict[str, Any]:
         changes: dict[str, Any] = {}
         if useAccount:
@@ -96,6 +98,10 @@ class Account:
             if language not in LANGS:
                 raise PetihtError("BAD_REQUEST", "Language must be en, ht or fr.")
             changes["language"] = language
+        if halloween is not None:
+            if not isinstance(halloween, bool):
+                raise PetihtError("BAD_REQUEST", "'halloween' must be true or false.")
+            changes["halloween"] = halloween
         if changes:
             self.store.update_settings(**changes)
         creds: dict[str, Any] = {}

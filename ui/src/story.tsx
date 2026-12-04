@@ -7,9 +7,9 @@
  * Built outside Kiro (see docs/kiro-journal.md).
  */
 import { Crown, Plus, RefreshCw, Trash2, UserRound, Zap } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toStudioError, waitJob } from './api'
-import { errorText } from './i18n'
+import { errorNode } from './portal'
 import { MakeFlow, QuickVideoPanel, type Ctx } from './panels'
 import { C } from './theme'
 import { ChoiceCards, DropZone, Field, Notice, Spinner, Toggle } from './ui'
@@ -47,7 +47,7 @@ export function StoryPanel({ ctx, initialPrompt, hints }: { ctx: Ctx; initialPro
   const [files, setFiles] = useState<File[]>([])
   const [imageUrl, setImageUrl] = useState('')
   const [analyzing, setAnalyzing] = useState(false)
-  const [analyzeError, setAnalyzeError] = useState<string | null>(null)
+  const [analyzeError, setAnalyzeError] = useState<ReactNode>(null)
   const [scene, setScene] = useState('')
   const [environment, setEnvironment] = useState('')
   const [cast, setCast] = useState<Person[]>([])
@@ -70,7 +70,7 @@ export function StoryPanel({ ctx, initialPrompt, hints }: { ctx: Ctx; initialPro
       const done = await waitJob(studio, job.id)
       if (mine !== run.current) return
       if (done.state !== 'done') {
-        setAnalyzeError(errorText(t, done.error?.code ?? 'ERROR', done.error?.message ?? ''))
+        setAnalyzeError(errorNode(t, done.error?.code ?? 'ERROR', done.error?.message ?? ''))
         return
       }
       const r = done.result ?? {}
@@ -82,7 +82,7 @@ export function StoryPanel({ ctx, initialPrompt, hints }: { ctx: Ctx; initialPro
     } catch (e) {
       if (mine !== run.current) return
       const err = toStudioError(e)
-      setAnalyzeError(errorText(t, err.code, err.message))
+      setAnalyzeError(errorNode(t, err.code, err.message))
     } finally {
       if (mine === run.current) setAnalyzing(false)
     }

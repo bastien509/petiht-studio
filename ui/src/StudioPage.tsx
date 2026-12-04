@@ -7,30 +7,32 @@
  * (gridAutoRows: max-content), the fix Dokiman Desk found for squeezed sections.
  * Checked in a real browser by test/layout.test.mjs.
  */
-import { BookOpen, Brush, CalendarClock, CalendarDays, Clapperboard, Images, Coins, Film, LogIn, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
+import { BookOpen, Brush, CalendarClock, CalendarDays, Clapperboard, Images, Film, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { toStudioError, type Job, type Lang, type RouteResult, type Status, type StudioApi, type Tool } from './api'
 import { DraftsSection, PlanPanel } from './content'
 import { SchedulesPanel } from './schedules'
 import { ArchivePanel } from './archive'
 import { RoomPanel } from './room'
-import { ActivationForm, SignUpForm } from './signup'
+import { ActivationForm, RegisterPage, SignUpForm } from './signup'
 import { Gallery } from './gallery'
+import { BuyButtons, ErrorText, PortalProvider } from './portal'
+import { ProfileMenu, SignInButton } from './profile'
 import { errorText, LANG_NAMES, LANGS, translator, type MessageKey, type T } from './i18n'
 import { BrandKitPanel, RestorePanel, SkillsPanel, type Ctx } from './panels'
 import { VideoPanel } from './story'
 import { TelenovelaPanel } from './telenovela'
 import { LOGO_SRC } from './logo'
-import { C, STYLE_SHEET } from './theme'
+import { C, LookContext, setLook, styleSheet, useHalloween } from './theme'
 import {
-  BatIcon, CauldronIcon, GhostParticles, HALLOWEEN, HeaderBats, MoonStarIcon, PotionIcon, WandIcon,
+  BatIcon, CauldronIcon, GhostParticles, HeaderBats, MoonStarIcon, PotionIcon, WandIcon,
 } from './halloween'
 import {
   CameraIcon, ChestIcon, CrystalBallIcon, HauntedScene, LogoHat, MakeDrip, PictureIcon, QuillIcon, SkullIcon, SpellBookOpenIcon,
 } from './haunted'
-import { credits, Field, Notice, SECTION, Spinner } from './ui'
+import { credits, Field, Notice, section, Spinner } from './ui'
 
-const PAGE_STYLE = { display: 'flex', flexDirection: 'column', flex: '1 1 0%', minHeight: 0, backgroundColor: C.page } as const
+const PAGE_STYLE = { display: 'flex', flexDirection: 'column', flex: '1 1 0%', minHeight: 0 } as const
 const SCROLL_STYLE = {
   flex: '1 1 0%',
   minHeight: 0,
@@ -46,16 +48,17 @@ const SCROLL_STYLE = {
 // Lucide (everyday) and the Halloween set (halloween.tsx) both take these props.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ChipIcon = ComponentType<any>
-const TOOLS: { id: Tool; icon: ChipIcon; key: MessageKey }[] = [
-  { id: 'restore', icon: HALLOWEEN ? PotionIcon : Wand2, key: 'tool.restore' },
-  { id: 'video', icon: HALLOWEEN ? CameraIcon : Film, key: 'tool.video' },
-  { id: 'telenovela', icon: HALLOWEEN ? BatIcon : Clapperboard, key: 'tool.telenovela' },
-  { id: 'skills', icon: HALLOWEEN ? SpellBookOpenIcon : Sparkles, key: 'tool.skills' },
-  { id: 'brandkit', icon: HALLOWEEN ? CauldronIcon : Brush, key: 'tool.brandkit' },
-  { id: 'plan', icon: HALLOWEEN ? CrystalBallIcon : CalendarDays, key: 'tool.plan' },
-  { id: 'schedules', icon: HALLOWEEN ? MoonStarIcon : CalendarClock, key: 'tool.schedules' },
-  { id: 'archive', icon: HALLOWEEN ? ChestIcon : Images, key: 'tool.archive' },
-  { id: 'room', icon: HALLOWEEN ? QuillIcon : BookOpen, key: 'tool.room' },
+// Each tool's icon in Petiht's own look and in the Halloween look.
+const TOOLS: { id: Tool; icon: ChipIcon; hwIcon: ChipIcon; key: MessageKey }[] = [
+  { id: 'restore', icon: Wand2, hwIcon: PotionIcon, key: 'tool.restore' },
+  { id: 'video', icon: Film, hwIcon: CameraIcon, key: 'tool.video' },
+  { id: 'telenovela', icon: Clapperboard, hwIcon: BatIcon, key: 'tool.telenovela' },
+  { id: 'skills', icon: Sparkles, hwIcon: SpellBookOpenIcon, key: 'tool.skills' },
+  { id: 'brandkit', icon: Brush, hwIcon: CauldronIcon, key: 'tool.brandkit' },
+  { id: 'plan', icon: CalendarDays, hwIcon: CrystalBallIcon, key: 'tool.plan' },
+  { id: 'schedules', icon: CalendarClock, hwIcon: MoonStarIcon, key: 'tool.schedules' },
+  { id: 'archive', icon: Images, hwIcon: ChestIcon, key: 'tool.archive' },
+  { id: 'room', icon: BookOpen, hwIcon: QuillIcon, key: 'tool.room' },
 ]
 
 export interface PageProps {
@@ -66,9 +69,11 @@ export interface PageProps {
   pollMs?: number
   /** Test hook: how long to wait before asking again for media Petiht Studio is still fetching. */
   mediaRetryMs?: number
+  /** Test hook: how often to re-read credits and Pro after opening Petiht (15 s). */
+  portalEveryMs?: number
 }
 
-export default function StudioPage({ studio, initialLang = 'en', initialTool = null, pollMs = 2000, mediaRetryMs }: PageProps) {
+export default function StudioPage({ studio, initialLang = 'en', initialTool = null, pollMs = 2000, mediaRetryMs, portalEveryMs }: PageProps) {
   const [lang, setLang] = useState<Lang>(initialLang)
   // One function per language: a new one each render made the gallery reload every 2 s (R14.10).
   const t = useMemo(() => translator(lang), [lang])
@@ -76,6 +81,8 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
   const [balance, setBalance] = useState<number | null>(null)
   const [backendDown, setBackendDown] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [registerOpen, setRegisterOpen] = useState(false)
+  const registerRef = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
   const [route, setRoute] = useState<RouteResult | null>(null)
   const [tool, setTool] = useState<Tool | null>(initialTool)
@@ -91,6 +98,8 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
   const settingsRef = useRef<HTMLElement>(null)
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([])
 
+  // The AI credit balance (wallet/balance ai_gen_credits).
+  const readBalance = useCallback(() => studio.credits().then((c) => setBalance(c.credits ?? c.videoCredits)), [studio])
   const refreshStatus = useCallback(async () => {
     try {
       const s = await studio.status()
@@ -98,12 +107,12 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
       setLang(s.language)
       setBackendDown(false)
       if (s.signedIn) {
-        studio.credits().then((c) => setBalance(c.videoCredits)).catch(() => setBalance(null))
+        readBalance().catch(() => setBalance(null))
       } else setBalance(null)
     } catch {
       setBackendDown(true)
     }
-  }, [studio])
+  }, [studio, readBalance])
 
   useEffect(() => {
     void refreshStatus()
@@ -163,69 +172,63 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
     setJobs((j) => [job, ...j.filter((x) => x.id !== job.id)].slice(0, 8))
   }
   const ctx: Ctx = { t, studio, signedIn: !!status?.signedIn, brandSuffix, onJob }
+  const openSettings = () => {
+    setRegisterOpen(false)
+    setSettingsOpen(true)
+    setTimeout(() => settingsRef.current?.focus(), 0)
+  }
+  const signOut = () => {
+    studio.signOut().then((s) => {
+      setStatus(s)
+      setBalance(null)
+      setGalleryKey((k) => k + 1)
+      setTimeout(() => document.getElementById('ps-signin-btn')?.focus(), 0)
+    }).catch(() => undefined)
+  }
+  // Petiht's own look unless the Halloween look is on in Settings → Appearance (saved with the settings).
+  const hw = status?.halloween === true
+  setLook(hw)
   const picked = route?.tool ? t(TOOLS.find((x) => x.id === route.tool)!.key) : null
 
   return (
-    <div lang={lang} className={HALLOWEEN ? 'ps-root ps-hw' : 'ps-root'} style={PAGE_STYLE}>
-      <style>{STYLE_SHEET}</style>
-      {HALLOWEEN && <HauntedScene t={t} />}
-      {HALLOWEEN && <GhostParticles />}
+    <LookContext.Provider value={hw}>
+    <div lang={lang} className={hw ? 'ps-root ps-hw' : 'ps-root'} style={{ ...PAGE_STYLE, backgroundColor: C.page }} data-look={hw ? 'halloween' : 'petiht'}>
+      <style>{styleSheet(hw)}</style>
+      <PortalProvider t={t} studio={studio} signedIn={!!status?.signedIn} username={status?.username ?? null} balance={balance} onBalance={setBalance} everyMs={portalEveryMs}>
+      {hw && <HauntedScene t={t} />}
+      {hw && <GhostParticles />}
       <header className="ps-head" data-testid="ps-header">
-        {HALLOWEEN && <HeaderBats />}
+        {hw && <HeaderBats />}
         <div className="ps-head-brand">
-          <span className="ps-logo-wrap">
-            {HALLOWEEN && <LogoHat />}
+          {hw ? (
+            <span className="ps-logo-wrap">
+              <LogoHat />
+              <img src={LOGO_SRC} alt="" className="ps-head-logo" data-testid="ps-logo" />
+            </span>
+          ) : (
             <img src={LOGO_SRC} alt="" className="ps-head-logo" data-testid="ps-logo" />
-          </span>
+          )}
           <div style={{ minWidth: 0 }}>
             <h1 className="ps-head-title" style={{ margin: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.2 }}>{t('app.title')}</h1>
-            <div className="ps-head-tag" style={{ color: C.muted, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('app.subtitle')}</div>
+            <div className="ps-head-tag" style={{ color: C.muted, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hw ? t('app.subtitleHw') : t('app.subtitle')}</div>
           </div>
         </div>
         <div className="ps-head-tools">
-          {status?.demo && (
-            <span className="ps-pill ps-demo" data-testid="demo-banner" title={t('demo.hint')}>
-              <strong>{t('demo.label')}</strong> <span className="ps-hide-sm">{t('demo.local')}</span>
-            </span>
-          )}
-          {status?.signedIn && (
-            <span className="ps-pill ps-credits" data-testid="credits-badge" aria-label={t('header.creditsLabel', { n: balance == null ? '…' : credits(balance) })} style={{ background: C.yellow, color: C.onYellow, borderColor: C.yellow }}>
-              <span className="ps-pill-ico" style={{ background: C.onYellow, color: C.yellow }} aria-hidden>
-                <Coins size={16} />
-              </span>
-              <strong>{t('header.credits', { n: balance == null ? '…' : credits(balance) })}</strong>
-            </span>
-          )}
-          {status?.signedIn && status.username && (
-            <span className="ps-pill" aria-label={t('header.signedInAs', { name: status.username })} data-testid="ps-user">
-              <span className="ps-pill-ico" style={{ background: C.blue, color: '#fff', fontWeight: 800 }} aria-hidden>
-                {status.username.slice(0, 1).toUpperCase()}
-              </span>
-              <span className="ps-hide-sm">@{status.username}</span>
-            </span>
-          )}
-          {status && !status.signedIn && (
-            <button type="button" className="ps-btn ps-make" onClick={() => setSettingsOpen(true)}>
-              <LogIn size={16} aria-hidden /> {t('setup.signIn')}
-            </button>
-          )}
-          <button
-            type="button"
-            className="ps-btn"
-            aria-expanded={settingsOpen}
-            aria-controls="ps-settings"
-            data-testid="settings-btn"
-            onClick={() => {
-              setSettingsOpen((o) => !o)
-              setTimeout(() => settingsRef.current?.focus(), 0)
-            }}
-          >
-            <Settings size={16} color={C.yellow} aria-hidden /> <span className="ps-hide-sm">{t('header.settings')}</span>
-          </button>
+          {/* Spec profile-menu: the credit chip and one profile menu; signed out, a Sign in button. */}
+          {status?.signedIn ? (
+            <ProfileMenu t={t} username={status.username ?? ''} balance={balance} onSettings={openSettings} onSignOut={signOut} />
+          ) : status ? (
+            <SignInButton t={t} onClick={openSettings} />
+          ) : null}
         </div>
       </header>
 
       <div data-testid="ps-scroll" style={SCROLL_STYLE}>
+        {status?.demo && (
+          <div className="ps-pill ps-demo" data-testid="demo-banner" title={t('demo.hint')} style={{ justifySelf: 'start' }}>
+            <strong>{t('demo.label')}</strong> <span>{t('demo.local')}</span>
+          </div>
+        )}
         {backendDown && <Notice tone="warn">{t('err.BACKEND_UNREACHABLE')}</Notice>}
         {status && !status.configured && !settingsOpen && (
           <Notice tone="warn">
@@ -235,17 +238,41 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
             </button>
           </Notice>
         )}
-        {status && status.configured && !status.signedIn && !settingsOpen && (
+        {status && status.configured && !status.signedIn && !settingsOpen && !registerOpen && (
           <Notice tone="warn">
-            {t('err.NOT_SIGNED_IN')}{' '}
-            <button type="button" className="ps-link" onClick={() => setSettingsOpen(true)}>
-              {t('setup.signIn')}
-            </button>
+            <span data-testid="signed-out-notice">
+              {t('register.signedOut')}{' '}
+              <button type="button" className="ps-link" onClick={() => setSettingsOpen(true)}>{t('setup.signIn')}</button>
+              {' '}{t('register.or')}{' '}
+              <button type="button" className="ps-link" data-testid="notice-register" aria-controls="ps-register"
+                onClick={() => { setRegisterOpen(true); setTimeout(() => registerRef.current?.focus(), 0) }}>{t('register.create')}</button>
+            </span>
           </Notice>
+        )}
+        {registerOpen && status && !status.signedIn && (
+          <div id="ps-register" ref={registerRef} tabIndex={-1}>
+            <RegisterPage
+              t={t}
+              studio={studio}
+              status={status}
+              onStatus={(s) => {
+                setStatus(s)
+                setLang(s.language)
+                if (s.signedIn) {
+                  readBalance().catch(() => undefined)
+                  setGalleryKey((k) => k + 1)
+                  setRegisterOpen(false)
+                  setSettingsOpen(true) // the welcome message, next to the account
+                }
+              }}
+              onSignIn={() => { setRegisterOpen(false); setSettingsOpen(true); setTimeout(() => settingsRef.current?.focus(), 0) }}
+              onClose={() => setRegisterOpen(false)}
+            />
+          </div>
         )}
 
         {settingsOpen && status && (
-          <section id="ps-settings" ref={settingsRef} tabIndex={-1} aria-labelledby="ps-settings-h" style={SECTION}>
+          <section id="ps-settings" ref={settingsRef} tabIndex={-1} aria-labelledby="ps-settings-h" style={section()}>
             <SettingsPanel
               t={t}
               studio={studio}
@@ -254,7 +281,7 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
               onStatus={(s) => {
                 setStatus(s)
                 setLang(s.language)
-                if (s.signedIn) studio.credits().then((c) => setBalance(c.videoCredits)).catch(() => undefined)
+                if (s.signedIn) readBalance().catch(() => undefined)
                 setGalleryKey((k) => k + 1)
               }}
               onClose={() => setSettingsOpen(false)}
@@ -262,7 +289,7 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
           </section>
         )}
 
-        <section aria-labelledby="ps-bar-label" className="ps-bar-card" style={{ ...SECTION, padding: 16, position: 'relative', isolation: 'isolate' }} data-testid="command-bar">
+        <section aria-labelledby="ps-bar-label" className="ps-bar-card" style={{ ...section(), padding: 16, position: 'relative', isolation: 'isolate' }} data-testid="command-bar">
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -274,7 +301,7 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
               {t('bar.label')}
             </label>
             <div style={{ position: 'relative', flex: '1 1 320px', minWidth: 0 }}>
-              {HALLOWEEN ? (
+              {hw ? (
                 <WandIcon size={20} color={C.yellow} aria-hidden style={{ position: 'absolute', left: 12, top: 13 }} data-testid="bar-icon" />
               ) : (
                 <Sparkles size={20} color={C.yellow} aria-hidden style={{ position: 'absolute', left: 12, top: 12 }} />
@@ -284,16 +311,16 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
                 className="ps-input ps-bar-input"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder={HALLOWEEN ? t('bar.placeholderHw') : t('bar.label')}
+                placeholder={hw ? t('bar.placeholderHw') : t('bar.label')}
                 aria-describedby="ps-bar-picked"
                 autoComplete="off"
                 style={{ paddingLeft: 42, minHeight: 46, fontSize: 16 }}
               />
             </div>
             <button type="submit" className="ps-btn ps-make ps-bar-make" data-testid="bar-make" style={{ minHeight: 46, padding: '8px 22px' }}>
-              {HALLOWEEN && <WandIcon size={20} aria-hidden />}
+              {hw && <WandIcon size={20} aria-hidden />}
               {t('make')}
-              {HALLOWEEN && <MakeDrip />}
+              {hw && <MakeDrip />}
             </button>
           </form>
           <div id="ps-bar-picked" aria-live="polite" style={{ marginTop: 8, color: C.muted, minHeight: 21 }} data-testid="bar-picked">
@@ -308,9 +335,9 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
               t('bar.examples')
             )}
           </div>
-          <div role="radiogroup" aria-label={t('tools.label')} style={{ display: 'flex', flexWrap: 'wrap', gap: HALLOWEEN ? 6 : 8, marginTop: 10 }}>
+          <div role="radiogroup" aria-label={t('tools.label')} style={{ display: 'flex', flexWrap: 'wrap', gap: hw ? 6 : 8, marginTop: 10 }}>
             {TOOLS.map((x, i) => {
-              const Icon = x.icon
+              const Icon = hw ? x.hwIcon : x.icon
               return (
                 <button
                   key={x.id}
@@ -341,7 +368,7 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
         </section>
 
         {tool && (
-          <section ref={panelRef} tabIndex={-1} aria-labelledby="ps-panel-h" style={SECTION} data-testid={`panel-${tool}`}>
+          <section ref={panelRef} tabIndex={-1} aria-labelledby="ps-panel-h" style={section()} data-testid={`panel-${tool}`}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <h2 id="ps-panel-h" style={{ margin: 0, fontSize: 18, flex: 1 }}>
                 {t(TOOLS.find((x) => x.id === tool)!.key)}
@@ -368,7 +395,9 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
 
         <Gallery t={t} studio={studio} refreshKey={galleryKey} signedIn={!!status?.signedIn} retryMs={mediaRetryMs} />
       </div>
+      </PortalProvider>
     </div>
+    </LookContext.Provider>
   )
 }
 
@@ -406,7 +435,7 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }: { t: T; s
         <h2 id="ps-settings-h" style={{ margin: 0, fontSize: 18, flex: 1 }}>
           {t('header.settings')}
         </h2>
-        <button type="button" className="ps-btn" onClick={onClose} aria-label={t('settings.close')}>
+        <button type="button" className="ps-btn" onClick={onClose} aria-label={t('settings.close')} data-testid="settings-close">
           <X size={16} aria-hidden />
         </button>
       </div>
@@ -418,6 +447,8 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }: { t: T; s
           {status.signedIn ? (
             <>
               <p>{t('header.signedInAs', { name: status.username ?? '' })}</p>
+              <p style={{ color: C.muted, fontSize: 13, margin: '0 0 8px' }}>{t('portal.hint')}</p>
+              <div style={{ marginBottom: 12 }}><BuyButtons where="settings" /></div>
               {status.welcome && <div style={{ marginBottom: 10 }} data-testid="signup-welcome"><Notice tone="ok">{t('signup.welcome', { name: status.username ?? '' })}</Notice></div>}
               <button type="button" className="ps-btn" disabled={busy} onClick={() => void run(() => studio.signOut(), t('settings.signedOut'))}>
                 <LogOut size={16} aria-hidden /> {t('settings.signOut')}
@@ -470,6 +501,16 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }: { t: T; s
                 </select>
               )}
             </Field>
+          </div>
+          {/* Appearance (spec halloween-theme HW12): Petiht's own look by default; the Halloween look is optional. */}
+          <div style={{ marginTop: 16 }} data-testid="settings-appearance">
+            <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>{t('settings.appearance')}</h3>
+            <label className="ps-switch">
+              <input type="checkbox" role="switch" data-testid="halloween-switch" checked={status.halloween === true} disabled={busy}
+                aria-describedby="ps-hw-hint" onChange={(e) => void run(() => studio.saveSettings({ halloween: e.target.checked }))} />
+              <span>{t('settings.halloween')}</span>
+            </label>
+            <p id="ps-hw-hint" style={{ color: C.muted, fontSize: 13, margin: '6px 0 0' }}>{t('settings.halloweenHint')}</p>
           </div>
         </div>
         <details open={status.mode === 'key'} data-testid="settings-advanced">
@@ -533,12 +574,13 @@ function jobLabel(t: T, j: Job): string {
 }
 
 function JobsStrip({ t, jobs }: { t: T; jobs: Job[] }) {
+  const hw = useHalloween()
   return (
-    <section aria-labelledby="ps-jobs-h" style={SECTION} data-testid="jobs">
-      <h2 id="ps-jobs-h" style={{ margin: '0 0 10px', fontSize: HALLOWEEN ? 20 : 16 }}>
-        {HALLOWEEN && <SkullIcon size={22} className="ps-h-ico" aria-hidden />}
-        {HALLOWEEN ? t('jobs.titleHw') : t('jobs.title')}
-        {HALLOWEEN && <span className="ps-flourish" aria-hidden />}
+    <section aria-labelledby="ps-jobs-h" style={section()} data-testid="jobs">
+      <h2 id="ps-jobs-h" style={{ margin: '0 0 10px', fontSize: hw ? 20 : 16 }}>
+        {hw && <SkullIcon size={22} className="ps-h-ico" aria-hidden />}
+        {hw ? t('jobs.titleHw') : t('jobs.title')}
+        {hw && <span className="ps-flourish" aria-hidden />}
       </h2>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }} aria-live="polite">
         {jobs.map((j) => {
@@ -546,7 +588,7 @@ function JobsStrip({ t, jobs }: { t: T; jobs: Job[] }) {
           return (
             <li key={j.id} className="ps-job-row" style={{ background: C.panel2, borderRadius: 10, padding: '8px 12px', display: 'grid', gap: 4 }}>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                {HALLOWEEN && <span className="ps-job-thumb" aria-hidden><PictureIcon size={18} /></span>}
+                {hw && <span className="ps-job-thumb" aria-hidden><PictureIcon size={18} /></span>}
                 <strong>{jobLabel(t, j)}</strong>
                 <span style={{ color: j.state === 'done' ? C.ok : j.active ? C.yellow : C.muted }}>
                   {j.active ? <Spinner label={t(stateKey)} /> : t(stateKey)}
@@ -558,11 +600,11 @@ function JobsStrip({ t, jobs }: { t: T; jobs: Job[] }) {
                 <div style={{ color: C.muted }}>
                   {t('jobs.batch', { done: j.batch.done, failed: j.batch.failed, total: j.batch.total })}
                   {j.batch.items.filter((i) => i.error).map((i) => (
-                    <div key={i.photoId}>· {i.name}: {errorText(t, i.error!.code, i.error!.message)}</div>
+                    <div key={i.photoId}>· {i.name}: <ErrorText t={t} code={i.error!.code} message={i.error!.message} /></div>
                   ))}
                 </div>
               )}
-              {j.error && !j.batch && <div style={{ color: C.text }}>{errorText(t, j.error.code, j.error.message)}</div>}
+              {j.error && !j.batch && <div style={{ color: C.text }}><ErrorText t={t} code={j.error.code} message={j.error.message} /></div>}
             </li>
           )
         })}

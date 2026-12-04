@@ -4,6 +4,12 @@
 
 | Date | What | Details |
 |---|---|---|
+| 4 Dec 2026 | **Live in Petiht Studio: create your Petiht account, then buy AI credits or a Pro plan, without leaving Kiro Crew.** A new user signs up in the app ("Join Petiht") and lands signed in. From the profile menu or Settings, Buy AI credits, Get Pro and Add money open Petiht's own secure page in the browser, already signed in; payment happens on petiht.com, and the new credits and Pro plan show up in the app. Real screenshots below. | [registration](.kiro/specs/registration/) · [petiht-portal](.kiro/specs/petiht-portal/) · [profile-menu](.kiro/specs/profile-menu/) · [journal step 39](docs/kiro-journal.md) |
+| 4 Dec 2026 | **A simpler header with one profile menu**: the header has only the Petiht logo and tagline, the credit balance and your profile button (avatar with a crown when you are Pro, @username, a small arrow). The profile menu shows your credits and plan, then Buy AI credits, Wallet · Add money, Get Pro (Manage Pro when you are Pro), Settings and Sign out. Keyboard: Enter, Space or Arrow Down opens it, the arrows, Home and End move, Esc closes it. Signed out, the button is "Sign in". | [spec](.kiro/specs/profile-menu/) · [journal step 38](docs/kiro-journal.md) · `ui/src/profile.tsx` |
+| 4 Dec 2026 | **Petiht's own look is back as the default; the Halloween look is an option in Settings (off by default)**. Petiht Studio is Petiht's desktop app, so its users see Petiht's look first: the Petiht palette, the logo and the tagline "Turn your wildest ideas into creative magic.", plain titles and the usual icons. Settings → Appearance → **Halloween look** turns the haunted night design on; the choice is saved for the next start. | [spec](.kiro/specs/halloween-theme/) · [journal step 37](docs/kiro-journal.md) · `ui/src/theme.ts`, `ui/src/StudioPage.tsx` |
+| 4 Dec 2026 | **Buy AI credits, Get Pro, Add money on petiht.com**: buttons by the credit balance, in Settings → Petiht account, and inside the "Not enough Petiht credits" and "Pro members" messages. Each click opens the Petiht portal in your browser, already signed in: press "Continue as @username" and pay there. Payment stays on petiht.com. When you come back, the app shows "+N credits added" or "You're Pro now" with your plan, and a Pro badge by your name. | [spec](.kiro/specs/petiht-portal/) · [journal step 36](docs/kiro-journal.md) · `backend/studio/portal.py`, `ui/src/portal.tsx` |
+| 4 Dec 2026 | **Preview above the header**: the large photo and video preview is no longer covered by the app header, so its Close, Download and Open folder buttons can be clicked. | [journal step 35](docs/kiro-journal.md) · `ui/src/theme.ts` |
+| 4 Dec 2026 | **Register button and register page**: a gold Register button next to Settings replaces Sign in while you are signed out. It opens a register page with a welcome side ("Join Petiht" and what an account gives you) and the sign-up form, or the emailed-code step. "Already have an account? Sign in" opens Settings. The signed-out notice offers both. | [spec](.kiro/specs/registration/) · [journal step 34](docs/kiro-journal.md) · `ui/src/signup.tsx` |
 | 4 Dec 2026 | **Sign-up live on petiht.com**: "Create a Petiht account" now creates the account through the Petiht Studio bridge and signs the user in at once. The bridge's answers each have their place on the form: Petiht's checks under their field, its per-network limit and other refusals on the form. Checked live without creating an account: username "a" shows Petiht's message under Username; a wrong password shows "The password you entered is incorrect". | [spec](.kiro/specs/registration/) · [journal step 33](docs/kiro-journal.md) |
 | 4 Dec 2026 | **Create a Petiht account from the app**: "Create a Petiht account" under Sign in, a form with the Terms and Privacy links, Petiht's own message next to the right field, a step for the emailed code with Resend, a 2-second cooldown. | [spec](.kiro/specs/registration/) · [journal steps 30-32](docs/kiro-journal.md) · `backend/studio/account.py`, `ui/src/signup.tsx` |
 | 4 Dec 2026 | **New demo video link**: https://www.youtube.com/watch?v=vJ-Pf7G1BoQ | README demo row and thumbnail link |
@@ -16,7 +22,29 @@
 | 3 Dec 2026 | **Scheduled drops**: schedules with Petiht's price and caps per run and per week, on Kiro Crew's scheduler, bell notes to the phone. | [spec](.kiro/specs/scheduled-drops/) · journal steps 18-19 |
 | 3 Dec 2026 | **Content Crew**: a week plan with one confirmed total, post drafts posted only after your preview, the Content Crew agent. | [spec](.kiro/specs/content-crew/) · journal steps 13-17 |
 
-![The haunted night design: header with moon and haunted house, command bar, the Telenovela panel, the scene around the page](docs/img/stub-host-video-panel.png)
+## New: join Petiht and buy credits or Pro, right inside Petiht Studio
+
+Anyone with Kiro Crew can now start with Petiht from the desktop, no phone needed:
+
+1. **Create a Petiht account in the app.** Open Petiht Studio and press *create an account* (or **Sign in → Create a Petiht account**). Username, email, password, the Terms box, and **Create my account**: the account is made on petiht.com and you are signed in at once. The same account works in the Petiht phone app.
+2. **Buy AI credits or a Pro plan.** Click the credit balance or your name at the top right, then **Buy AI credits**, **Wallet · Add money** or **Get Pro** (the same buttons are in **Settings → Petiht account**). Petiht's own page opens in your browser, already signed in: press *Continue as @username* and pay there. Petiht Studio never takes payment or card details.
+3. **Use them in the app.** Back in Petiht Studio, the new balance appears by itself ("+N credits added"), Pro shows as a crown on your avatar, and every tool (Restore, Video, Telenovela, Skills, Plan, Schedules, Family Archive, Writers' Room) can use them. Petiht shows its price before anything is spent.
+
+| Create a Petiht account in the app | Buy credits or Pro from Settings | Petiht opened in the browser; the credits update when you come back |
+|---|---|---|
+| ![Join Petiht: the Create a Petiht account form in Petiht Studio, in Kiro Crew](docs/img/app-create-account.png) | ![Settings: signed in, Buy AI credits, Get Pro and Add money, the Halloween look switch off](docs/img/app-buy-settings.png) | ![The note "Petiht opened in your browser. Press Continue as @demon5, then finish there", with the jobs and the gallery](docs/img/app-buy-opened.png) |
+
+*Real screenshots of Petiht Studio in Kiro Crew with a new Petiht account, 4 Dec 2026. The purple around the page is Kiro Crew's own window, not the app.*
+
+![Petiht Studio: the Petiht logo and tagline, the credit balance and the profile button, the command bar and the Telenovela panel](docs/img/stub-host-video-panel.png)
+
+Your account is in one menu: click your name (or the credit balance) at the top right.
+
+<img src="docs/img/stub-host-profile-menu.png" alt="The profile menu open under @manmanjo: 479 credits, Free plan, then Buy AI credits, Wallet · Add money, Get Pro, Settings and Sign out" width="420">
+
+The Halloween look is optional: **Settings → Appearance → Halloween look**, off by default.
+
+<img src="docs/img/stub-host-settings-look.png" alt="Settings: the Petiht account, Language, and Appearance with the Halloween look switch, off" width="560">
 
 
 ## From the founder
@@ -67,7 +95,7 @@ flowchart LR
   M["Petiht mobile app"] --> API
 ```
 
-### The real app, in Kiro Crew (haunted night design)
+### The real app, in Kiro Crew (with the optional Halloween look on)
 
 ![Story video in Kiro Crew: the haunted night header with the moon and haunted house, the photo with the people, scene and place written by Petiht](docs/img/app-video.png)
 
@@ -83,7 +111,7 @@ flowchart LR
 |---|---|
 | ![Family Archive: drop a folder of old photos](docs/img/app-family-archive.png) | ![Skills with a photo and Petiht's price of 63 credits](docs/img/app-skills.png) |
 
-*Real screenshots of Petiht Studio running in Kiro Crew with a Petiht account, 4 Dec 2026. The purple around the page is Kiro Crew's own sidebar, not the app.*
+*Real screenshots of Petiht Studio running in Kiro Crew with a Petiht account, 4 Dec 2026, taken with the Halloween look switched on in Settings. The app opens with Petiht's own look (the screenshot at the top). The purple around the page is Kiro Crew's own sidebar, not the app.*
 
 ## Who it is for
 
@@ -105,7 +133,7 @@ Small creators, shops and families in Haiti and the diaspora already use **Petih
 | **Gallery** | Local copies plus your Petiht gallery, newest first, filters, previews, a large viewer, download, open folder. |
 | **Agents (MCP)** | 17 tools for Kiro Crew agents (below). Paid tools need `confirm_price` or `confirm_total` equal to what Petiht returned. |
 | **Three languages** | English (default), Kreyòl, French. |
-| **Halloween look** | Slow ghosts and candle embers drifting over the page, a Halloween icon set drawn in the app (potion, ghost, bat, cauldron, witch hat, jack-o'-lantern, moon, memorial candle, spell book, wand), bats in the header, a cobweb on the command bar. Decorative only: hidden from screen readers, never in the way of a click, off when the system asks for reduced motion, and still the Haiti palette. `HALLOWEEN = false` in `ui/src/halloween.tsx` brings back the everyday look. |
+| **Halloween look (optional)** | Off by default: the app opens with Petiht's own look. **Settings → Appearance → Halloween look** turns on a haunted night scene, slow ghosts and candle embers drifting over the page, a Halloween icon set drawn in the app (potion, ghost, bat, cauldron, witch hat, jack-o'-lantern, moon, memorial candle, spell book, wand), bats in the header, a cobweb on the command bar. Decorative only: hidden from screen readers, never in the way of a click, off when the system asks for reduced motion, and still the Haiti palette. The choice is saved with the app's settings. |
 
 ## Credits belong to Petiht
 
@@ -201,13 +229,13 @@ Then open the Kiro Crew dashboard, **trust** and **enable** "Petiht Studio". Aft
 
 Optional helpers, detected at run time: **Pillow** (bundled with Kiro Crew's Python) makes previews, re-encodes share-page photos and reads photo dates; **`ffmpeg`** on PATH gives videos a poster frame.
 
-**No Petiht account yet?** Any Kiro Crew user can join from inside the app: **Settings → Petiht account → Create a Petiht account**. Choose a username, give your email and a password, tick "I agree to the Petiht Terms and Privacy Policy", and press **Create my account**. The account is made on petiht.com and you land signed in, with your credit balance in the top bar. If Petiht's username, email or password check says no, its message shows under that field. The password is sent once to Petiht and never stored by Petiht Studio.
+**No Petiht account yet?** Any Kiro Crew user can join from inside the app: **Sign in (top right) → Create a Petiht account**. Choose a username, give your email and a password, tick "I agree to the Petiht Terms and Privacy Policy", and press **Create my account**. The account is made on petiht.com and you land signed in, with your credit balance at the top right. If Petiht's username, email or password check says no, its message shows under that field. The password is sent once to Petiht and never stored by Petiht Studio.
 
 ## Set up
 
 1. **Settings → Petiht account**: sign in with the **same username (or email) and password as in the Petiht app**, or **create a Petiht account** there. No API key is needed: the app talks to `petiht.com/apis/studio`, a small bridge on petiht.com that forwards only the endpoints this app uses and signs them on the server, so the system key never leaves petiht.com. Two-factor is supported. Your password is sent once to Petiht and never stored; only the login token is kept, in the app's masked `data/credentials/` folder.
 2. *(Petiht developers only)* **Settings → Advanced**: the direct API (`https://petiht.com/apis/php`) with an API key and secret, write-only fields.
-3. The header shows your video credits. Type what you want to make.
+3. The top right shows your credits and your profile menu (Buy AI credits, Wallet · Add money, Get Pro, Settings, Sign out). Type what you want to make.
 
 ## MCP tools for Kiro Crew agents
 
@@ -234,7 +262,8 @@ A paid tool called without its confirmation spends nothing and returns Petiht's 
 | Secrets never reach the page, the logs or error text | The page only learns `configured` and `signedIn`. Tested over HTTP and in the smoke run. The app secret (`KIROCREW_PROXY_SECRET`) is sent only as `X-App-Secret` to the proven loopback gateway's token route, never in a body, query or log. |
 | The password is never stored | Sent once to `auth/signin` and dropped. |
 | All Petiht calls go through the backend | The page talks only to `/apps/petiht-studio/api/*`; media comes as blob URLs. |
-| Gateway signature | Every route except `/health` checks `X-KiroCrew-Proxy` with Kiro Crew's own `verify_proxy_request`. Tested on each of the 79 signed routes. |
+| Gateway signature | Every route except `/health` checks `X-KiroCrew-Proxy` with Kiro Crew's own `verify_proxy_request`. Tested on each of the 81 signed routes. |
+| Payment stays on petiht.com | Buy AI credits, Get Pro and Add money ask Petiht for a new one-time link on every click and open it in your browser, only if it is `https://petiht.com/portal/studio-login`. The link is never logged, stored or sent to the page. The app takes no payment and shows no prices of its own. |
 | Only Petiht | https on `petiht.com` or a subdomain (loopback for tests). Media only from Petiht hosts, size-capped. |
 | Input checks | Body caps, photo type by magic bytes, enums, @Tags as Petiht makes them, files served only from `data/`. |
 
@@ -242,10 +271,10 @@ A paid tool called without its confirmation spends nothing and returns Petiht's 
 
 | Suite | Result (4 Dec 2026, this machine) |
 |---|---|
-| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test; run in five groups) | **417 passed, 3 failed**. The 3 are the no-purple pixel check on the real dashboard screenshots `app-home-drafts.png`, `app-skills.png` and `app-video.png`: after cropping out Kiro Crew's own top bar and sidebar, the pixels left are in users' photos shown in the app (6, 9 and 57 pixels of skin and clothing tones), not in the app's colours. |
+| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test; run in five groups) | **463 passed, 3 failed**. The 3 are the no-purple pixel check on the real dashboard screenshots `app-home-drafts.png`, `app-skills.png` and `app-video.png`: after cropping out Kiro Crew's own top bar and sidebar, the pixels left are in users' photos shown in the app (6, 9 and 57 pixels of skin and clothing tones), not in the app's colours. |
 | `pytest tests -q -m "not browser"` (the save hook's command) | the same, without the browser test |
-| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 417 kB, host modules only |
-| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **145 checks** (with the Halloween particles on screen): layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page), and the Halloween look (particles hidden from screen readers, never taking a click, gone with reduced motion; the icon set; no purple), and creating an account (the link, the form and its Terms/Privacy links, field messages, Petiht's message under the username, passwords cleared, the cooldown, the code step, welcome and credits) |
+| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 456 kB, host modules only |
+| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **194 checks**, in both looks (Petiht's own look by default; the Halloween look switched on in Settings, then off, and kept after a restart), including the profile menu (only the logo, credit chip and profile button in the header; the menu by click, by the credit chip and by keyboard; its 5 items in order; Esc, Tab and a click outside; focus back; Manage Pro while Pro; Sign in when signed out; a 360 px window): layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page), and the Halloween look (particles hidden from screen readers, never taking a click, gone with reduced motion; the icon set; no purple), and creating an account (the link, the form and its Terms/Privacy links, field messages, Petiht's message under the username, passwords cleared, the cooldown, the code step, welcome and credits; the Register button next to Settings and the register page), and buying on petiht.com (the buttons in the top bar, Settings and the not-enough-credits message, one opening per click, "+100 credits added" on focus, "You're Pro now" and the Pro badge from the 15-second re-read, "Too many tries" with a 2-second wait) |
 | `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 | passed |
 | The petiht.com bridge (`community2/tests_local/studio_bridge_test.php`, two local PHP servers) | **30 checks passed**; live: allow-list (404), sign-in required (401), signature accepted by Petiht, sign-up open (username "a" → `username_invalid`), wrong password → `wrong_password` |
 | Kiro Crew's own checks | `AppManifest.validate`: no errors; `kirocrew agent validate`: 0 problems for 4 agents; cron script scanner: accepted |
@@ -280,7 +309,7 @@ backend/studio/         Petiht client, data folder, account, routing, prices, jo
 ui/                     the dashboard page (React + Kiro Crew SDK) -> ui/dist/index.mjs; ui/test: the browser test
 tests/                  pytest suite
 tools/                  smoke run on Kiro Crew's Python, icon generator
-.kiro/                  steering, specs (petiht-studio, content-crew, scheduled-drops, family-archive, writers-room, halloween-theme, registration), the save hook
+.kiro/                  steering, specs (petiht-studio, content-crew, scheduled-drops, family-archive, writers-room, halloween-theme, registration, petiht-portal), the save hook
 docs/                   build journal, screenshots, next-features.md
 ```
 

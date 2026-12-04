@@ -1,8 +1,9 @@
 /** The tool panels. Every paid panel uses MakeFlow: Petiht's price, then Confirm, then the job. */
 import { Plus, Save, Wand2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toStudioError, waitJob, type BrandKit, type Character, type Episode, type Job, type Quote, type Series, type Skill, type StudioApi } from './api'
-import { errorText, type T } from './i18n'
+import { type T } from './i18n'
+import { errorNode } from './portal'
 import { C } from './theme'
 import { ChoiceCards, credits, DropZone, Field, Notice, PriceCard, PromptBox, Spinner, Toggle } from './ui'
 
@@ -51,7 +52,7 @@ export function MakeFlow({
   const [loading, setLoading] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ReactNode>(null)
   const optKey = JSON.stringify(options)
 
   const load = useCallback(async () => {
@@ -63,7 +64,7 @@ export function MakeFlow({
       return q
     } catch (e) {
       const err = toStudioError(e)
-      setError(errorText(t, err.code, err.message))
+      setError(errorNode(t, err.code, err.message))
       setQuote(null)
       return null
     } finally {
@@ -91,7 +92,7 @@ export function MakeFlow({
       if ((err.code === 'PRICE_CHANGED' || err.code === 'CONFIRM_PRICE_REQUIRED') && typeof err.extra.price === 'number') {
         setQuote({ ...(quote as Quote), credits: err.extra.price, usd: (err.extra.usd as number | null) ?? quote.usd })
       }
-      setError(errorText(t, err.code, err.message))
+      setError(errorNode(t, err.code, err.message))
     } finally {
       setBusy(false)
     }
@@ -254,7 +255,7 @@ export function SkillsPanel({ ctx }: { ctx: Ctx }) {
   const [slug, setSlug] = useState<string | null>(null)
   const [values, setValues] = useState<Record<string, string>>({})
   const [photos, setPhotos] = useState<Record<string, File[]>>({})
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ReactNode>(null)
   useEffect(() => {
     if (!ctx.signedIn) return
     studio
@@ -262,7 +263,7 @@ export function SkillsPanel({ ctx }: { ctx: Ctx }) {
       .then((d) => setSkills(d.skills))
       .catch((e) => {
         const err = toStudioError(e)
-        setError(errorText(t, err.code, err.message))
+        setError(errorNode(t, err.code, err.message))
       })
   }, [ctx.signedIn, studio, t])
   const skill = useMemo(() => skills?.find((s) => s.slug === slug) ?? null, [skills, slug])
@@ -317,7 +318,7 @@ export function BrandKitPanel({ ctx, onSaved }: { ctx: Ctx; onSaved: (suffix: st
   const [kit, setKit] = useState<BrandKit>({ name: '', slogan: '', style: '', colors: [], hasLogo: false })
   const [logo, setLogo] = useState<File[]>([])
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: ReactNode } | null>(null)
   const [suffix, setSuffix] = useState('')
   useEffect(() => {
     studio.brandkit().then((d) => { setKit(d.brandkit); setSuffix(d.suffix) }).catch(() => undefined)
@@ -345,7 +346,7 @@ export function BrandKitPanel({ ctx, onSaved }: { ctx: Ctx; onSaved: (suffix: st
       setMsg({ tone: 'ok', text: t('brand.saved') })
     } catch (e) {
       const err = toStudioError(e)
-      setMsg({ tone: 'warn', text: errorText(t, err.code, err.message) })
+      setMsg({ tone: 'warn', text: errorNode(t, err.code, err.message) })
     }
   }
   return (

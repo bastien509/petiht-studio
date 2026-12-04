@@ -19,6 +19,8 @@ export interface Status {
   username: string | null
   baseUrl: string
   language: Lang
+  /** The Halloween look, from Settings → Appearance (off by default: Petiht's own look). */
+  halloween?: boolean
   twoFactorPending: { method: string } | null
   twoFactor?: { method: string; message: string }
   /** A local demo Petiht (loopback address): the page shows the DEMO banner. */
@@ -373,6 +375,8 @@ function fileToBase64(file: Blob): Promise<string> {
   })
 }
 
+export type PortalTarget = 'credits' | 'pro' | 'topup' | 'dashboard'
+
 export function studioApi(api: AppApi) {
   const post = async <T,>(path: string, body: unknown): Promise<T> => {
     try {
@@ -413,7 +417,7 @@ export function studioApi(api: AppApi) {
   }
   return {
     status: () => get<Status>('/status'),
-    saveSettings: (s: { baseUrl?: string; apiKey?: string; apiSecret?: string; language?: Lang; useAccount?: boolean }) => post<Status>('/settings', s),
+    saveSettings: (s: { baseUrl?: string; apiKey?: string; apiSecret?: string; language?: Lang; useAccount?: boolean; halloween?: boolean }) => post<Status>('/settings', s),
     forgetKeys: () => post<Status>('/settings/forget-keys', {}),
     signIn: (usernameEmail: string, password: string) => post<Status>('/signin', { usernameEmail, password }),
     twoFactor: (code: string) => post<Status>('/signin/two-factor', { code }),
@@ -421,7 +425,10 @@ export function studioApi(api: AppApi) {
     signUp: (f: SignUpForm) => post<Status>('/signup', f),
     activate: (code: string) => post<Status>('/signup/activate', { code }),
     resendActivation: () => post<Status>('/signup/resend', {}),
-    credits: () => get<{ videoCredits: number | null; username: string | null }>('/credits'),
+    credits: () => get<{ credits?: number | null; videoCredits: number | null; username: string | null }>('/credits'),
+    // Buy on Petiht's site (spec petiht-portal): the backend opens a one-time link in the browser and never returns it.
+    portal: (to: PortalTarget) => post<{ opened: boolean; demo?: boolean; target: PortalTarget }>('/portal', { to }),
+    accountPlan: () => get<{ isPro: boolean; packageName: string | null }>('/account/plan'),
     route: (text: string) => post<RouteResult>('/route', { text }),
     addPhoto: async (file: File) => post<Photo>('/photos', { name: file.name, dataBase64: await fileToBase64(file) }),
     quote: (tool: string, options: Record<string, unknown> = {}, count = 1) => post<Quote>('/quote', { tool, options, count }),

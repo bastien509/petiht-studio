@@ -3,7 +3,7 @@
  * and the cooldown (security rule 18). Both passwords leave the page in one request and the
  * fields are cleared as it is sent (rule 15).
  */
-import { ExternalLink, MailCheck, UserPlus } from 'lucide-react'
+import { Coins, ExternalLink, MailCheck, ShieldCheck, Smartphone, Sparkles, UserPlus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toStudioError, type SignUpForm, type Status, type StudioApi } from './api'
 import { errorText, type MessageKey, type T } from './i18n'
@@ -70,7 +70,45 @@ function Under({ id, text }: { id: string; text?: string }) {
   )
 }
 
-export function SignUpForm({ t, studio, onStatus, onSignIn }: { t: T; studio: StudioApi; onStatus: (s: Status) => void; onSignIn: () => void }) {
+/** The register page (RG1.5): a welcome side and the form, or the code step when Petiht asks for it. */
+export function RegisterPage({ t, studio, status, onStatus, onSignIn, onClose }: {
+  t: T; studio: StudioApi; status: Status; onStatus: (s: Status) => void; onSignIn: () => void; onClose: () => void
+}) {
+  const perks: { icon: typeof Sparkles; key: MessageKey }[] = [
+    { icon: Smartphone, key: 'register.perk.same' },
+    { icon: Sparkles, key: 'register.perk.make' },
+    { icon: Coins, key: 'register.perk.credits' },
+    { icon: ShieldCheck, key: 'register.perk.safe' },
+  ]
+  return (
+    <section className="ps-register" aria-labelledby="ps-register-h" data-testid="register-page">
+      <div className="ps-register-hero">
+        <h2 id="ps-register-h" className="ps-register-title">{t('register.title')}</h2>
+        <p className="ps-register-lead">{t('register.lead')}</p>
+        <ul className="ps-register-perks">
+          {perks.map(({ icon: Icon, key }) => (
+            <li key={key}>
+              <span className="ps-register-ico" aria-hidden><Icon size={18} /></span>
+              <span>{t(key)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="ps-register-card">
+        <button type="button" className="ps-btn ps-icon-btn ps-register-close" onClick={onClose} aria-label={t('register.close')} data-testid="register-close">
+          <X size={16} aria-hidden />
+        </button>
+        {status.activationPending ? (
+          <ActivationForm t={t} studio={studio} onStatus={onStatus} />
+        ) : (
+          <SignUpForm t={t} studio={studio} onStatus={onStatus} onSignIn={onSignIn} heading={false} />
+        )}
+      </div>
+    </section>
+  )
+}
+
+export function SignUpForm({ t, studio, onStatus, onSignIn, heading = true }: { t: T; studio: StudioApi; onStatus: (s: Status) => void; onSignIn: () => void; heading?: boolean }) {
   const [f, setF] = useState<SignUpForm>({ username: '', email: '', password: '', passwordConfirm: '', firstName: '', lastName: '', terms: false })
   const [errors, setErrors] = useState<Errors>({})
   const { busy, waiting, run } = useCooldown()
@@ -123,8 +161,14 @@ export function SignUpForm({ t, studio, onStatus, onSignIn }: { t: T; studio: St
   )
   return (
     <form data-testid="signup-form" noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
-      <h3 style={{ marginTop: 0, fontSize: 15 }}><UserPlus size={16} color={C.yellow} aria-hidden style={{ verticalAlign: -3 }} /> {t('signup.title')}</h3>
-      <p style={{ color: C.muted, marginTop: 0, fontSize: 13 }}>{t('signup.intro')}</p>
+      {heading ? (
+        <>
+          <h3 style={{ marginTop: 0, fontSize: 15 }}><UserPlus size={16} color={C.yellow} aria-hidden style={{ verticalAlign: -3 }} /> {t('signup.title')}</h3>
+          <p style={{ color: C.muted, marginTop: 0, fontSize: 13 }}>{t('signup.intro')}</p>
+        </>
+      ) : (
+        <h3 className="ps-register-form-h">{t('signup.title')}</h3>
+      )}
       {input('username', t('signup.username'), { autoComplete: 'username', hint: t('signup.usernameHint'), maxLength: 32 })}
       {input('email', t('signup.email'), { type: 'email', autoComplete: 'email', maxLength: 200 })}
       {input('password', t('settings.password'), { type: 'password', autoComplete: 'new-password', hint: t('signup.passwordHint'), maxLength: FIELD_MAX })}

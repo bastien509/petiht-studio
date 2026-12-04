@@ -74,7 +74,7 @@ def test_lists_the_five_tools(mcp):
 
 def test_credits(mcp):
     err, out = mcp.tool("petiht_credits")
-    assert not err and out == {"videoCredits": 500.0, "username": USERNAME}
+    assert not err and out == {"credits": 500.0, "videoCredits": 500.0, "username": USERNAME}
 
 
 def test_paid_tool_without_confirm_price_spends_nothing(mcp, fake, photo_file):

@@ -17,7 +17,7 @@ def test_status_before_setup(data_dir):
     s = Studio(data_dir)
     st = s.account.status()
     assert st == {"configured": True, "mode": "account", "signedIn": False, "username": None, "baseUrl": "https://petiht.com/apis/studio",
-                  "language": "en", "twoFactorPending": None, "demo": False, "activationPending": False}
+                  "language": "en", "halloween": False, "twoFactorPending": None, "demo": False, "activationPending": False}
     with pytest.raises(PetihtError) as e:
         s.credits()
     assert e.value.code == "NOT_SIGNED_IN"
@@ -133,3 +133,27 @@ def test_expired_token_is_forgotten(studio, fake):
     assert e.value.code == "NOT_SIGNED_IN"
     studio.on_error(e.value)
     assert studio.account.status()["signedIn"] is False
+
+
+def test_halloween_look_is_off_by_default_and_saved_with_the_settings(data_dir):
+    """spec halloween-theme HW12: Settings → Appearance; Petiht's own look first, the choice kept at the next start."""
+    s = Studio(data_dir)
+    assert s.account.status()["halloween"] is False
+    assert s.account.save_settings(halloween=True)["halloween"] is True
+    saved = json.loads((data_dir / "settings.json").read_text(encoding="utf-8"))
+    assert saved["halloween"] is True
+    s.close()
+    again = Studio(data_dir)  # the next start
+    assert again.account.status()["halloween"] is True
+    assert again.account.save_settings(language="fr")["halloween"] is True  # other settings keep it
+    assert again.account.save_settings(halloween=False)["halloween"] is False
+    for bad in ("yes", 1, "true"):
+        with pytest.raises(PetihtError) as e:
+            again.account.save_settings(halloween=bad)
+        assert e.value.code == "BAD_REQUEST"
+    assert again.account.status()["halloween"] is False
+    again.close()
+    (data_dir / "settings.json").write_text(json.dumps({"halloween": "on"}), encoding="utf-8")
+    third = Studio(data_dir)
+    assert third.account.status()["halloween"] is False  # only a real true turns it on
+    third.close()

@@ -12,6 +12,7 @@ backend/studio/          the app logic, independent of HTTP
   petiht.py              Petiht API client: signing, errors, multipart upload
   store.py               data folder: settings, credentials (masked), atomic writes
   account.py             sign in, two-factor, sign out, status
+  portal.py              one-time links to the Petiht portal (buy credits, Pro, wallet money), Pro status
   router.py              command-bar keyword routing (Kreyòl, French, English)
   pricing.py             quotes from Petiht's config endpoints, price confirmation
   jobs.py                background jobs: upload, generate, poll, download, batch
@@ -20,7 +21,7 @@ backend/studio/          the app logic, independent of HTTP
   telenovela.py          series, cast and episode helpers
   service.py             Studio: wires the pieces for server.py and mcp_server.py
 ui/                      the dashboard page (React + Kiro Crew SDK) -> ui/dist/index.mjs
-  src/                   page, API client, i18n catalogs (en, ht, fr)
+  src/                   page, API client, i18n catalogs (en, ht, fr); profile.tsx is the header's profile menu
   test/                  stub host and the real-browser layout test
 tests/                   pytest suite, fake Petiht server in tests/fake_petiht.py
 tools/                   smoke run on Kiro Crew's Python, icon generator

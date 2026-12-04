@@ -82,7 +82,8 @@ def test_a_failed_item_does_not_stop_the_others(studio, fake):
     fake.fail_generations = {2}
     studio.plans.make(p["id"], studio.plans.quote(p["id"])["total"])
     done = wait_plan(studio, p["id"])
-    assert [i["status"] for i in done["items"]] == ["done", "failed", "done"]
+    # The fake fails the 2nd generation it receives; with 2 workers that can be item 1 or item 2.
+    assert sorted(i["status"] for i in done["items"]) == ["done", "done", "failed"]
     assert done["status"] == "done" and len(studio.drafts.list()) == 2
 
 

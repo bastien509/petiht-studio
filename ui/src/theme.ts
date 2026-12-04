@@ -8,9 +8,9 @@
  *   badge    #1A1300 on yellow #F5C518  ~11.6:1
  *   light    #121826 on #F4F6FB         ~16:1, blue #00209F on #F4F6FB ~11.9:1
  */
-/** The Halloween look (spec halloween-theme). false = the everyday look below. */
-export const HALLOWEEN = true
+import { createContext, useContext } from 'react'
 
+/** Petiht's own look ("B · Gallery with one command bar"), the default. */
 const EVERYDAY = {
   page: '#0F1216',
   panel: '#171B21',
@@ -51,12 +51,29 @@ const HAUNTED = {
   ember: '#FF9A2E',
 }
 
-export const C = HALLOWEEN ? HAUNTED : EVERYDAY
+export type Palette = typeof EVERYDAY
 
-/** Our own class names, so hover and focus states work without the dashboard's CSS. */
-export const STYLE_SHEET = `
+/**
+ * The palette in use. Petiht's own look unless the user turned the Halloween look on in
+ * Settings → Appearance (spec halloween-theme HW12-HW15). StudioPage calls setLook() before its
+ * children render, so every `C.x` read while rendering gets the chosen look.
+ */
+export let C: Palette = EVERYDAY
+
+export function setLook(halloween: boolean): void {
+  C = halloween ? HAUNTED : EVERYDAY
+}
+
+/** True while the Halloween look is on (Settings → Appearance; off by default). */
+export const LookContext = createContext(false)
+export function useHalloween(): boolean {
+  return useContext(LookContext)
+}
+
+/** Our own class names, so hover and focus states work without the dashboard's CSS. Petiht's own look. */
+const baseSheet = () => `
 .ps-root, .ps-root * { box-sizing: border-box; }
-.ps-root { color: ${C.text}; background: ${C.page}; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.ps-root { position: relative; color: ${C.text}; background: ${C.page}; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .ps-root button, .ps-root input, .ps-root textarea, .ps-root select { font: inherit; }
 .ps-root :focus { outline: none; }
 .ps-root :focus-visible { outline: 3px solid ${C.yellow}; outline-offset: 2px; }
@@ -129,6 +146,71 @@ export const STYLE_SHEET = `
 .ps-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(15,18,22,.82); color: ${C.text}; border: 1px solid ${C.border}; }
 .ps-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) { .ps-tile .ps-actions { transition: none; } }
+/* Settings → Appearance: a switch (a checkbox with role="switch"); the off track keeps 3:1 against the panel. */
+.ps-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; min-height: 40px; }
+.ps-switch input { appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 46px; height: 26px; border-radius: 999px; border: 2px solid ${C.muted}; background: ${C.page}; position: relative; cursor: pointer; transition: background .15s, border-color .15s; }
+.ps-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: ${C.muted}; transition: left .15s, background .15s; }
+.ps-switch input:checked { background: ${C.yellow}; border-color: ${C.yellow}; }
+.ps-switch input:checked::after { left: 23px; background: ${C.onYellow}; }
+.ps-switch input:disabled { opacity: .55; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .ps-switch input, .ps-switch input::after { transition: none; } }
+/* Register (spec registration RG1.5): gold, never red (red is the Make button's only). */
+.ps-register-btn { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; font-weight: 700; }
+.ps-register-btn:hover:not(:disabled) { border-color: ${C.text}; }
+.ps-register { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0; border-radius: 16px; overflow: hidden; border: 1px solid ${C.frame}; background: ${C.panel}; }
+.ps-register-hero { padding: 28px 28px 24px; background: radial-gradient(ellipse 380px 260px at 20% 0%, rgba(245,197,24,.18), transparent 70%), linear-gradient(160deg, ${C.panel2} 0%, ${C.page} 100%); border-right: 1px solid ${C.border}; }
+.ps-register-title { margin: 0 0 8px; font-size: 26px; line-height: 1.2; color: ${C.text}; }
+.ps-register-lead { margin: 0 0 18px; color: ${C.muted}; font-size: 15px; line-height: 1.5; }
+.ps-register-perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ps-register-perks li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.45; }
+.ps-register-ico { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; flex: none; background: ${C.yellow}; color: ${C.onYellow}; }
+.ps-register-card { position: relative; padding: 24px 28px; }
+.ps-register-close { position: absolute; top: 14px; right: 14px; }
+.ps-register-form-h { margin: 0 44px 14px 0; font-size: 18px; }
+.ps-register-card [data-testid="su-submit"], .ps-register-card [data-testid="su-activate"] { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; font-weight: 700; }
+.ps-register-card [data-testid="su-submit"]:hover:not(:disabled), .ps-register-card [data-testid="su-activate"]:hover:not(:disabled) { border-color: ${C.text}; }
+/* Buy on Petiht's site (spec petiht-portal): gold for Buy AI credits, the others plain; never red. */
+.ps-buy { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; vertical-align: middle; }
+.ps-buy-btn svg { color: ${C.yellow}; flex: none; }
+.ps-buy-main { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; font-weight: 700; }
+.ps-buy-main svg { color: ${C.onYellow}; }
+.ps-buy-main:hover:not(:disabled) { border-color: ${C.text}; }
+.ps-buy-compact .ps-btn { min-height: 36px; padding: 6px 10px; }
+.ps-buy-compact .ps-buy-icon { min-width: 40px; justify-content: center; }
+.ps-err-buy .ps-buy { margin-top: 8px; display: flex; }
+/* Anchored to the app (the page root is positioned and does not scroll), above the scroll area. */
+.ps-portal-notes { position: absolute; right: 16px; bottom: 16px; z-index: 7; display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); }
+.ps-portal-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 12px 12px 14px; border-radius: 12px; background: ${C.panel2}; color: ${C.text}; border: 1px solid ${C.border}; border-left: 4px solid ${C.yellow}; box-shadow: 0 8px 28px rgba(0,0,0,.55); line-height: 1.45; }
+.ps-portal-note-ok { border-left-color: ${C.ok}; }
+.ps-portal-note svg { color: ${C.yellow}; }
+.ps-portal-x { position: static; flex: none; }
+/* Profile menu (spec profile-menu): the credit chip, the profile button and its drop-down, in both looks. */
+.ps-profile { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.ps-credit-chip { min-height: 36px; padding: 3px 12px 3px 4px; gap: 6px; font-size: 13px; cursor: pointer; }
+.ps-credit-chip .ps-pill-ico { width: 26px; height: 26px; }
+.ps-credit-chip:hover { box-shadow: 0 0 0 2px ${C.text}; }
+.ps-profile-btn { cursor: pointer; padding: 4px 10px 4px 5px; gap: 8px; }
+.ps-profile-btn:hover, .ps-profile-btn[aria-expanded="true"] { border-color: ${C.yellow}; }
+.ps-profile-name { font-weight: 600; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.ps-profile-caret { color: ${C.yellow}; flex: none; transition: transform .15s; }
+.ps-profile-btn[aria-expanded="true"] .ps-profile-caret { transform: rotate(180deg); }
+.ps-avatar-sm { position: relative; border-radius: 999px; display: grid; place-items: center; color: #FFFFFF; font-weight: 800; flex: none; }
+.ps-avatar-crown { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 999px; background: ${C.yellow}; color: ${C.onYellow}; display: grid; place-items: center; box-shadow: 0 0 0 2px ${C.panel2}; }
+.ps-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 300px; max-width: calc(100vw - 16px); padding: 6px; border-radius: 12px; background: ${C.panel2}; color: ${C.text}; border: 1px solid ${C.border}; box-shadow: 0 14px 36px rgba(0,0,0,.55); text-align: left; }
+.ps-menu-left { right: auto; left: 0; }
+.ps-menu-head { display: flex; gap: 12px; align-items: center; padding: 10px 10px 12px; margin-bottom: 6px; border-bottom: 1px solid ${C.border}; }
+.ps-menu-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-menu-sub { color: ${C.muted}; font-size: 13px; line-height: 1.4; }
+.ps-menu-item { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border: none; border-radius: 8px; background: none; color: ${C.text}; cursor: pointer; text-align: left; }
+.ps-menu-item svg { color: ${C.yellow}; flex: none; }
+.ps-menu-item:hover, .ps-menu-item:focus { background: ${C.page}; }
+.ps-root .ps-menu-item:focus-visible { outline-offset: -3px; }
+.ps-menu-sep { height: 1px; margin: 6px 4px; background: ${C.border}; }
+@media (prefers-reduced-motion: reduce) { .ps-profile-caret { transition: none; } }
+`
+
+/** The Halloween look's rules (spec halloween-theme), only in the page while the switch is on. */
+const halloweenSheet = () => `
 /* Halloween look (spec halloween-theme), only under .ps-hw. Candle-yellow glow and ghost white, the Haiti palette only. */
 .ps-hw { position: relative; }
 .ps-hw .ps-head { background: radial-gradient(ellipse 420px 90px at 12% 0%, rgba(245,197,24,.16), transparent 70%), linear-gradient(180deg, ${C.panel} 0%, ${C.page} 100%); }
@@ -152,6 +234,8 @@ export const STYLE_SHEET = `
 /* Haunted night v2 (the owner's mockup): the scene behind, warm frames, serif titles. */
 .ps-hw { container: ps-hw / inline-size; background: radial-gradient(ellipse 900px 420px at 58% -80px, #2A160A 0%, transparent 70%), radial-gradient(ellipse 420px 380px at 0% 0%, #22120A 0%, transparent 70%), ${C.page}; }
 .ps-hw > [data-testid="ps-scroll"] { position: relative; z-index: 1; }
+/* A preview (.ps-lb) lives inside the scroll area's layer; while one is open, that layer goes above the sticky header (z 5) so the header never covers the preview's buttons. */
+.ps-hw > [data-testid="ps-scroll"]:has(.ps-lb) { z-index: 6; }
 .ps-hw .ps-head { background: linear-gradient(180deg, rgba(8,5,3,.55) 0%, rgba(8,5,3,0) 100%); border-bottom: none; padding-top: 18px; padding-bottom: 14px; }
 .ps-hw .ps-head-title { font-family: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif; font-size: 34px !important; font-weight: 700 !important; color: #FFF1D6; letter-spacing: .5px; text-shadow: 0 0 18px rgba(255,140,30,.55), 0 2px 0 #000; }
 .ps-hw .ps-head-tag { font-family: Georgia, "Palatino Linotype", "Times New Roman", serif; font-style: italic; font-size: 15px !important; color: ${C.yellow} !important; text-shadow: 0 1px 0 #000; }
@@ -159,6 +243,8 @@ export const STYLE_SHEET = `
 .ps-hw .ps-logo-wrap { position: relative; flex: none; }
 .ps-logo-hat { position: absolute; left: -14px; top: -26px; transform: rotate(-16deg); pointer-events: none; }
 .ps-hw .ps-pill, .ps-hw .ps-head .ps-btn { background: rgba(14,9,6,.85); border-color: #6A4524; }
+.ps-hw .ps-head .ps-register-btn { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; box-shadow: 0 0 14px rgba(245,197,24,.4); }
+.ps-hw .ps-head .ps-buy-main { background: ${C.yellow}; color: ${C.onYellow}; border-color: ${C.yellow}; }
 .ps-hw .ps-credits { background: rgba(14,9,6,.9) !important; color: ${C.yellow} !important; border: 1.5px solid ${C.yellow} !important; box-shadow: 0 0 14px rgba(245,197,24,.4); }
 .ps-hw .ps-credits .ps-pill-ico { background: none !important; color: ${C.yellow} !important; }
 .ps-hw .ps-chip { border-radius: 12px; padding: 6px 11px; gap: 7px; font-size: 13px; background: rgba(20,12,7,.92); border-color: rgba(255,138,31,.55); color: #F7EEE3; box-shadow: inset 0 0 10px rgba(255,120,20,.12); }
@@ -207,3 +293,8 @@ export const STYLE_SHEET = `
 @container ps-hw (max-width: 979px) { .ps-tree, .ps-cauldron, .ps-lantern, .ps-jack, .ps-ghost-big, .ps-fence, .ps-jack-low, .ps-jack-small, .ps-tomb, .ps-web-big { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ps-lantern, .ps-ghost-big, .ps-fog, .ps-cauldron .ps-smoke { animation: none; } }
 `
+
+/** The page's style sheet for the look in use (call after setLook). */
+export function styleSheet(halloween: boolean): string {
+  return baseSheet() + (halloween ? halloweenSheet() : '')
+}

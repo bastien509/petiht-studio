@@ -5,7 +5,8 @@
  * built-in WebSocket, no npm dependency) in a 600 px tall dashboard shell, and checks:
  *   1. no section is clipped, and the page's scroll container really scrolls
  *      (Dokiman Desk's layout bug), and the last gallery tile is visible after scrolling;
- *   2. the Make button is Haiti red with white text, the credits badge candle gold on dark (Halloween look);
+ *   2. the Make button is Haiti red with white text, the credits badge yellow with dark text (Petiht's own look, the default;
+ *      the Halloween look, an option in Settings, is checked in part 19);
  *   3. every visible text has contrast >= 4.5:1 against its real background;
  *   4. no purple, violet or magenta in any computed color on the page;
  *   5. every form control and button has an accessible name;
@@ -179,8 +180,8 @@ try {
   check(L.lastTop >= L.boxTop - 1 && L.lastBottom <= L.boxBottom + 1, `last gallery tile visible after scrolling (${Math.round(L.lastTop)}-${Math.round(L.lastBottom)} in ${Math.round(L.boxTop)}-${Math.round(L.boxBottom)})`)
   await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0`)
 
-  // 2. Brand colors, 3. contrast, 4. no purple, 5. names.
-  const A = await evaluate(`(() => { ${PAGE_HELPERS}
+  // 2. Brand colors, 3. contrast, 4. no purple, 5. names. PAGE_AUDIT runs again in the Halloween look (part 19).
+  const PAGE_AUDIT = `(() => { ${PAGE_HELPERS}
     const make = document.querySelector('[data-testid="bar-make"]'), badge = document.querySelector('[data-testid="credits-badge"]')
     const mk = getComputedStyle(make), bd = getComputedStyle(badge)
     const low = []
@@ -209,11 +210,11 @@ try {
       badgeBg: bd.backgroundColor, badgeFg: bd.color, badgeBorder: bd.borderTopColor, badgeRatio: ratio(rgb(bd.color), rgb(bd.backgroundColor)),
       low, purples, unnamed,
     }
-  })()`)
+  })()`
+  const A = await evaluate(PAGE_AUDIT)
   check(A.makeBg === 'rgb(210, 16, 52)' && A.makeFg === 'rgb(255, 255, 255)', `Make button is Haiti red #D21034 with white text (${A.makeBg}, ${A.makeFg})`)
   check(A.makeRatio >= 4.5, `Make button contrast ${A.makeRatio.toFixed(2)}:1 >= 4.5`)
-  // Halloween look (owner's mockup): gold #F5C518 text and border on the dark pill.
-  check(A.badgeFg === 'rgb(245, 197, 24)' && A.badgeBorder === 'rgb(245, 197, 24)' && A.badgeRatio >= 4.5, `credits badge gold #F5C518 on dark, contrast ${A.badgeRatio.toFixed(2)}:1 (${A.badgeBg})`)
+  check(A.badgeBg === 'rgb(245, 197, 24)' && A.badgeRatio >= 4.5, `credits badge yellow #F5C518, contrast ${A.badgeRatio.toFixed(2)}:1`)
   check(A.low.length === 0, `every visible text >= 4.5:1 (${A.low.length} below${A.low.length ? ': ' + A.low.slice(0, 5).join('; ') : ''})`)
   check(A.purples.length === 0, `no purple in any computed color (${A.purples.slice(0, 5).join('; ') || 'none'})`)
   check(A.unnamed.length === 0, `every control has an accessible name (${A.unnamed.slice(0, 3).join(' | ') || 'all named'})`)
@@ -222,6 +223,17 @@ try {
     return [...document.querySelectorAll('.ps-chip')].map((c) => { const s = c.querySelector('svg'); if (!s) return 99; return ratio(rgb(getComputedStyle(s).color), bgOf(c)) }).filter((r) => r < 3)
   })()`)
   check(icons.length === 0, `chip icons contrast >= 3:1 with their chip (${icons.length} below)`)
+  // Petiht's own look is the default (spec halloween-theme HW12-HW14): its palette, plain titles, no Halloween part at all.
+  const LOOK = `(() => { const root = document.querySelector('.ps-root'); const h2 = document.querySelector('#ps-jobs-h'); const bar = document.querySelector('[data-testid="command-bar"]')
+    const parts = ['[data-testid="ghost-particles"]', '[data-testid="haunted-scene"]', '[data-testid="header-bats"]', '.ps-logo-hat', '.ps-drip', '.ps-flourish', '.ps-h-ico', '.ps-job-thumb', '[data-testid="bar-icon"]', '.ps-chip svg[data-icon]', '.ps-logo-wrap'].filter((q) => document.querySelector(q))
+    return { look: root.dataset.look, hwClass: root.classList.contains('ps-hw'), parts, page: getComputedStyle(root).backgroundColor, panel: getComputedStyle(bar).backgroundColor, border: getComputedStyle(bar).borderTopColor,
+      tag: document.querySelector('.ps-head-tag').textContent, jobs: h2 && h2.textContent, h2font: h2 ? getComputedStyle(h2).fontFamily : '', title: getComputedStyle(document.querySelector('.ps-head-title')).fontFamily,
+      hwCss: [...root.querySelectorAll('style')].some((x) => x.textContent.includes('.ps-hw')), words: /Summon|Haunted|haunted|tonight/.test(root.innerText + (document.getElementById('ps-bar')?.placeholder ?? '')),
+      switchOn: document.querySelector('[data-testid="halloween-switch"]')?.checked ?? null } })()`
+  const isPetiht = (x) => x.look === 'petiht' && !x.hwClass && x.parts.length === 0 && x.page === 'rgb(15, 18, 22)' && x.panel === 'rgb(23, 27, 33)' && x.border === 'rgb(44, 51, 61)'
+    && x.tag === 'Turn your wildest ideas into creative magic.' && x.jobs === 'Making now' && !/Georgia/.test(x.h2font + x.title) && !x.hwCss && !x.words
+  const D0 = await evaluate(LOOK)
+  check(isPetiht(D0), `Petiht's own look by default: page #0F1216, panels #171B21, borders #2C333D, the tagline, plain titles, no Halloween part, word or style (${JSON.stringify(D0)})`)
 
   // 6. Keyboard focus ring.
   await evaluate(`document.body.focus()`)
@@ -249,6 +261,21 @@ try {
     }
     return null
   }
+  // The header has one profile menu (spec profile-menu): Settings is one of its items; signed out, the Sign in button opens it.
+  const openMenu = async () => {
+    await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0; document.querySelector('[data-testid="profile-menu"]') || document.querySelector('[data-testid="profile-btn"]').click()`)
+    return waitFor(`!!document.querySelector('[data-testid="profile-menu"] [role="menu"]')`)
+  }
+  const openSettings = async () => {
+    if (await evaluate(`!!document.getElementById('ps-settings')`)) return true
+    if (await evaluate(`!!document.querySelector('[data-testid="signin-btn"]')`)) await evaluate(`document.querySelector('[data-testid="signin-btn"]').click()`)
+    else { await openMenu(); await evaluate(`document.querySelector('[data-testid="menu-settings"]').click()`) }
+    return waitFor(`!!document.getElementById('ps-settings')`)
+  }
+  const closeSettings = async () => {
+    await evaluate(`document.querySelector('[data-testid="settings-close"]')?.click()`)
+    return waitFor(`!document.getElementById('ps-settings')`)
+  }
   await send('DOM.enable')
   await setFiles([photos[0]])
   const single = await waitFor(`(() => { ${PAGE_HELPERS}
@@ -269,11 +296,13 @@ try {
   if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="panel-restore"]', 'stub-host-upload-single.png')
   // 2b. Header: logo, credits pill, user, Settings on one row; the uploaded photo opens big.
   const H = await evaluate(`(() => { const h = document.querySelector('[data-testid="ps-header"]'); const logo = h.querySelector('[data-testid="ps-logo"]'); const r = h.getBoundingClientRect()
-    return { logo: !!logo && logo.complete && logo.naturalWidth >= 64, h: r.height, user: h.querySelector('[data-testid="ps-user"]')?.textContent, settings: !!h.querySelector('[data-testid="settings-btn"]') } })()`)
-  check(H.logo && H.settings && H.user?.includes('manmanjo') && H.h < 110, `header: Petiht logo, user, Settings, compact (${JSON.stringify(H)})`)
+    return { logo: !!logo && logo.complete && logo.naturalWidth >= 64, h: r.height, user: h.querySelector('[data-testid="profile-btn"]')?.textContent, settings: !!h.querySelector('[data-testid="profile-btn"]') } })()`)
+  check(H.logo && H.settings && H.user?.includes('manmanjo') && H.h < 110, `header: Petiht logo, credit chip, profile button, compact (${JSON.stringify(H)})`)
   await evaluate(`document.querySelector('[data-testid="panel-restore"] button.ps-zoom').click()`)
   const LB = await waitFor(`(() => { const d = document.querySelector('[data-testid="lightbox"]'); const img = d && d.querySelector('[data-testid="lightbox-img"]'); return img && img.complete && img.naturalWidth ? { w: img.clientWidth, modal: d.getAttribute('aria-modal'), focus: document.activeElement.getAttribute('aria-label') } : null })()`)
   check(!!LB && LB.w > 300 && LB.modal === 'true' && LB.focus === 'Close the preview', `the chosen photo opens large (${JSON.stringify(LB)})`)
+  const LBC = await evaluate(`(() => { const b = document.querySelector('[data-testid="lightbox-close"]'); const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) })()`)
+  check(LBC === true, "the chosen photo's Close button is above the header and takes the click")
   await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
   check(!!(await waitFor(`!document.querySelector('[data-testid="lightbox"]')`)), 'Escape closes the large photo')
   await evaluate(`[...document.querySelectorAll('[data-testid="panel-restore"] [data-testid="drop-single"] button')].find((b) => b.textContent.trim() === 'Remove').click()`)
@@ -340,6 +369,12 @@ try {
   check(!!P, 'clicking a photo opens the large preview with the full photo')
   check(!!P && ['Download', 'Open folder', 'Close'].every((b) => P.buttons.includes(b)), `preview has Download, Open folder, Close (${P?.buttons.join(', ')})`)
   check(!!P && P.focus === 'Close the preview' && P.modal === 'true' && P.w > 400, `focus on Close, aria-modal, large picture (${P?.focus}, ${P?.w}px)`)
+  // The preview is above the app header: a click in the middle of each of its buttons reaches that button.
+  const PT = await evaluate(`(() => { const d = document.querySelector('[data-testid="preview"] [role="dialog"]'); const bs = [...d.querySelectorAll('.ps-lb-bar button')]
+    const hidden = bs.filter((b) => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }).map((b) => b.textContent.trim() + ' under ' + (document.elementFromPoint(b.getBoundingClientRect().x + 4, b.getBoundingClientRect().y + 4)?.closest('[data-testid]')?.dataset.testid || '?'))
+    const bd = getComputedStyle(document.querySelector('[data-testid="lightbox-backdrop"]')).zIndex; const h = document.querySelector('[data-testid="ps-header"]').getBoundingClientRect()
+    return { buttons: bs.length, hidden, headerCovered: !document.querySelector('[data-testid="ps-header"]').contains(document.elementFromPoint(h.x + 8, h.y + 8)), bd } })()`)
+  check(PT.buttons >= 3 && PT.hidden.length === 0 && PT.headerCovered, `the preview is above the header: every button in its bar takes the click (${JSON.stringify(PT)})`)
   check((await evaluate(`window.__media['full:cr-0000000000000000']`)) === 1, 'the preview loads the full file once')
   if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="preview"]', 'stub-host-preview.png')
   await evaluate(`[...document.querySelectorAll('[data-testid="preview"] button')].find((b) => b.textContent.trim() === 'Open folder').click()`)
@@ -445,7 +480,7 @@ try {
     return { low, purples, unnamed }
   })()`
   const drafts0 = await waitFor(`(() => { const s = document.querySelector('[data-testid="drafts"]'); return s && { h: s.querySelector('h2').textContent, cards: s.querySelectorAll('[data-testid="draft-card"]').length, link: s.querySelector('a.ps-link')?.href } })()`)
-  check(!!drafts0 && drafts0.h === 'Haunted Content Vault (1 to post)' && drafts0.cards === 2 && drafts0.link === 'https://petiht.com/posts/77', `drafts section: count to post, cards, link to the posted one (${JSON.stringify(drafts0)})`)
+  check(!!drafts0 && drafts0.h === 'Post drafts (1 to post)' && drafts0.cards === 2 && drafts0.link === 'https://petiht.com/posts/77', `drafts section: count to post, cards, link to the posted one (${JSON.stringify(drafts0)})`)
   await evaluate(`(() => { const b = document.getElementById('ps-bar'); b.focus(); b.select() })()`)
   await send('Input.insertText', { text: "Plan my shop's week: 3 photos and 2 short videos for Boutik Lakay" })
   const pickedPlan = await waitFor(`(() => { const t = document.querySelector('[data-testid="bar-picked"]').textContent; return t.includes('Plan') && t })()`)
@@ -494,7 +529,7 @@ try {
   check(!!posted, 'Post posts once and the dialog says it is on the feed')
   await key('Escape', 'Escape', 27)
   const after2 = await waitFor(`!document.querySelector('[data-testid="lightbox"]') && document.querySelector('[data-testid="drafts"] h2').textContent`)
-  check(after2 === 'Haunted Content Vault (0 to post)', `closing the preview reloads the drafts ("${after2}")`)
+  check(after2 === 'Post drafts (0 to post)', `closing the preview reloads the drafts ("${after2}")`)
 
   // 16. Scheduled drops (spec scheduled-drops): the command bar, Petiht's price, caps, one confirmation (rule 11).
   await evaluate(`(() => { const b = document.getElementById('ps-bar'); b.focus(); b.select() })()`)
@@ -662,8 +697,31 @@ try {
   const wr_pageNote = await waitFor(`document.querySelector('[data-testid="room-page"]').textContent.includes("Saved in Kiro Crew's Artifacts") && !!document.querySelector('[data-testid="room-page-download"]')`)
   check(wr_page === '{"id":"rm-0000000000000001","title":"Lakay Grann","parts":["bible","outlines"]}' && !!wr_pageNote, `the season page holds the picked parts only, saved as an artifact (${wr_page})`)
 
-  // 19. Halloween look (spec halloween-theme): ghost particles, the icon set, decorations; decorative only.
-  await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0`)
+  // 19. Halloween look (spec halloween-theme): an option in Settings → Appearance, off by default (HW12-HW15).
+  const setHalloween = async (on) => {
+    await openSettings()
+    await waitFor(`!!document.querySelector('[data-testid="halloween-switch"]')`)
+    const sw = await evaluate(`(() => { const s = document.querySelector('[data-testid="halloween-switch"]'); const out = { label: s.closest('label').textContent.trim(), role: s.getAttribute('role'), was: s.checked,
+      hint: document.getElementById(s.getAttribute('aria-describedby'))?.textContent, heading: s.closest('[data-testid="settings-appearance"]').querySelector('h3').textContent }; if (s.checked !== ${on}) s.click(); return out })()`)
+    const done = await waitFor(`document.querySelector('.ps-root').dataset.look === '${on ? 'halloween' : 'petiht'}' && document.querySelector('[data-testid="halloween-switch"]').checked === ${on} && !document.querySelector('[data-testid="halloween-switch"]').disabled`)
+    await closeSettings()
+    return { ...sw, done: !!done }
+  }
+  await openSettings()
+  await waitFor(`!!document.querySelector('[data-testid="halloween-switch"]')`)
+  const SWA = await evaluate(`(() => { ${PAGE_HELPERS} const s = document.querySelector('[data-testid="halloween-switch"]'); const cs = getComputedStyle(s)
+    return { checked: s.checked, track: ratio(rgb(cs.borderTopColor), bgOf(s.parentElement)) } })()`)
+  check(SWA.checked === false && SWA.track >= 3, `Settings → Appearance: the Halloween look switch is off by default, its track 3:1 against the panel (${JSON.stringify(SWA)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('#ps-settings', 'stub-host-settings-look.png')
+  await closeSettings()
+  const SW1 = await setHalloween(true)
+  check(SW1.done && SW1.role === 'switch' && SW1.label === 'Halloween look' && SW1.heading === 'Appearance' && SW1.hint?.startsWith('Optional'), `the switch turns the Halloween look on (${JSON.stringify(SW1)})`)
+  const H0 = await evaluate(LOOK)
+  check(H0.look === 'halloween' && H0.hwClass && H0.hwCss && H0.tag === 'Summon your creativity. Bring your wildest ideas to life.' && H0.jobs === 'The Summoning Chamber' && /Georgia/.test(H0.h2font) && H0.parts.includes('[data-testid="ghost-particles"]'),
+    `Halloween look on: the mockup's words, serif titles, its parts (${JSON.stringify({ tag: H0.tag, jobs: H0.jobs, parts: H0.parts.length })})`)
+  const HA = await evaluate(PAGE_AUDIT)
+  check(HA.badgeFg === 'rgb(245, 197, 24)' && HA.badgeBorder === 'rgb(245, 197, 24)' && HA.badgeRatio >= 4.5, `Halloween look: credits badge gold #F5C518 on dark, contrast ${HA.badgeRatio.toFixed(2)}:1 (${HA.badgeBg})`)
+  check(HA.low.length === 0 && HA.purples.length === 0 && HA.unnamed.length === 0 && HA.makeBg === 'rgb(210, 16, 52)', `Halloween look: every text >= 4.5:1, no purple, every control named, Make still Haiti red (${JSON.stringify({ low: HA.low.slice(0, 3), purples: HA.purples.slice(0, 3), unnamed: HA.unnamed.slice(0, 2) })})`)
   const HW = await evaluate(`(() => { ${PAGE_HELPERS}
     const layer = document.querySelector('[data-testid="ghost-particles"]'); const cs = getComputedStyle(layer)
     const rises = [...layer.querySelectorAll('.ps-rise')]
@@ -693,19 +751,41 @@ try {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
   check(rm === 'none,none', `with reduced motion, no particles and no bats (${rm})`)
   if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="command-bar"]', 'stub-host-halloween-bar.png')
+  const SW0 = await setHalloween(false)
+  const H1 = await evaluate(LOOK)
+  check(SW0.done && isPetiht(H1), `the switch off: Petiht's own look again, none of the Halloween look drawn (${JSON.stringify(H1)})`)
 
   // 20. Create a Petiht account (spec registration): link, form, terms links, field messages, cooldown, activation, welcome, DEMO.
   const typeInto = async (testid, text) => {
     await evaluate(`(() => { const i = document.querySelector('[data-testid="${testid}"]'); i.focus(); i.select && i.select() })()`)
     await send('Input.insertText', { text })
   }
-  await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0; document.querySelector('[data-testid="settings-btn"]').click()`)
-  await waitFor(`!!document.getElementById('ps-settings')`)
-  await evaluate(`[...document.querySelectorAll('#ps-settings button')].find((b) => b.textContent.trim() === 'Sign out').click()`)
-  const su0 = await waitFor(`(() => { const l = document.querySelector('[data-testid="to-signup"]'); return l && { link: l.textContent.trim(), demo: document.querySelector('[data-testid="demo-banner"]')?.textContent } })()`)
-  check(!!su0 && su0.link === 'Create a Petiht account' && su0.demo?.startsWith('DEMO'), `signed out: "Create a Petiht account" under Sign in, DEMO banner for the local Petiht (${JSON.stringify(su0)})`)
-  await evaluate(`document.querySelector('[data-testid="to-signup"]').click()`)
-  const su1 = await waitFor(`(() => { const f = document.querySelector('[data-testid="signup-form"]'); if (!f) return null
+  await openMenu()
+  await evaluate(`document.querySelector('[data-testid="menu-signout"]').click()`)
+  const SO = await waitFor(`(() => { ${PAGE_HELPERS} const h = document.querySelector('[data-testid="ps-header"]'); const b = h.querySelector('[data-testid="signin-btn"]'); if (!b) return null
+    const cs = getComputedStyle(b); return { names: [...h.querySelectorAll('button, a')].map((x) => x.textContent.trim()), focus: document.activeElement === b, chip: !!h.querySelector('[data-testid="credits-badge"]'),
+      ratio: ratio(rgb(cs.color), bgOf(b)), demo: document.querySelector('[data-testid="demo-banner"]')?.textContent, demoInHeader: !!h.querySelector('[data-testid="demo-banner"]') } })()`)
+  check(!!SO && SO.names.join('|') === 'Sign in' && !SO.chip && SO.focus && SO.ratio >= 4.5, `Sign out from the profile menu: the header has only "Sign in", no credit chip, focus on it, contrast ${SO?.ratio.toFixed(2)}:1 (${JSON.stringify(SO && SO.names)})`)
+  check(!!SO && SO.demo?.startsWith('DEMO') && !SO.demoInHeader, `the DEMO banner for the local Petiht is at the top of the page, not in the header (${SO?.demo})`)
+  await evaluate(`document.querySelector('[data-testid="signin-btn"]').click()`)
+  const su0 = await waitFor(`(() => { const l = document.querySelector('#ps-settings [data-testid="to-signup"]'); return l && { link: l.textContent.trim(), focus: document.activeElement?.id } })()`)
+  check(!!su0 && su0.link === 'Create a Petiht account' && su0.focus === 'ps-settings', `Sign in opens Settings → Petiht account, with "Create a Petiht account" under Sign in (${JSON.stringify(su0)})`)
+  await closeSettings()
+  await evaluate(`document.querySelector('[data-testid="notice-register"]').click()`)
+  const RP = await waitFor(`(() => { const r = document.querySelector('[data-testid="register-page"]'); return r && r.querySelector('[data-testid="signup-form"]') && { title: r.querySelector('h2').textContent,
+    perks: r.querySelectorAll('.ps-register-perks li').length, settings: !!document.getElementById('ps-settings'), focus: document.activeElement?.id } })()`)
+  check(!!RP && RP.title === 'Join Petiht' && RP.perks === 4 && !RP.settings && RP.focus === 'ps-register', `"create an account" in the notice opens the register page: welcome side, the form, focus on it (${JSON.stringify(RP)})`)
+  await evaluate(`document.querySelector('[data-testid="register-close"]').click()`)
+  const RN = await waitFor(`(() => { const n = document.querySelector('[data-testid="signed-out-notice"]'); return !document.querySelector('[data-testid="register-page"]') && n && n.textContent.trim() })()`)
+  check(RN === 'You are signed out of Petiht. Sign in or create an account', `Close; the notice offers Sign in or create an account ("${RN}")`)
+  await evaluate(`document.querySelector('[data-testid="notice-register"]').click()`)
+  await waitFor(`!!document.querySelector('[data-testid="register-page"] [data-testid="su-to-signin"]')`)
+  await evaluate(`document.querySelector('[data-testid="su-to-signin"]').click()`)
+  const RS = await waitFor(`!document.querySelector('[data-testid="register-page"]') && !!document.querySelector('#ps-settings [data-testid="to-signup"]')`)
+  check(!!RS, '"Already have an account? Sign in" opens the sign-in form in Settings')
+  await closeSettings()
+  await evaluate(`document.querySelector('[data-testid="notice-register"]').click()`)
+  const su1 = await waitFor(`(() => { const f = document.querySelector('[data-testid="register-page"] [data-testid="signup-form"]'); if (!f) return null
     const a = (id) => { const x = f.querySelector('[data-testid="' + id + '"]'); return { href: x.href, target: x.target, rel: x.rel } }
     return { fields: [...f.querySelectorAll('input')].map((i) => i.dataset.testid + ':' + i.type + ':' + (i.labels[0]?.textContent.trim() || '')),
       terms: a('su-terms-link'), privacy: a('su-privacy-link'), back: f.querySelector('[data-testid="su-to-signin"]').closest('p').textContent.trim() } })()`)
@@ -737,9 +817,9 @@ try {
   check(su3sent === '{"username":"manmanjo","email":"tijan@example.com","password":"set","passwordConfirm":"set","firstName":"","lastName":"","terms":true}', `the page sends the form once (${su3sent})`)
   const cooled = await waitFor(`!document.querySelector('[data-testid="su-submit"]').disabled`, 40)
   check(!!cooled, 'the button is usable again about 2 seconds later')
-  const SU = await evaluate(audit('[data-testid="signup-form"]'))
-  check(SU.low.length + SU.purples.length + SU.unnamed.length === 0, `create account form: contrast, no purple, every control named (${JSON.stringify(SU).slice(0, 160)})`)
-  if (process.env.PS_SHOT_DIR) await shotOf('#ps-settings', 'stub-host-signup.png')
+  const SU = await evaluate(audit('[data-testid="register-page"]'))
+  check(SU.low.length + SU.purples.length + SU.unnamed.length === 0, `register page: contrast, no purple, every control named (${JSON.stringify(SU).slice(0, 160)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="register-page"]', 'stub-host-signup.png')
   await typeInto('su-username', 'tijan.lakay')
   await typeInto('su-password', 'Kreyol-Nouvo-2026!')
   await typeInto('su-passwordConfirm', 'Kreyol-Nouvo-2026!')
@@ -758,6 +838,171 @@ try {
   await evaluate(`document.querySelector('[data-testid="su-activate"]').click()`)
   const su7 = await waitFor(`(() => { const w = document.querySelector('[data-testid="signup-welcome"]'); const b = document.querySelector('[data-testid="credits-badge"]'); return w && b && { welcome: w.textContent, credits: b.textContent } })()`)
   check(!!su7 && su7.welcome.startsWith('Welcome to Petiht, @tijan.lakay!') && su7.credits.includes('479'), `signed in: the welcome message and the credit balance (${JSON.stringify(su7)})`)
+  const RG = await evaluate(`({ page: !!document.querySelector('[data-testid="register-page"]'), btn: !!document.querySelector('[data-testid="signin-btn"]'), menu: !!document.querySelector('[data-testid="profile-btn"]') })`)
+  check(!RG.page && !RG.btn && RG.menu, `signed in: the register page and Sign in are gone, the profile button is back (${JSON.stringify(RG)})`)
+
+  // 21. Buy on Petiht's site (spec petiht-portal): buttons in the top bar, Settings and the error messages;
+  // the backend opens the portal (here a fake that records the target); the watch shows what was bought.
+  const BUY_PB = await waitFor(`(() => { const h = document.querySelector('[data-testid="ps-header"]'); const s = document.querySelector('[data-testid="buy-settings"]')
+    return s && { header: [...h.querySelectorAll('button, a')].map((b) => b.dataset.testid), settings: [...s.querySelectorAll('button')].map((b) => b.textContent.trim()), hint: document.querySelector('#ps-settings')?.textContent.includes('Payment stays on Petiht') } })()`)
+  check(!!BUY_PB && BUY_PB.header.join('|') === 'credits-badge|profile-btn' && BUY_PB.settings.join('|') === 'Buy AI credits|Get Pro|Add money' && BUY_PB.hint,
+    `no buy buttons in the header (credit chip and profile button only); Buy AI credits, Get Pro, Add money in Settings → Petiht account (${JSON.stringify(BUY_PB)})`)
+  await openMenu()
+  await evaluate(`document.querySelector('[data-testid="menu-credits"]').click()`)
+  const BUY_PW = await evaluate(`({ disabled: [...document.querySelectorAll('.ps-buy-btn')].every((b) => b.disabled), menu: !!document.querySelector('[data-testid="profile-menu"]'), focus: document.activeElement?.dataset.testid })`)
+  check(BUY_PW.disabled && !BUY_PW.menu && BUY_PW.focus === 'profile-btn', `the menu's Buy AI credits closes the menu (focus back on the profile button); the buy buttons wait for the link (${JSON.stringify(BUY_PW)})`)
+  const BUY_PO = await waitFor(`(() => { const n = document.querySelector('[data-testid="portal-open"]'); return n && window.__portal.opened.length === 1 && { opened: window.__portal.opened, text: n.textContent, role: n.getAttribute('role') } })()`)
+  check(!!BUY_PO && BUY_PO.opened[0] === 'credits' && BUY_PO.text.includes('Continue as @tijan.lakay') && BUY_PO.role === 'status', `Buy AI credits opens the portal once, and says what to press there (${JSON.stringify(BUY_PO)})`)
+  // Bought in the browser: the window gets focus back.
+  await evaluate(`window.__portal.credits = 579; window.dispatchEvent(new Event('focus'))`)
+  const BUY_PC = await waitFor(`(() => { const n = document.querySelector('[data-testid="portal-added"]'); const b = document.querySelector('[data-testid="credits-badge"]'); return n && b.textContent.includes('579') && { note: n.textContent, badge: b.textContent } })()`)
+  check(!!BUY_PC && BUY_PC.note === '+100 credits added', `on focus: "+100 credits added" and the new balance in the top bar (${JSON.stringify(BUY_PC)})`)
+  // Pro bought in the browser: found by the 15 s re-read (4 s here), without a focus.
+  await evaluate(`window.__portal.pro = true`)
+  const BUY_PP = await waitFor(`(() => { const n = document.querySelector('[data-testid="portal-pro"]'); const b = document.querySelector('[data-testid="profile-btn"]'); const crown = b && b.querySelector('[data-testid="pro-crown"]'); return n && crown && { note: n.textContent, name: b.textContent.trim(), getPro: !!document.querySelector('[data-testid="buy-settings-pro"]') } })()`, 80)
+  check(!!BUY_PP && BUY_PP.note === "You're Pro now: Pro Monthly" && BUY_PP.name.includes('@tijan.lakay') && BUY_PP.name.includes('Petiht Pro') && !BUY_PP.getPro,
+    `every 15 s: "You're Pro now" with Petiht's package name, a crown on the avatar, Get Pro gone from Settings (${JSON.stringify(BUY_PP)})`)
+  await openMenu()
+  const BUY_MP = await evaluate(`({ pro: document.querySelector('[data-testid="menu-pro"]').textContent.trim(), plan: document.querySelector('[data-testid="profile-plan"]').textContent, credits: document.querySelector('[data-testid="profile-credits"]').textContent })`)
+  check(BUY_MP.pro === 'Manage Pro' && BUY_MP.plan === 'Petiht Pro · Pro Monthly' && BUY_MP.credits === '579 credits', `while Pro, the menu says "Manage Pro" and "Petiht Pro · Pro Monthly" (${JSON.stringify(BUY_MP)})`)
+  await key('Escape', 'Escape', 27)
+  await waitFor(`!document.querySelector('[data-testid="profile-menu"]')`)
+  const BUY_PN = await evaluate(`(() => { ${PAGE_HELPERS} const s = document.querySelector('[data-testid="profile-btn"]').getBoundingClientRect()
+    return { settingsFree: document.querySelector('[data-testid="profile-btn"]').contains(document.elementFromPoint(s.x + s.width / 2, s.y + s.height / 2)) } })()`)
+  const BUY_PNA = await evaluate(audit('[data-testid="portal-notes"]'))
+  check(BUY_PN.settingsFree && BUY_PNA.low.length === 0 && BUY_PNA.purples.length === 0 && BUY_PNA.unnamed.length === 0, `the notes: contrast, no purple, every control named, the header stays usable (${JSON.stringify({ ...BUY_PN, ...BUY_PNA })})`)
+  if (process.env.PS_SHOT_DIR) {
+    const { writeFileSync: write } = await import('node:fs')
+    await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0; document.activeElement?.blur?.()`)
+    await sleep(400)
+    const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 800, scale: 1 } })
+    write(join(process.env.PS_SHOT_DIR, 'stub-host-buy.png'), Buffer.from(shot.result.data, 'base64'))
+    console.log('screenshot: stub-host-buy.png')
+  }
+  // Too many links: Petiht's 429 in plain words; the buttons wait 2 seconds before the next try.
+  await evaluate(`window.__portal.fail = 'TOO_MANY_LINKS'; document.querySelector('[data-testid="buy-settings-topup"]').click()`)
+  const BUY_PE = await waitFor(`(() => { const n = document.querySelector('[data-testid="portal-open"]'); return n && n.getAttribute('role') === 'alert' && n.textContent })()`)
+  await sleep(900)
+  const BUY_PEd = await evaluate(`document.querySelector('[data-testid="buy-settings-topup"]').disabled`)
+  await sleep(1600)
+  const BUY_PEe = await evaluate(`!document.querySelector('[data-testid="buy-settings-topup"]').disabled && window.__portal.opened.length === 1`)
+  check(BUY_PE?.startsWith('Too many tries. Wait a few minutes.') && BUY_PEd === true && BUY_PEe === true, `too many links: "Too many tries. Wait a few minutes.", the buttons wait 2 s, nothing opened (${BUY_PE}, ${BUY_PEd}, ${BUY_PEe})`)
+  await evaluate(`document.querySelector('[data-testid="portal-added"] button').click()`)
+  check(!!(await waitFor(`!document.querySelector('[data-testid="portal-added"]')`)), 'a note closes with its Close button')
+
+  // 22. The look is saved with the settings: a restart (page reload) keeps it (spec halloween-theme HW12).
+  const restart = async () => {
+    await send('Page.reload', { ignoreCache: false })
+    await sleep(400)
+    return waitFor(`!!document.querySelector('[data-testid="ps-scroll"]') && document.querySelectorAll('[data-testid="tile"]').length === 8 && !!document.querySelector('[data-testid="credits-badge"]')?.textContent.includes('479')`, 60)
+  }
+  await setHalloween(true)
+  const R1 = (await restart()) && (await evaluate(LOOK))
+  check(!!R1 && R1.look === 'halloween' && R1.parts.includes('[data-testid="ghost-particles"]'), `on, restart: the Halloween look stays on (${R1 && R1.look})`)
+  await setHalloween(false)
+  const R2ok = await restart()
+  const R2 = R2ok && (await evaluate(LOOK))
+  await openSettings()
+  const R2sw = await waitFor(`(() => { const s = document.querySelector('[data-testid="halloween-switch"]'); return s ? (s.checked ? 'on' : 'off') : null })()`)
+  check(!!R2 && isPetiht(R2) && R2sw === 'off', `off, restart: it stays off, Petiht's own look (${JSON.stringify(R2 && { look: R2.look, switch: R2sw, parts: R2.parts })})`)
+
+  // 23. The profile menu (spec profile-menu): the header has the logo, the credit chip and one profile button; the menu
+  // by click and by keyboard, its 5 items in order, Esc / Tab / a click outside, focus back, inside a narrow window, both looks.
+  await closeSettings()
+  const MENU_STATE = `(() => { const m = document.querySelector('[data-testid="profile-menu"]'); const b = document.querySelector('[data-testid="profile-btn"]')
+    return { open: !!m, expanded: b.getAttribute('aria-expanded'), chipExpanded: document.querySelector('[data-testid="credits-badge"]').getAttribute('aria-expanded'), focus: document.activeElement?.dataset.testid || document.activeElement?.id || document.activeElement?.tagName, menus: document.querySelectorAll('[role="menu"]').length } })()`
+  const menuChecks = async (look) => {
+    await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0; document.activeElement?.blur?.()`)
+    const HD = await evaluate(`(() => { const h = document.querySelector('[data-testid="ps-header"]'); const b = h.querySelector('[data-testid="profile-btn"]')
+      return { controls: [...h.querySelectorAll('button, a, input, select')].map((x) => x.dataset.testid), logo: !!h.querySelector('[data-testid="ps-logo"]'), title: h.querySelector('h1').textContent,
+        haspopup: b.getAttribute('aria-haspopup'), expanded: b.getAttribute('aria-expanded'), controlsId: b.getAttribute('aria-controls'), chipPopup: h.querySelector('[data-testid="credits-badge"]').getAttribute('aria-haspopup'),
+        name: b.textContent.trim(), caret: !!b.querySelector('.ps-profile-caret') } })()`)
+    check(HD.controls.join('|') === 'credits-badge|profile-btn' && HD.logo && HD.title === 'Petiht Studio' && HD.haspopup === 'menu' && HD.expanded === 'false' && HD.chipPopup === 'menu' && HD.caret,
+      `${look}: the header has only the logo, the credit chip and the profile button (aria-haspopup="menu", aria-expanded="false") (${JSON.stringify(HD)})`)
+    // By click: the menu, the summary, the 5 items in order, focus on the first.
+    await evaluate(`document.querySelector('[data-testid="profile-btn"]').click()`)
+    const M = await waitFor(`(() => { const p = document.querySelector('[data-testid="profile-menu"]'); const m = p && p.querySelector('[role="menu"]'); if (!m) return null
+      const items = [...m.children].map((x) => x.getAttribute('role') === 'separator' ? '—' : x.getAttribute('role') + ':' + x.textContent.trim())
+      return { items, heights: [...m.querySelectorAll('[role="menuitem"]')].map((x) => Math.round(x.getBoundingClientRect().height)), focus: document.activeElement?.dataset.testid,
+        summary: p.querySelector('[data-testid="profile-summary"]').textContent, id: m.id, expanded: document.querySelector('[data-testid="profile-btn"]').getAttribute('aria-expanded'),
+        icons: [...m.querySelectorAll('[role="menuitem"] svg')].length } })()`)
+    check(!!M && M.items.join('|') === 'menuitem:Buy AI credits|menuitem:Wallet · Add money|menuitem:Get Pro|menuitem:Settings|—|menuitem:Sign out' && M.icons === 5 && M.id === HD.controlsId && M.expanded === 'true',
+      `${look}: a click opens role="menu" with Buy AI credits, Wallet · Add money, Get Pro, Settings, a separator, Sign out (${JSON.stringify(M && M.items)})`)
+    check(!!M && M.focus === 'menu-credits' && M.heights.every((h) => h >= 40) && M.summary.includes('@manmanjo') && M.summary.includes('479 credits') && M.summary.includes('Free plan'),
+      `${look}: focus on the first item, items at least 40 px, the summary with @username, credits and "Free plan" (${JSON.stringify(M && { focus: M.focus, h: M.heights, summary: M.summary })})`)
+    const MA = await evaluate(audit('[data-testid="ps-header"]'))
+    check(MA.low.length === 0 && MA.purples.length === 0 && MA.unnamed.length === 0, `${look}: the open menu: contrast, no purple, every control named (${JSON.stringify(MA)})`)
+    if (process.env.PS_SHOT_DIR && look === "Petiht's look") {
+      const { writeFileSync: write } = await import('node:fs')
+      await sleep(400) // the caret's turn has finished
+      const r = await evaluate(`(() => { const h = document.querySelector('[data-testid="ps-header"]').getBoundingClientRect(); const m = document.querySelector('[data-testid="profile-menu"]').getBoundingClientRect(); return { x: Math.max(0, m.right - 640), y: 0, w: Math.min(640, m.right + 12), h: m.bottom + 14 } })()`)
+      const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: r.x, y: r.y, width: r.w, height: r.h, scale: 1 } })
+      write(join(process.env.PS_SHOT_DIR, 'stub-host-profile-menu.png'), Buffer.from(shot.result.data, 'base64'))
+      console.log('screenshot: stub-host-profile-menu.png')
+    }
+    // Arrows, Home, End move the focus (and wrap); Esc closes and gives focus back to the button.
+    const moves = []
+    for (const [k, code, kc] of [['ArrowDown', 'ArrowDown', 40], ['ArrowDown', 'ArrowDown', 40], ['End', 'End', 35], ['ArrowDown', 'ArrowDown', 40], ['ArrowUp', 'ArrowUp', 38], ['Home', 'Home', 36]]) {
+      await key(k, code, kc)
+      moves.push(await evaluate(`document.activeElement?.dataset.testid`))
+    }
+    check(moves.join(',') === 'menu-topup,menu-pro,menu-signout,menu-credits,menu-signout,menu-credits', `${look}: Arrow Down / Up, Home and End move through the items and wrap (${moves.join(', ')})`)
+    await key('Escape', 'Escape', 27)
+    const E1 = await waitFor(`(() => { const s = ${MENU_STATE}; return !s.open && s }) ()`)
+    check(!!E1 && E1.focus === 'profile-btn' && E1.expanded === 'false', `${look}: Esc closes it and gives focus back to the profile button (${JSON.stringify(E1)})`)
+    // By keyboard on the focused button: Enter, Space and Arrow Down open it on the first item (Arrow Up on the last); Tab closes it.
+    const opened = []
+    for (const [k, code, kc] of [['Enter', 'Enter', 13], [' ', 'Space', 32], ['ArrowDown', 'ArrowDown', 40], ['ArrowUp', 'ArrowUp', 38]]) {
+      await evaluate(`document.querySelector('[data-testid="profile-btn"]').focus()`)
+      if (k === ' ') { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code, windowsVirtualKeyCode: kc, text: ' ' }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code, windowsVirtualKeyCode: kc }) }
+      else await key(k, code, kc)
+      opened.push(await waitFor(`document.querySelector('[data-testid="profile-menu"]') && document.activeElement?.dataset.testid`))
+      await key('Escape', 'Escape', 27)
+      await waitFor(`!document.querySelector('[data-testid="profile-menu"]')`)
+    }
+    check(opened.join(',') === 'menu-credits,menu-credits,menu-credits,menu-signout', `${look}: Enter, Space and Arrow Down open it on the first item, Arrow Up on the last (${opened.join(', ')})`)
+    await evaluate(`document.querySelector('[data-testid="profile-btn"]').focus()`)
+    await key('ArrowDown', 'ArrowDown', 40)
+    await waitFor(`!!document.querySelector('[data-testid="profile-menu"]')`)
+    await key('ArrowDown', 'ArrowDown', 40)
+    const FR = await evaluate(`(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { item: a.dataset.testid, ring: cs.outlineStyle + ' ' + cs.outlineWidth, color: cs.outlineColor } })()`)
+    check(FR.item === 'menu-topup' && FR.ring === 'solid 3px' && FR.color === 'rgb(245, 197, 24)', `${look}: from the keyboard, the focused item shows the 3 px yellow focus ring (${JSON.stringify(FR)})`)
+    await key('Escape', 'Escape', 27)
+    await waitFor(`!document.querySelector('[data-testid="profile-menu"]')`)
+    await evaluate(`document.querySelector('[data-testid="profile-btn"]').focus()`)
+    await key('Enter', 'Enter', 13)
+    await waitFor(`!!document.querySelector('[data-testid="profile-menu"]')`)
+    await key('Tab', 'Tab', 9)
+    const T1 = await waitFor(`(() => { const s = ${MENU_STATE}; return !s.open && s }) ()`)
+    check(!!T1, `${look}: Tab closes it (${JSON.stringify(T1)})`)
+    // The credit chip opens the same menu; a click outside closes it; only one menu at a time.
+    await evaluate(`document.querySelector('[data-testid="credits-badge"]').click()`)
+    const C1 = await waitFor(`(() => { const s = ${MENU_STATE}; return s.open && s }) ()`)
+    const out = await evaluate(`(() => { const r = document.querySelector('[data-testid="command-bar"]').getBoundingClientRect(); return { x: r.x + 20, y: r.y + r.height - 10 } })()`)
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: out.x, y: out.y, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: out.x, y: out.y, button: 'left', clickCount: 1 })
+    const O1 = await waitFor(`(() => { const s = ${MENU_STATE}; return !s.open && s }) ()`)
+    check(!!C1 && C1.chipExpanded === 'true' && C1.menus === 1 && !!O1, `${look}: the credit chip opens the same single menu; a click outside closes it (${JSON.stringify({ chip: C1, out: O1 })})`)
+    // The menu's Settings item opens Settings.
+    await openMenu()
+    await evaluate(`document.querySelector('[data-testid="menu-settings"]').click()`)
+    const S1 = await waitFor(`(() => !document.querySelector('[data-testid="profile-menu"]') && document.activeElement?.id === 'ps-settings')()`)
+    check(!!S1, `${look}: Settings in the menu opens the Settings page`)
+    await closeSettings()
+  }
+  await menuChecks("Petiht's look")
+  // A narrow window: the menu stays inside the screen.
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 760, deviceScaleFactor: 1, mobile: false })
+  await sleep(300)
+  await openMenu()
+  const NW = await evaluate(`(() => { const r = document.querySelector('[data-testid="profile-menu"]').getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), w: innerWidth, align: document.querySelector('[data-testid="profile-menu"]').dataset.align } })()`)
+  check(NW.left >= 0 && NW.right <= NW.w, `a 360 px window: the menu stays inside the screen (${JSON.stringify(NW)})`)
+  await key('Escape', 'Escape', 27)
+  await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false })
+  await sleep(300)
+  await setHalloween(true)
+  await menuChecks('Halloween look')
+  await setHalloween(false)
 } catch (e) {
   console.log(`FAIL ${e.message}`)
   failed = true

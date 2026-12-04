@@ -92,6 +92,8 @@ STATUS_FOR = {
     "CAP_TOO_LOW": 422, "SCHEDULE_LIMIT": 422, "OVER_CAP": 409,
     # Create a Petiht account
     "SIGNUP_REFUSED": 422, "ACTIVATION_REFUSED": 422, "RATE_LIMITED": 429, "TRY_AGAIN": 502,
+    # Buy on petiht.com
+    "TOO_MANY_LINKS": 429, "PORTAL_LINK_REFUSED": 502, "BROWSER_FAILED": 500,
 }
 
 
@@ -146,7 +148,7 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("GET", r"/api/status", lambda st, b, p, q: st.account.status(), 0),
     ("POST", r"/api/settings", lambda st, b, p, q: st.account.save_settings(
         baseUrl=_s(b, "baseUrl", False), apiKey=_s(b, "apiKey", False), apiSecret=_s(b, "apiSecret", False),
-        language=_s(b, "language", False), useAccount=b.get("useAccount") is True), MAX_JSON),
+        language=_s(b, "language", False), useAccount=b.get("useAccount") is True, halloween=b.get("halloween")), MAX_JSON),
     ("POST", r"/api/settings/forget-keys", lambda st, b, p, q: st.account.forget_keys(), MAX_JSON),
     ("POST", r"/api/signin", lambda st, b, p, q: st.account.sign_in(_s(b, "usernameEmail"), _s(b, "password")), MAX_JSON),
     ("POST", r"/api/signin/two-factor", lambda st, b, p, q: st.account.two_factor(_s(b, "code")), MAX_JSON),
@@ -156,6 +158,9 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("POST", r"/api/signup/resend", lambda st, b, p, q: st.account.resend_activation(), MAX_JSON),
     ("POST", r"/api/signout", lambda st, b, p, q: st.account.sign_out(), MAX_JSON),
     ("GET", r"/api/credits", lambda st, b, p, q: st.credits(), 0),
+    # Buy on petiht.com (spec petiht-portal; security rules 20-22): opens a one-time link, never returns it.
+    ("POST", r"/api/portal", lambda st, b, p, q: st.portal.open(b.get("to")), MAX_JSON),
+    ("GET", r"/api/account/plan", lambda st, b, p, q: st.portal.plan(), 0),
     ("POST", r"/api/route", lambda st, b, p, q: st.route(b.get("text")), MAX_JSON),
     ("POST", r"/api/photos", lambda st, b, p, q: st.add_photo(b.get("name"), b.get("dataBase64")), MAX_PHOTO_BODY),
     ("POST", r"/api/quote", lambda st, b, p, q: st.quote(_s(b, "tool"), b.get("options") if isinstance(b.get("options"), dict) else {},

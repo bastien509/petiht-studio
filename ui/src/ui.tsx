@@ -6,13 +6,16 @@ import { C } from './theme'
 import type { T } from './i18n'
 import { Lightbox } from './lightbox'
 
-export const SECTION: CSSProperties = {
-  background: C.panel,
-  border: `1px solid ${C.frame}`,
-  borderRadius: 14,
-  padding: 18,
-  // The Halloween frames glow a little (C.frame is the plain border on the everyday look).
-  boxShadow: C.frame === C.border ? undefined : '0 0 18px rgba(255, 120, 20, 0.16), inset 0 0 30px rgba(0, 0, 0, 0.35)',
+/** A section card in the look in use (read at render time: the Halloween look can be switched on). */
+export function section(): CSSProperties {
+  return {
+    background: C.panel,
+    border: `1px solid ${C.frame}`,
+    borderRadius: 14,
+    padding: 18,
+    // The Halloween frames glow a little (C.frame is the plain border on Petiht's own look).
+    boxShadow: C.frame === C.border ? undefined : '0 0 18px rgba(255, 120, 20, 0.16), inset 0 0 30px rgba(0, 0, 0, 0.35)',
+  }
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, hintId?: string) => ReactNode }) {
