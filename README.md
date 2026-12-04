@@ -178,6 +178,10 @@ From `docs/next-features.md`, kept in [`.kiro/steering/security.md`](.kiro/steer
 |---|---|
 | ![Content Crew agent in the Kiro Crew chat](docs/img/5-crew-agent-yes.gif) | ![Scheduling drops in Petiht Studio](docs/img/6-crew-schedule.gif) |
 
+![Petiht Studio in Petiht's own look and in the optional Halloween look](docs/img/7-two-looks.gif)
+
+Petiht Studio opens in Petiht's own look. The Halloween look is one switch in Settings → Appearance, off by default.
+
 **What Kiro Crew does not offer an app here** (written in the journal with the closest supported way):
 - **Bots**: an app ships agents but cannot create a Bot (the proposal path is switched off in 0.14.1). To keep the Content Crew as a Bot, open Kiro Crew's **Bots** page and make one from the `petiht-content-crew` agent.
 - **A cron per schedule**: an app cannot register crons at run time, so one fixed 15-minute cron decides which schedules are due.

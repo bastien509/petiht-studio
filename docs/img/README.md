@@ -18,5 +18,11 @@ cd ui && PS_SHOT_DIR=../docs/img node test/layout.test.mjs
 | `stub-host-before-after.png` | The large viewer's before/after slider. |
 | `stub-host-halloween-bar.png` | The Halloween look on the command bar: the wand, the chip icons (potion, ghost, bat, cauldron, witch hat, jack-o'-lantern, moon, candle, spell book), the cobweb, the candle-yellow glow, ghosts passing. |
 | `stub-host-writers-room.png` | Writers' Room: agent buttons, series bible, continuity check, an episode with its script and word budget. |
+Recordings (not made by the browser test):
+
+| File | What it shows |
+|---|---|
+| `7-two-looks.gif` | Petiht Studio in Petiht's own look and in the optional Halloween look (Settings → Appearance, off by default). |
+
 Not here: screenshots inside the Kiro Crew dashboard. The owner's own gallery holds personal photos, so none were taken from it during this build.
 Rule for every image here: no purple (checked by `tests/test_ui_source.py` and the browser test), and no API key, secret, token or password visible.
