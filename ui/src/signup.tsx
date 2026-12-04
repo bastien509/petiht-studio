@@ -13,6 +13,8 @@ import { Field, Notice, Spinner } from './ui'
 export const TERMS_URL = 'https://petiht.com/static/terms'
 export const PRIVACY_URL = 'https://petiht.com/static/privacy'
 const COOLDOWN_MS = 2000
+/** The Petiht Studio bridge takes at most 256 characters per field. */
+const FIELD_MAX = 256
 const USERNAME_RE = /^[a-z0-9_.]{3,32}$/
 
 type Fields = 'username' | 'email' | 'password' | 'passwordConfirm' | 'firstName' | 'lastName' | 'terms' | 'code' | 'form'
@@ -86,7 +88,7 @@ export function SignUpForm({ t, studio, onStatus, onSignIn }: { t: T; studio: St
     const e: Errors = {}
     if (!USERNAME_RE.test(f.username.trim())) e.username = t('signup.bad.username')
     if (!f.email.trim() || !f.email.includes('@') || f.email.trim().length > 200) e.email = t('signup.bad.email')
-    if (f.password.length < 6 || f.password.length > 500) e.password = t('signup.bad.password')
+    if (f.password.length < 6 || f.password.length > FIELD_MAX) e.password = t('signup.bad.password')
     if (f.passwordConfirm !== f.password) e.passwordConfirm = t('signup.bad.passwordConfirm')
     if (!f.terms) e.terms = t('signup.bad.terms')
     return e
@@ -125,8 +127,8 @@ export function SignUpForm({ t, studio, onStatus, onSignIn }: { t: T; studio: St
       <p style={{ color: C.muted, marginTop: 0, fontSize: 13 }}>{t('signup.intro')}</p>
       {input('username', t('signup.username'), { autoComplete: 'username', hint: t('signup.usernameHint'), maxLength: 32 })}
       {input('email', t('signup.email'), { type: 'email', autoComplete: 'email', maxLength: 200 })}
-      {input('password', t('settings.password'), { type: 'password', autoComplete: 'new-password', hint: t('signup.passwordHint'), maxLength: 500 })}
-      {input('passwordConfirm', t('signup.passwordConfirm'), { type: 'password', autoComplete: 'new-password', maxLength: 500 })}
+      {input('password', t('settings.password'), { type: 'password', autoComplete: 'new-password', hint: t('signup.passwordHint'), maxLength: FIELD_MAX })}
+      {input('passwordConfirm', t('signup.passwordConfirm'), { type: 'password', autoComplete: 'new-password', maxLength: FIELD_MAX })}
       <div style={{ display: 'grid', gap: 0, gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', columnGap: 10 }}>
         <div>{input('firstName', t('signup.firstName'), { autoComplete: 'given-name', maxLength: 60 })}</div>
         <div>{input('lastName', t('signup.lastName'), { autoComplete: 'family-name', maxLength: 60 })}</div>
@@ -169,6 +171,8 @@ export function ActivationForm({ t, studio, onStatus }: { t: T; studio: StudioAp
         onStatus(s)
       } catch (e) {
         setErrors(fieldErrors(t, e))
+        // The bridge no longer takes the new account's token: the backend forgot it; back to Sign in.
+        if (toStudioError(e).code === 'NOT_SIGNED_IN') studio.status().then(onStatus).catch(() => undefined)
         throw e
       }
     })

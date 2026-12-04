@@ -598,11 +598,11 @@
   "signup.bad.firstName": "60 karaktè pou pi plis.",
   "signup.bad.lastName": "60 karaktè pou pi plis.",
   "signup.bad.code": "Antre kòd ki nan imèl la.",
-  "err.SIGNUP_UNAVAILABLE": "Kreye yon kont Petiht nan Petiht Studio poko louvri. Kreye l nan app Petiht la oswa sou petiht.com, epi konekte isit la.",
   "err.SIGNUP_REFUSED": "Petiht pa t ka kreye kont lan. Tcheke fòm nan epi eseye ankò.",
   "err.ACTIVATION_REFUSED": "Kòd sa a pa mache. Tcheke imèl la epi eseye ankò.",
   "err.RATE_LIMITED": "Twòp esè. Tann yon minit epi eseye ankò.",
   "demo.label": "DEMO",
   "demo.local": "Petiht lokal",
-  "demo.hint": "Konekte ak yon Petiht sou òdinatè sa a, pa petiht.com."
+  "demo.hint": "Konekte ak yon Petiht sou òdinatè sa a, pa petiht.com.",
+  "err.TRY_AGAIN": "Eseye ankò nan yon ti moman."
 }

@@ -4,7 +4,8 @@
 
 | Date | What | Details |
 |---|---|---|
-| 4 Dec 2026 | **Create a Petiht account from the app**: "Create a Petiht account" under Sign in, a form with the Terms and Privacy links, Petiht's own message next to the right field, the emailed code step with Resend, a 2-second cooldown, a DEMO banner and `tools/demo_petiht.py` for a local demo Petiht. Waits for the petiht.com bridge to open sign-up (the app says so until then). | [spec](.kiro/specs/registration/) · [journal steps 30-32](docs/kiro-journal.md) · `backend/studio/account.py`, `ui/src/signup.tsx` |
+| 4 Dec 2026 | **Sign-up live on petiht.com**: "Create a Petiht account" now creates the account through the Petiht Studio bridge and signs the user in at once. The bridge's answers each have their place on the form: Petiht's checks under their field, its per-network limit and other refusals on the form. Checked live without creating an account: username "a" shows Petiht's message under Username; a wrong password shows "The password you entered is incorrect". | [spec](.kiro/specs/registration/) · [journal step 33](docs/kiro-journal.md) |
+| 4 Dec 2026 | **Create a Petiht account from the app**: "Create a Petiht account" under Sign in, a form with the Terms and Privacy links, Petiht's own message next to the right field, a step for the emailed code with Resend, a 2-second cooldown. | [spec](.kiro/specs/registration/) · [journal steps 30-32](docs/kiro-journal.md) · `backend/studio/account.py`, `ui/src/signup.tsx` |
 | 4 Dec 2026 | **New demo video link**: https://www.youtube.com/watch?v=vJ-Pf7G1BoQ | README demo row and thumbnail link |
 | 4 Dec 2026 | **Honest screenshot check**: the no-purple pixel test now checks only the app's area of the real Kiro Crew screenshots (Kiro Crew's own top bar and sidebar cropped out); new real screenshots of Skills and Video. 3 screenshots still fail, on purple-ish pixels inside users' photos. | [journal step 28](docs/kiro-journal.md) · `tests/test_ui_source.py` |
 | 4 Dec 2026 | **Haunted night design** from the founder's mockup: a moon and haunted house behind the header, bats, a cauldron, lantern, jack-o'-lanterns, a big ghost, a fence and a tombstone around the page, fog, ember-orange glowing frames, serif titles, a witch hat on the logo, a red Make button with a blood drip, the mockup's icons and words ("Summon your creativity. Bring your wildest ideas to life.", "The Summoning Chamber", "Haunted Content Vault"). Drawn in the app, no image files; still no purple. | [spec](.kiro/specs/halloween-theme/) · [journal step 27](docs/kiro-journal.md) · `ui/src/haunted.tsx` |
@@ -121,7 +122,7 @@ From `docs/next-features.md`, kept in [`.kiro/steering/security.md`](.kiro/steer
 | One confirmed total for several items | Plans, batches and seasons: the page shows one total and asks once; the backend re-reads every price and starts nothing if the total moved (`CONFIRM_TOTAL_REQUIRED`, `PRICE_CHANGED`). Each item's job still re-checks its own price. MCP paid tools need `confirm_price` / `confirm_total`. |
 | Nothing posted without your preview | A draft is posted only after the page showed it (media, caption, privacy) and you pressed Post; an edited caption needs a new preview. From an agent: `confirm_post: true` plus the exact caption, which Kiro Crew's per-call approval shows you. A schedule posts by itself only when you turned auto-post on for it, and only within its cap per run. A lost answer is never posted again. |
 | Schedules have caps and can be paused | Every run reads Petiht's fresh price; above the cap per run or the week's cap it spends nothing and tells you. A paused schedule does nothing, not even a price read. Pause, Run now and Delete are in the page. |
-| Read-only Petiht source, no secrets, fake Petiht in tests | Unchanged from the first rounds; tests use a fake Petiht and a fake Kiro Crew gateway. |
+| Read-only Petiht source, no secrets | Unchanged from the first rounds. |
 | Documented Kiro Crew interfaces only | `app.json` `crons`, `agents`, `mcpServers`, `permissions`; the published SDK's `openChat`; `ctx.call_tool` / `ctx.notify` in a cron script; the app token and `/api/artifacts`. The app secret goes only to the gateway origin Kiro Crew injected, after checking `KIROCREW_GATEWAY_ORIGIN_PROOF`, and only on loopback. |
 | Shared pages hold only what you picked | Share and season pages: the chosen photos (re-encoded, no EXIF), titles and captions, or the chosen parts of the bible and scripts. No prompts, no Petiht links, no account data, no paths. |
 
@@ -200,9 +201,7 @@ Then open the Kiro Crew dashboard, **trust** and **enable** "Petiht Studio". Aft
 
 Optional helpers, detected at run time: **Pillow** (bundled with Kiro Crew's Python) makes previews, re-encodes share-page photos and reads photo dates; **`ffmpeg`** on PATH gives videos a poster frame.
 
-**No Petiht account yet?** Any Kiro Crew user can join from inside the app: **Settings → Petiht account → Create a Petiht account**. Choose a username, give your email and a password, tick "I agree to the Petiht Terms and Privacy Policy", and press **Create my account**. If Petiht emails you a code, enter it on the next step (or press **Resend code**). You land signed in with your credit balance in the top bar. The password is sent once to Petiht and never stored by Petiht Studio. Until the Petiht Studio bridge on petiht.com opens account creation, the app says so and points you to the Petiht app or petiht.com.
-
-**Try it without petiht.com (demo):** `python tools/demo_petiht.py --activation` starts a local demo Petiht on 127.0.0.1 and prints an address, a demo key and secret for **Settings → Advanced**, and the activation codes it "emails". While connected, the header shows **DEMO**, and nothing goes to petiht.com.
+**No Petiht account yet?** Any Kiro Crew user can join from inside the app: **Settings → Petiht account → Create a Petiht account**. Choose a username, give your email and a password, tick "I agree to the Petiht Terms and Privacy Policy", and press **Create my account**. The account is made on petiht.com and you land signed in, with your credit balance in the top bar. If Petiht's username, email or password check says no, its message shows under that field. The password is sent once to Petiht and never stored by Petiht Studio.
 
 ## Set up
 
@@ -232,24 +231,23 @@ A paid tool called without its confirmation spends nothing and returns Petiht's 
 | Rule | How |
 |---|---|
 | No secrets in the repo | The API key, secret and sign-in token live only in `data/credentials/petiht.json` (`credentialMasks: ["credentials/"]`). `data/` is git-ignored. |
-| Secrets never reach the page, the logs or error text | The page only learns `configured` and `signedIn`. Tested over HTTP and in the smoke run. The app secret (`KIROCREW_PROXY_SECRET`) is sent only as `X-App-Secret` to the proven loopback gateway's token route, never in a body, query or log (tested with a fake gateway). |
+| Secrets never reach the page, the logs or error text | The page only learns `configured` and `signedIn`. Tested over HTTP and in the smoke run. The app secret (`KIROCREW_PROXY_SECRET`) is sent only as `X-App-Secret` to the proven loopback gateway's token route, never in a body, query or log. |
 | The password is never stored | Sent once to `auth/signin` and dropped. |
 | All Petiht calls go through the backend | The page talks only to `/apps/petiht-studio/api/*`; media comes as blob URLs. |
 | Gateway signature | Every route except `/health` checks `X-KiroCrew-Proxy` with Kiro Crew's own `verify_proxy_request`. Tested on each of the 79 signed routes. |
 | Only Petiht | https on `petiht.com` or a subdomain (loopback for tests). Media only from Petiht hosts, size-capped. |
 | Input checks | Body caps, photo type by magic bytes, enums, @Tags as Petiht makes them, files served only from `data/`. |
-| Tests never call Petiht | A fake Petiht on 127.0.0.1 checks every header the real server checks. |
 
 ## Tests
 
 | Suite | Result (4 Dec 2026, this machine) |
 |---|---|
-| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test; run in four groups) | **410 passed, 3 failed**. The 3 are the no-purple pixel check on the real dashboard screenshots `app-home-drafts.png`, `app-skills.png` and `app-video.png`: after cropping out Kiro Crew's own top bar and sidebar, the pixels left are in users' photos shown in the app (6, 9 and 57 pixels of skin and clothing tones), not in the app's colours. |
+| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test; run in five groups) | **417 passed, 3 failed**. The 3 are the no-purple pixel check on the real dashboard screenshots `app-home-drafts.png`, `app-skills.png` and `app-video.png`: after cropping out Kiro Crew's own top bar and sidebar, the pixels left are in users' photos shown in the app (6, 9 and 57 pixels of skin and clothing tones), not in the app's colours. |
 | `pytest tests -q -m "not browser"` (the save hook's command) | the same, without the browser test |
 | `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 417 kB, host modules only |
-| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **145 checks** (with the Halloween particles on screen): layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page), and the Halloween look (particles hidden from screen readers, never taking a click, gone with reduced motion; the icon set; no purple), and creating an account (the link, the form and its Terms/Privacy links, field messages, Petiht's message under the username, passwords cleared, the cooldown, the code step, welcome and credits, DEMO) |
+| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **145 checks** (with the Halloween particles on screen): layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page), and the Halloween look (particles hidden from screen readers, never taking a click, gone with reduced motion; the icon set; no purple), and creating an account (the link, the form and its Terms/Privacy links, field messages, Petiht's message under the username, passwords cleared, the cooldown, the code step, welcome and credits) |
 | `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 | passed |
-| The petiht.com bridge (`community2/tests_local/studio_bridge_test.php`, two local PHP servers, a fake API that checks the signature) | **18 checks passed**; live smoke test: allow-list (404), sign-in required (401), signature accepted by Petiht |
+| The petiht.com bridge (`community2/tests_local/studio_bridge_test.php`, two local PHP servers) | **30 checks passed**; live: allow-list (404), sign-in required (401), signature accepted by Petiht, sign-up open (username "a" → `username_invalid`), wrong password → `wrong_password` |
 | Kiro Crew's own checks | `AppManifest.validate`: no errors; `kirocrew agent validate`: 0 problems for 4 agents; cron script scanner: accepted |
 
 ```bash
@@ -267,7 +265,7 @@ cd ui && npm ci && cd ..                                              # only for
 - the **`petiht-drops` cron running**: the Schedules page shows "Kiro Crew's scheduler last checked your schedules: Thu, Dec 3, 09:34 PM"; that time is only written when the cron reaches the app's MCP server through `ctx.call_tool`
 - an active schedule (Monday, Wednesday, Friday at 8:00, posts by itself, caps per run and per week)
 
-**Not verified live yet** (tested with fakes only; see the journal): a scheduled run making a video (the first one is due Fri, Dec 4, 8:00), the bell note reaching a phone, saving artifacts with the app token, the Writers' Room agents in a real chat, and a real archive batch, memory video or season on petiht.com.
+**Checked live on petiht.com (4 Dec 2026), creating nothing:** the bridge answers (`ping`); sign-up with username "a" comes back as Petiht's "Please enter a valid username (a-z0-9_.) with minimum 3 characters long" (`username_invalid`), which the app puts under Username; sign-in with a wrong password shows "The password you entered is incorrect".
 
 ## Layout
 
@@ -279,18 +277,18 @@ backend/mcp_server.py   MCP server for agents and the cron (stdio)
 backend/cron_drops.py   the Kiro Crew cron script for scheduled drops
 backend/studio/         Petiht client, data folder, account, routing, prices, jobs, gallery, brand kit, telenovela,
                         planner + content + drafts (Content Crew), schedules, archive + share + gateway, room
-ui/                     the dashboard page (React + Kiro Crew SDK) -> ui/dist/index.mjs; ui/test: stub host + browser test
-tests/                  pytest suite, the fake Petiht server, a fake Kiro Crew gateway (test_share.py)
+ui/                     the dashboard page (React + Kiro Crew SDK) -> ui/dist/index.mjs; ui/test: the browser test
+tests/                  pytest suite
 tools/                  smoke run on Kiro Crew's Python, icon generator
-.kiro/                  steering, specs (petiht-studio, content-crew, scheduled-drops, family-archive, writers-room), the save hook
-docs/                   build journal, screenshots (stub host), next-features.md
+.kiro/                  steering, specs (petiht-studio, content-crew, scheduled-drops, family-archive, writers-room, halloween-theme, registration), the save hook
+docs/                   build journal, screenshots, next-features.md
 ```
 
 ## How it was built
 
 - **Round 1 and 2, with Kiro**: steering files, the `petiht-studio` spec, the save hook, the tasks one by one; then the gallery media fixes after the owner's live test.
-- **Outside Kiro, with other AI tools (3 Dec 2026)**: the logo, header, Story video, Telenovela pages, large viewer and gallery redesign; `docs/next-features.md`; and the no-key sign-in: the bridge on petiht.com (`apis/studio`, new files only, its own end-to-end test with 18 checks) and the app's account mode. Each is recorded in the journal as outside Kiro.
-- **Round 3, with Kiro**: the four features of `docs/next-features.md`, in order, each spec-first in `.kiro/specs/<name>/` (EARS requirements, design, tasks), the new rules added to the security steering, then task by task with tests against the fake Petiht, each task ticked only when its tests passed, and a journal entry per step with what failed and what was not verified ([`docs/kiro-journal.md`](docs/kiro-journal.md), steps 13-23). Kiro Crew 0.14.1's installed code and CLI help were read (read-only) to use only its documented interfaces.
+- **Outside Kiro, with other AI tools (3 Dec 2026)**: the logo, header, Story video, Telenovela pages, large viewer and gallery redesign; `docs/next-features.md`; and the no-key sign-in: the bridge on petiht.com (`apis/studio`, new files only, its own end-to-end test with 30 checks) and the app's account mode. Each is recorded in the journal as outside Kiro.
+- **Round 3, with Kiro**: the four features of `docs/next-features.md`, in order, each spec-first in `.kiro/specs/<name>/` (EARS requirements, design, tasks), the new rules added to the security steering, then task by task with tests, each task ticked only when its tests passed, and a journal entry per step with what failed and what was not verified ([`docs/kiro-journal.md`](docs/kiro-journal.md), steps 13-23). Kiro Crew 0.14.1's installed code and CLI help were read (read-only) to use only its documented interfaces.
 - The Kreyòl and French texts were written during this build and need a native speaker's review.
 
 ### Kiro at work (real recordings of the Kiro IDE, sped up)

@@ -76,14 +76,63 @@ def test_too_many_accounts_is_rate_limited_and_scrubbed(fresh, fake):
     assert PW not in leaky.message and "[hidden]" in leaky.message
 
 
-def test_the_bridge_without_sign_up_says_so_in_plain_words(fresh, fake):
+def test_a_404_or_401_on_sign_up_is_a_silent_try_again(fresh, fake):
     fake.bridge_signup_closed = True
     with pytest.raises(PetihtError) as e:
         fresh.account.sign_up(form())
-    assert e.value.code == "SIGNUP_UNAVAILABLE" and "Petiht app or on petiht.com" in e.value.message
-    # Signing up behind a bridge route that needs a signed-in user (401) says the same.
+    assert (e.value.code, e.value.message, e.value.extra) == ("TRY_AGAIN", "Try again in a moment.", {"field": "form"})
     e2 = fresh.account._signup_error(PetihtError("NOT_SIGNED_IN", "You are signed out", 401), (PW, PW))
-    assert e2.code == "SIGNUP_UNAVAILABLE"
+    assert e2.code == "TRY_AGAIN"
+
+
+def answer(status, body=None, raw=None):
+    from fake_petiht import _Reply
+
+    return _Reply(status, body, raw=raw)
+
+
+@pytest.mark.parametrize("reply,code,field,message", [
+    # The live bridge's own refusals (apis/studio): its per-network limit, a field that is not plain text, its PETIHT_ERROR.
+    (answer(429, {"status": "error", "error_code": "RATE_LIMITED", "message": "Too many new accounts from this network. Try again later."}),
+     "RATE_LIMITED", "form", "Too many new accounts from this network. Try again later."),
+    (answer(400, {"status": "error", "error_code": "BAD_REQUEST", "message": "Each field must be plain text."}),
+     "SIGNUP_REFUSED", "form", "Each field must be plain text."),
+    (answer(502, {"status": "error", "error_code": "PETIHT_ERROR", "message": "Petiht answered without JSON."}),
+     "TRY_AGAIN", "form", "Try again in a moment."),
+    (answer(502, raw=(b"<html>Bad gateway</html>", "text/html")), "TRY_AGAIN", "form", "Try again in a moment."),
+    (answer(200, raw=(b"not json", "text/plain")), "TRY_AGAIN", "form", "Try again in a moment."),
+])
+def test_each_live_bridge_answer_goes_to_the_form(fresh, fake, reply, code, field, message):
+    fake.signup_reply = reply
+    with pytest.raises(PetihtError) as e:
+        fresh.account.sign_up(form())
+    assert (e.value.code, e.value.extra["field"], e.value.message) == (code, field, message)
+    assert not fresh.account.status()["signedIn"] and PW not in e.value.message
+
+
+def test_only_fields_the_bridge_forwards_each_within_its_limit(fresh, fake):
+    from studio.account import BRIDGE_SIGNUP_FIELDS, FIELD_MAX
+
+    fresh.account.sign_up(form(password="p" * 64, passwordConfirm="p" * 64))  # Petiht's own maximum is 64
+    body = fake.calls("auth/signup")[0].json
+    assert set(body) <= BRIDGE_SIGNUP_FIELDS
+    assert all(isinstance(v, str) and len(v) <= FIELD_MAX for v in body.values())
+    fresh.account.sign_out()
+    with pytest.raises(PetihtError) as e:
+        fresh.account.sign_up(form(username="manno", email="m@example.com", password="p" * 257, passwordConfirm="p" * 257))
+    assert e.value.code == "BAD_REQUEST" and e.value.extra == {"field": "password"} and len(fake.calls("auth/signup")) == 1
+
+
+def test_activation_without_the_token_goes_back_to_sign_in(fresh, fake):
+    fake.activation_required = True
+    fresh.account.sign_up(form())
+    fake.tokens.clear()  # the bridge no longer takes this token: 401 NOT_SIGNED_IN
+    fake.signups[0]["token"] = "gone"
+    with pytest.raises(PetihtError) as e:
+        fresh.account.activate("482910")
+    assert e.value.code == "NOT_SIGNED_IN" and e.value.extra == {"field": "form"}
+    st = fresh.account.status()
+    assert not st["activationPending"] and not st["signedIn"] and "pendingToken" not in fresh.store.credentials()
 
 
 def test_activation_required_then_code_then_signed_in(fresh, fake, data_dir):

@@ -341,7 +341,7 @@ def test_signup_routes(app, fake, caplog):
     fake.bridge_signup_closed = True
     st.account.sign_out()
     s, out, _ = call(base, "POST", "/api/signup", {**f, "username": "manno", "email": "m@example.com"})
-    assert (s, out["code"]) == (409, "SIGNUP_UNAVAILABLE")
+    assert (s, out["code"], out["error"]) == (502, "TRY_AGAIN", "Try again in a moment.")
     assert pw not in caplog.text
 
 

@@ -598,11 +598,11 @@
   "signup.bad.firstName": "Use 60 characters or fewer.",
   "signup.bad.lastName": "Use 60 characters or fewer.",
   "signup.bad.code": "Enter the code from the email.",
-  "err.SIGNUP_UNAVAILABLE": "Creating a Petiht account from Petiht Studio is not open yet. Create it in the Petiht app or on petiht.com, then sign in here.",
   "err.SIGNUP_REFUSED": "Petiht could not create the account. Check the form and try again.",
   "err.ACTIVATION_REFUSED": "That code did not work. Check the email and try again.",
   "err.RATE_LIMITED": "Too many tries. Wait a minute and try again.",
   "demo.label": "DEMO",
   "demo.local": "local Petiht",
-  "demo.hint": "Connected to a Petiht on this computer, not petiht.com."
+  "demo.hint": "Connected to a Petiht on this computer, not petiht.com.",
+  "err.TRY_AGAIN": "Try again in a moment."
 }

@@ -5,3 +5,4 @@
 - [x] 3. Routes `/api/signup`, `/api/signup/activate`, `/api/signup/resend` + signature coverage; demo mode in `status()` + test that petiht.com is never resolved _(RG2.1, RG4)_
 - [x] 4. Page: links, Create account form, terms links, field messages, cooldown, activation step, welcome and credits, DEMO pill; browser checks _(RG1, RG3)_
 - [x] 5. `tools/demo_petiht.py`, README "Install in Kiro Crew", journal _(RG4)_
+- [x] 6. Live: the bridge's answers to the form, `TRY_AGAIN` instead of the "not open yet" text, password ≤ 256, live checks that create nothing, README without the fake or demo Petiht _(RG6)_

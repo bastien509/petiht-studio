@@ -91,6 +91,8 @@ class FakePetiht:
     bridge_signup_closed: bool = False
     # accounts allowed per IP before "max_accounts" (429); 0 = no limit
     max_accounts: int = 0
+    # a set answer for auth/signup (a _Reply), as the live bridge sends it
+    signup_reply: Any = None
 
     def __post_init__(self) -> None:
         self.requests: list[Rec] = []
@@ -551,6 +553,8 @@ def _auth_err(status: int, message: str, code: str, **extra: Any) -> _Reply:
 
 
 def _signup(f: FakePetiht, path: str, h: dict, b: dict) -> None:
+    if f.signup_reply is not None and path == "auth/signup":
+        raise f.signup_reply  # a set answer, as the live bridge sends it (429, its own 400, a non-JSON page)
     if f.bridge_signup_closed:
         raise _auth_err(404, "This endpoint is not available to Petiht Studio.", "NOT_FOUND")
     if path == "auth/signup":

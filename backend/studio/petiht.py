@@ -286,9 +286,10 @@ class PetihtClient:
         except (UnicodeDecodeError, json.JSONDecodeError):
             body = None
         if not isinstance(body, dict):
+            # Marked, so a caller can tell "Petiht answered without JSON" from a refusal Petiht explained.
             if 200 <= status < 300:
-                raise PetihtError("PETIHT_ERROR", "Petiht sent an answer this app does not understand.", status)
-            raise PetihtError("PETIHT_ERROR", f"Petiht had a problem (HTTP {status}). Try again later.", status)
+                raise PetihtError("PETIHT_ERROR", "Petiht sent an answer this app does not understand.", status, {"answer": "not-json"})
+            raise PetihtError("PETIHT_ERROR", f"Petiht had a problem (HTTP {status}). Try again later.", status, {"answer": "not-json"})
         if 200 <= status < 300 and body.get("status") != "error":
             return body
         message = body.get("message") or body.get("error") or f"Petiht refused the request (HTTP {status})."

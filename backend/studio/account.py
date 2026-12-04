@@ -31,8 +31,13 @@ FIELD_FOR = {
     "password_mismatch": "passwordConfirm",
 }
 RATE_CODES = ("max_accounts", "RATE_LIMITED")
-UNAVAILABLE = ("Creating a Petiht account from Petiht Studio is not open yet. Create it in the Petiht app or on "
-               "petiht.com, then sign in here.")
+TRY_AGAIN = "Try again in a moment."
+# The only fields the Petiht Studio bridge forwards to auth/signup (it drops the rest); each at most 256 characters.
+BRIDGE_SIGNUP_FIELDS = frozenset({
+    "username", "email", "password", "password_confirm", "first_name", "last_name", "privacy_agree", "newsletter_agree",
+    "gender", "birth_day", "birth_month", "birth_year", "phone", "invitation_code", "device_type", "device_os_version", "device_name",
+})
+FIELD_MAX = 256
 
 
 def device_fields() -> dict[str, str]:
@@ -208,7 +213,7 @@ class Account:
             raise bad("username", "Use 3 to 32 characters: lowercase letters, numbers, _ and .")
         if not isinstance(email, str) or not email.strip() or len(email.strip()) > 200 or "@" not in email:
             raise bad("email", "Enter your email address.")
-        if not isinstance(password, str) or not 6 <= len(password) <= 500:
+        if not isinstance(password, str) or not 6 <= len(password) <= FIELD_MAX:
             raise bad("password", "Use a password of at least 6 characters.")
         if not isinstance(password_confirm, str) or password_confirm != password:
             raise bad("passwordConfirm", "The two passwords are not the same.")
@@ -232,8 +237,10 @@ class Account:
         code = str((e.extra or {}).get("error_code") or "")
         if e.code in ("PETIHT_UNREACHABLE", "PETIHT_TIMEOUT", "NOT_CONFIGURED", "BAD_BASE_URL"):
             return e
-        if code == "NOT_FOUND" or e.status in (401, 404) or e.code == "NOT_SIGNED_IN":
-            return PetihtError("SIGNUP_UNAVAILABLE", UNAVAILABLE, e.status, {"field": "form"})
+        # Petiht answered without JSON, or the bridge's own PETIHT_ERROR; a 404 or 401 here is a silent fallback.
+        if (code == "PETIHT_ERROR" or (e.extra or {}).get("answer") == "not-json" or code == "NOT_FOUND"
+                or e.status in (401, 404) or e.code == "NOT_SIGNED_IN"):
+            return PetihtError("TRY_AGAIN", TRY_AGAIN, e.status, {"field": "form"})
         if code in RATE_CODES or e.status == 429:
             return PetihtError("RATE_LIMITED", message, e.status, {"field": "form", "reason": code or "rate_limited"})
         return PetihtError("SIGNUP_REFUSED", message, e.status, {"field": FIELD_FOR.get(code, "form"), "reason": code or "refused"})
@@ -244,14 +251,18 @@ class Account:
             raise PetihtError("BAD_REQUEST", "Create your account first, or sign in.", extra={"field": "form"})
         return self._make_client(signed=False, token=token)
 
-    @staticmethod
-    def _activation_error(e: PetihtError, field: str) -> PetihtError:
+    def _activation_error(self, e: PetihtError, field: str) -> PetihtError:
+        code = str((e.extra or {}).get("error_code") or "")
         if e.code in ("PETIHT_UNREACHABLE", "PETIHT_TIMEOUT"):
             return e
-        if e.status == 429 or str((e.extra or {}).get("error_code") or "") in RATE_CODES:
+        if e.status == 429 or code in RATE_CODES:
             return PetihtError("RATE_LIMITED", e.message, e.status, {"field": "form"})
-        if e.status in (401, 404) or e.code == "NOT_SIGNED_IN":
-            return PetihtError("SIGNUP_UNAVAILABLE", UNAVAILABLE, e.status, {"field": "form"})
+        if e.status == 401 or e.code == "NOT_SIGNED_IN":
+            # The bridge did not take the new account's token: forget it, so the page goes back to Sign in.
+            self.store.update_credentials(pendingToken=None, pendingUser=None, pendingUserId=None)
+            return PetihtError("NOT_SIGNED_IN", "You are signed out of Petiht. Sign in again in Settings.", e.status, {"field": "form"})
+        if e.status == 404 or code in ("NOT_FOUND", "PETIHT_ERROR") or (e.extra or {}).get("answer") == "not-json":
+            return PetihtError("TRY_AGAIN", TRY_AGAIN, e.status, {"field": "form"})
         return PetihtError("ACTIVATION_REFUSED", e.message, e.status, {"field": field})
 
     def activate(self, code: Any) -> dict[str, Any]:

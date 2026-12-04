@@ -24,7 +24,7 @@ These are not trade-offs. A change that breaks one of them is wrong even if ever
 
 ## Rules for creating a Petiht account (spec `.kiro/specs/registration/`)
 15. **The sign-up password and its confirmation follow the sign-in rule**: local variables of `sign_up` only, blanked in the request body after the call and deleted, never stored, logged, echoed or put in error text (Petiht's messages are scrubbed of both before they reach the page). The page clears both fields as it sends.
-16. **Validate on the backend before calling Petiht**: username `^[a-z0-9_.]{3,32}$`, email at most 200 characters with an `@`, password 6 to 500 characters, the two passwords equal, names at most 60 characters, terms exactly `true`; otherwise `BAD_REQUEST` with the field, and Petiht is not called.
+16. **Validate on the backend before calling Petiht**: username `^[a-z0-9_.]{3,32}$`, email at most 200 characters with an `@`, password 6 to 256 characters (the bridge's limit for every field), the two passwords equal, names at most 60 characters, terms exactly `true`; otherwise `BAD_REQUEST` with the field, and Petiht is not called.
 17. **Only the token, username and user id are kept**, in the masked `data/credentials/`, as for sign-in. While an account waits for its activation code, that token is kept as `pendingToken` (with the username and id), is never sent to the page, and is forgotten (and its Petiht session ended) on sign-out or "Back to sign in".
 18. **Client-side cooldown**: the submit button is disabled until the answer comes back, and for 2 seconds after an error (sign-up, activation and resend).
 19. **Demo mode** is a loopback API address only (a local demo Petiht): the page shows a DEMO banner and nothing goes to petiht.com.

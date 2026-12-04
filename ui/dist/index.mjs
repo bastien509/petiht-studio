@@ -803,13 +803,13 @@ var en_default = {
 	"signup.bad.firstName": "Use 60 characters or fewer.",
 	"signup.bad.lastName": "Use 60 characters or fewer.",
 	"signup.bad.code": "Enter the code from the email.",
-	"err.SIGNUP_UNAVAILABLE": "Creating a Petiht account from Petiht Studio is not open yet. Create it in the Petiht app or on petiht.com, then sign in here.",
 	"err.SIGNUP_REFUSED": "Petiht could not create the account. Check the form and try again.",
 	"err.ACTIVATION_REFUSED": "That code did not work. Check the email and try again.",
 	"err.RATE_LIMITED": "Too many tries. Wait a minute and try again.",
 	"demo.label": "DEMO",
 	"demo.local": "local Petiht",
-	"demo.hint": "Connected to a Petiht on this computer, not petiht.com."
+	"demo.hint": "Connected to a Petiht on this computer, not petiht.com.",
+	"err.TRY_AGAIN": "Try again in a moment."
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
@@ -1411,13 +1411,13 @@ var fr_default = {
 	"signup.bad.firstName": "60 caractères au plus.",
 	"signup.bad.lastName": "60 caractères au plus.",
 	"signup.bad.code": "Saisissez le code de l'e-mail.",
-	"err.SIGNUP_UNAVAILABLE": "La création d'un compte Petiht depuis Petiht Studio n'est pas encore ouverte. Créez-le dans l'app Petiht ou sur petiht.com, puis connectez-vous ici.",
 	"err.SIGNUP_REFUSED": "Petiht n'a pas pu créer le compte. Vérifiez le formulaire et réessayez.",
 	"err.ACTIVATION_REFUSED": "Ce code ne marche pas. Vérifiez l'e-mail et réessayez.",
 	"err.RATE_LIMITED": "Trop d'essais. Attendez une minute et réessayez.",
 	"demo.label": "DÉMO",
 	"demo.local": "Petiht local",
-	"demo.hint": "Connecté à un Petiht sur cet ordinateur, pas à petiht.com."
+	"demo.hint": "Connecté à un Petiht sur cet ordinateur, pas à petiht.com.",
+	"err.TRY_AGAIN": "Réessayez dans un instant."
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
@@ -2019,13 +2019,13 @@ var ht_default = {
 	"signup.bad.firstName": "60 karaktè pou pi plis.",
 	"signup.bad.lastName": "60 karaktè pou pi plis.",
 	"signup.bad.code": "Antre kòd ki nan imèl la.",
-	"err.SIGNUP_UNAVAILABLE": "Kreye yon kont Petiht nan Petiht Studio poko louvri. Kreye l nan app Petiht la oswa sou petiht.com, epi konekte isit la.",
 	"err.SIGNUP_REFUSED": "Petiht pa t ka kreye kont lan. Tcheke fòm nan epi eseye ankò.",
 	"err.ACTIVATION_REFUSED": "Kòd sa a pa mache. Tcheke imèl la epi eseye ankò.",
 	"err.RATE_LIMITED": "Twòp esè. Tann yon minit epi eseye ankò.",
 	"demo.label": "DEMO",
 	"demo.local": "Petiht lokal",
-	"demo.hint": "Konekte ak yon Petiht sou òdinatè sa a, pa petiht.com."
+	"demo.hint": "Konekte ak yon Petiht sou òdinatè sa a, pa petiht.com.",
+	"err.TRY_AGAIN": "Eseye ankò nan yon ti moman."
 };
 // src/i18n.ts
 /**
@@ -8183,6 +8183,8 @@ function SeasonPage({ t, studio, r }) {
 var TERMS_URL = "https://petiht.com/static/terms";
 var PRIVACY_URL = "https://petiht.com/static/privacy";
 var COOLDOWN_MS = 2e3;
+/** The Petiht Studio bridge takes at most 256 characters per field. */
+var FIELD_MAX = 256;
 var USERNAME_RE = /^[a-z0-9_.]{3,32}$/;
 /** Refusals shown with Petiht's own message (RG3.1, RG3.2, RG3.4). */
 var PETIHTS_WORDS = [
@@ -8273,7 +8275,7 @@ function SignUpForm({ t, studio, onStatus, onSignIn }) {
 		const e = {};
 		if (!USERNAME_RE.test(f.username.trim())) e.username = t("signup.bad.username");
 		if (!f.email.trim() || !f.email.includes("@") || f.email.trim().length > 200) e.email = t("signup.bad.email");
-		if (f.password.length < 6 || f.password.length > 500) e.password = t("signup.bad.password");
+		if (f.password.length < 6 || f.password.length > FIELD_MAX) e.password = t("signup.bad.password");
 		if (f.passwordConfirm !== f.password) e.passwordConfirm = t("signup.bad.passwordConfirm");
 		if (!f.terms) e.terms = t("signup.bad.terms");
 		return e;
@@ -8366,12 +8368,12 @@ function SignUpForm({ t, studio, onStatus, onSignIn }) {
 				type: "password",
 				autoComplete: "new-password",
 				hint: t("signup.passwordHint"),
-				maxLength: 500
+				maxLength: FIELD_MAX
 			}),
 			input("passwordConfirm", t("signup.passwordConfirm"), {
 				type: "password",
 				autoComplete: "new-password",
-				maxLength: 500
+				maxLength: FIELD_MAX
 			}),
 			/* @__PURE__ */ jsxs("div", {
 				style: {
@@ -8501,6 +8503,7 @@ function ActivationForm({ t, studio, onStatus }) {
 			onStatus(s);
 		} catch (e) {
 			setErrors(fieldErrors(t, e));
+			if (toStudioError(e).code === "NOT_SIGNED_IN") studio.status().then(onStatus).catch(() => void 0);
 			throw e;
 		}
 	});

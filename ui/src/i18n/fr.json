@@ -598,11 +598,11 @@
   "signup.bad.firstName": "60 caractères au plus.",
   "signup.bad.lastName": "60 caractères au plus.",
   "signup.bad.code": "Saisissez le code de l'e-mail.",
-  "err.SIGNUP_UNAVAILABLE": "La création d'un compte Petiht depuis Petiht Studio n'est pas encore ouverte. Créez-le dans l'app Petiht ou sur petiht.com, puis connectez-vous ici.",
   "err.SIGNUP_REFUSED": "Petiht n'a pas pu créer le compte. Vérifiez le formulaire et réessayez.",
   "err.ACTIVATION_REFUSED": "Ce code ne marche pas. Vérifiez l'e-mail et réessayez.",
   "err.RATE_LIMITED": "Trop d'essais. Attendez une minute et réessayez.",
   "demo.label": "DÉMO",
   "demo.local": "Petiht local",
-  "demo.hint": "Connecté à un Petiht sur cet ordinateur, pas à petiht.com."
+  "demo.hint": "Connecté à un Petiht sur cet ordinateur, pas à petiht.com.",
+  "err.TRY_AGAIN": "Réessayez dans un instant."
 }

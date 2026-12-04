@@ -33,3 +33,4 @@ data/                    runtime data, never committed (credentials/ is masked)
 - Error codes are UPPER_SNAKE (`NOT_SIGNED_IN`, `NOT_ENOUGH_CREDITS`, `PETIHT_UNREACHABLE`, `PRICE_CHANGED`, `CONFIRM_PRICE_REQUIRED`, ...). The page maps codes to plain-language text in each language.
 - Every task in `.kiro/specs/petiht-studio/tasks.md` is ticked only after its tests pass; `docs/kiro-journal.md` records what was run and the counts.
 - Every change made with Kiro adds one row at the top of the README's **"Latest work (built with Kiro), newest first"** table (date, what, links to its spec and journal step). That section stays right under the README's title, above everything else.
+- The README never mentions the fake or demo Petiht. After building any feature, remove such text from the README before finishing; the app is presented working live on petiht.com.
