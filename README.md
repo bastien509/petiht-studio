@@ -47,25 +47,23 @@ flowchart LR
   M["Petiht mobile app"] --> API
 ```
 
-![The whole Petiht Studio page in the layout test's stub host: header with credits, command bar, the tool chips, the Telenovela episode panel with Petiht's price](docs/img/stub-host-video-panel.png)
+### The real app, in Kiro Crew
 
-| Content Crew: a week plan, one total | Preview before posting |
+![Petiht Studio in Kiro Crew: credits, the command bar, the tool chips, jobs started by an agent, and post drafts ready for Petiht](docs/img/app-home-drafts.png)
+
+| Restore: Petiht's price before anything is spent | Telenovela Kreyòl: a series with a saved cast |
 |---|---|
-| ![Five plan cards with Petiht's price each, the total card "138 credits, sum of Petiht's prices for 5 items", Make all](docs/img/stub-host-plan.png) | ![The post preview: the photo, the caption, "Privacy: public on Petiht", Post to Petiht](docs/img/stub-host-post.png) |
+| ![Restore with the photo, the optional note, Brand kit and Petiht's price of 13 credits](docs/img/app-restore.png) | ![Creating a new Telenovela series](docs/img/app-telenovela.png) |
 
-| Scheduled drops | A new schedule |
+| Plan a week of posts (or ask the Content Crew agent) | Schedules: Monday, Wednesday, Friday at 8:00 |
 |---|---|
-| ![Two schedules with next run, last result, credits this week and caps, Pause, Run now, Delete](docs/img/stub-host-schedules.png) | ![The schedule form: days, time in your time zone, Petiht's price, caps per run and per week, auto-post off, the one question before saving](docs/img/stub-host-schedule-form.png) |
+| ![The Plan tool with Plan it and Plan with the Content Crew agent](docs/img/app-plan.png) | ![An active schedule that posts by itself, with caps per run and per week](docs/img/app-schedules.png) |
 
-| Family Archive: albums | Before / after |
+| Family Archive: a whole folder at once | Writers' Room: a season with Kiro Crew agents |
 |---|---|
-| ![Albums by year with restored tiles and one not restored, Retry, progress](docs/img/stub-host-archive.png) | ![The large viewer with the original over the restored photo and a slider](docs/img/stub-host-before-after.png) |
+| ![Family Archive: drop a folder of old photos](docs/img/app-family-archive.png) | ![Writers' Room with the writer, director and Kreyòl coach agents](docs/img/app-writers-room.png) |
 
-| Telenovela Writers' Room | Gallery |
-|---|---|
-| ![The Writers' Room: agent buttons, the series bible, the continuity check, an episode with its script and word budget](docs/img/stub-host-writers-room.png) | ![Gallery cards with picture previews, play marks on videos, one video without a poster](docs/img/stub-host-gallery.png) |
-
-*Screenshots of the page in the **stub host** used by the browser test (fake data, drawn pictures), not in Kiro Crew; see [`docs/img/README.md`](docs/img/README.md).*
+*Real screenshots of Petiht Studio running in Kiro Crew with a Petiht account, 3 Dec 2026.*
 
 ## Who it is for
 
