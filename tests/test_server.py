@@ -317,6 +317,34 @@ def test_room_routes(app, fake):
     assert call(base, "POST", f"/api/rooms/{rid}/delete", {})[1]["deleted"] is True
 
 
+def test_signup_routes(app, fake, caplog):
+    caplog.set_level(logging.DEBUG)
+    base, st = app
+    st.account.save_settings(baseUrl=fake.base_url, apiKey=API_KEY, apiSecret=API_SECRET)
+    fake.activation_required = True
+    pw = "Kreyol-Nouvo-2026!"
+    f = {"username": "tijan", "email": "tijan@example.com", "password": pw, "passwordConfirm": pw, "terms": True}
+    for path in ("/api/signup", "/api/signup/activate", "/api/signup/resend"):
+        assert call(base, "POST", path, {}, signed=False)[0] == 401  # the gateway signature first
+    s, out, _ = call(base, "POST", "/api/signup", {**f, "terms": False})
+    assert (s, out["code"], out["extra"]) == (400, "BAD_REQUEST", {"field": "terms"}) and fake.calls("auth/signup") == []
+    s, out, _ = call(base, "POST", "/api/signup", {**f, "username": "manmanjo"})
+    assert (s, out["code"], out["extra"]["field"]) == (422, "SIGNUP_REFUSED", "username") and "belongs to an existing account" in out["error"]
+    s, out, _ = call(base, "POST", "/api/signup", f)
+    assert s == 200 and out["activation"] == {"needed": True} and out["activationPending"] and not out["signedIn"]
+    s, out, _ = call(base, "POST", "/api/signup/activate", {"code": "111111"})
+    assert (s, out["code"], out["extra"]) == (422, "ACTIVATION_REFUSED", {"field": "code"})
+    assert call(base, "POST", "/api/signup/resend", {})[1]["resent"] is True
+    s, out, _ = call(base, "POST", "/api/signup/activate", {"code": fake.activation_code})
+    assert s == 200 and out["signedIn"] and out["username"] == "tijan" and out["welcome"]
+    assert call(base, "GET", "/api/credits")[1]["videoCredits"] == fake.video_credits
+    fake.bridge_signup_closed = True
+    st.account.sign_out()
+    s, out, _ = call(base, "POST", "/api/signup", {**f, "username": "manno", "email": "m@example.com"})
+    assert (s, out["code"]) == (409, "SIGNUP_UNAVAILABLE")
+    assert pw not in caplog.text
+
+
 def test_body_caps_and_bad_json(app):
     base, _ = app
     big = {"text": "x" * (server.MAX_JSON + 10)}

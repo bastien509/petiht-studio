@@ -109,6 +109,7 @@ export const STYLE_SHEET = `
 .ps-head-logo { width: 48px; height: 48px; border-radius: 999px; flex: none; box-shadow: 0 0 0 2px ${C.yellow}; }
 .ps-head-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .ps-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 6px; border-radius: 999px; border: 1px solid ${C.border}; background: ${C.panel2}; color: ${C.text}; }
+.ps-demo { background: ${C.light} !important; color: ${C.onLight} !important; border: 2px dashed ${C.blue} !important; letter-spacing: .5px; }
 .ps-pill-ico { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; flex: none; }
 .ps-icon-btn { width: 40px; height: 40px; padding: 0; justify-content: center; }
 @media (max-width: 560px) { .ps-head { padding: 12px 14px; } .ps-head-tools { width: 100%; justify-content: flex-start; } .ps-hide-sm { display: none; } }

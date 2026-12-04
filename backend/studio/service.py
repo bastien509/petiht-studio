@@ -58,7 +58,8 @@ class Studio:
         return {"drafts": self.drafts.list()}
 
     # -- Petiht client ------------------------------------------------------
-    def client(self, signed: bool = True) -> PetihtClient:
+    def client(self, signed: bool = True, token: str | None = None) -> PetihtClient:
+        """A Petiht client. ``token`` overrides the stored one (a new account waiting for its activation code)."""
         c = self.store.credentials()
         s = self.store.settings()
         bridge = is_bridge(s["baseUrl"])
@@ -68,7 +69,7 @@ class Studio:
             raise PetihtError("NOT_SIGNED_IN", "Sign in to Petiht in Settings.")
         # Through the bridge no key is sent, even if one is stored (petiht.com signs).
         key, secret = ("", "") if bridge else (c["apiKey"], c["apiSecret"])
-        return PetihtClient(s["baseUrl"], key, secret, c.get("token") if signed else None,
+        return PetihtClient(s["baseUrl"], key, secret, token if token is not None else (c.get("token") if signed else None),
                             lang=s["language"], media_hosts=s["mediaHosts"])
 
     def on_error(self, e: PetihtError) -> None:

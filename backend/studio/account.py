@@ -1,7 +1,7 @@
-"""Settings, sign-in, two-factor and sign-out (R3, R4).
+"""Settings, sign-in, two-factor, sign-up with activation, and sign-out (R3, R4; spec registration).
 
-The password goes once to Petiht's ``auth/signin`` and is dropped: it is a local
-variable of ``sign_in`` and nothing else. Only the token and the username are kept,
+The password goes once to Petiht's ``auth/signin`` (or ``auth/signup``, with its confirmation)
+and is dropped: it is a local variable of ``sign_in`` / ``sign_up`` and nothing else. Only the token and the username are kept,
 in the masked credentials folder. ``status()`` is the only view the page gets:
 ``configured`` and ``signedIn`` booleans, the username, base URL and language.
 """
@@ -11,14 +11,28 @@ import platform
 import re
 import threading
 import time
+import urllib.parse
 from typing import Any, Callable
 
-from .petiht import DEFAULT_BASE_URL, PetihtClient, PetihtError, check_base_url, is_bridge
+from .petiht import DEFAULT_BASE_URL, PetihtClient, PetihtError, _is_loopback, check_base_url, is_bridge
 from .store import LANGS, DataStore
 
 TWO_FACTOR_TTL = 600
 KEY_RE = re.compile(r"^[\x21-\x7e]{8,256}$")  # printable, no spaces
 TWO_FACTOR_FALLBACK = "Sign in with the Petiht app to finish two-factor sign-in."
+USERNAME_RE = re.compile(r"^[a-z0-9_.]{3,32}$")
+CODE_RE = re.compile(r"^[0-9A-Za-z]{4,12}$")
+# Petiht's sign-up error_code (includes/class-user.php sign_up) -> the form field it is about.
+FIELD_FOR = {
+    "username_invalid": "username", "username_reserved": "username", "username_taken": "username",
+    "email_required": "email", "email_invalid": "email", "email_taken": "email",
+    "password_too_short": "password", "password_too_long": "password", "password_needs_uppercase": "password",
+    "password_needs_lowercase": "password", "password_needs_number": "password", "password_needs_special": "password",
+    "password_mismatch": "passwordConfirm",
+}
+RATE_CODES = ("max_accounts", "RATE_LIMITED")
+UNAVAILABLE = ("Creating a Petiht account from Petiht Studio is not open yet. Create it in the Petiht app or on "
+               "petiht.com, then sign in here.")
 
 
 def device_fields() -> dict[str, str]:
@@ -44,6 +58,9 @@ class Account:
         pending = self._pending if self._pending and time.time() - self._pending["at"] < TWO_FACTOR_TTL else None
         return {
             "configured": is_bridge(s["baseUrl"]) or bool(c.get("apiKey") and c.get("apiSecret")),
+            # A local demo Petiht (loopback): the page shows a DEMO banner (security rule 19).
+            "demo": _is_loopback((urllib.parse.urlsplit(s["baseUrl"]).hostname or "").lower()),
+            "activationPending": bool(c.get("pendingToken")) and not c.get("token"),
             "mode": "account" if is_bridge(s["baseUrl"]) else "key",
             "signedIn": bool(c.get("token")),
             "username": c.get("username") if c.get("token") else None,
@@ -137,20 +154,136 @@ class Account:
         user = data.get("user") if isinstance(data.get("user"), dict) else {}
         self._pending = None
         self.store.update_credentials(
+            pendingToken=None, pendingUser=None, pendingUserId=None,
             token=token,
             username=str(user.get("user_name") or "")[:80] or None,
             userId=str(user.get("user_id") or "")[:20] or None,
         )
         return self.status()
 
+    # -- sign-up (spec registration) --------------------------------------------
+    def sign_up(self, body: Any) -> dict[str, Any]:
+        """Create a Petiht account. Security rules 15-17: both passwords are local only, blanked after the call."""
+        if not isinstance(body, dict):
+            raise PetihtError("BAD_REQUEST", "Send the form as an object.")
+        password = body.pop("password", None)
+        password_confirm = body.pop("passwordConfirm", None)
+        try:
+            req = self._signup_body(body, password, password_confirm)
+            client = self._make_client(signed=False)
+            try:
+                answer = client.post("auth/signup", req, auth=False, timeout=30)
+            except PetihtError as e:
+                raise self._signup_error(e, (password, password_confirm)) from None
+            finally:
+                req["password"] = ""
+                req["password_confirm"] = ""
+        finally:
+            password = password_confirm = None
+            del password, password_confirm
+        data = answer.get("data")
+        user = data.get("user") if isinstance(data, dict) and isinstance(data.get("user"), dict) else {}
+        if isinstance(data, dict) and str(user.get("user_activated", "1")).strip().lower() in ("0", "false", ""):
+            token = data.get("token")
+            if not isinstance(token, str) or not token:
+                raise PetihtError("PETIHT_ERROR", "Petiht did not send a sign-in token. Try again.")
+            self._pending = None
+            self.store.update_credentials(
+                token=None, username=None, userId=None, pendingToken=token,
+                pendingUser=str(user.get("user_name") or "")[:80] or None,
+                pendingUserId=str(user.get("user_id") or "")[:20] or None,
+            )
+            return {**self.status(), "activation": {"needed": True}}
+        out = self._accept(data)
+        return {**out, "welcome": True} if out.get("signedIn") else out
+
+    @staticmethod
+    def _signup_body(body: dict[str, Any], password: Any, password_confirm: Any) -> dict[str, Any]:
+        """Security rule 16: the form is checked here before Petiht is called."""
+        def bad(field: str, message: str) -> PetihtError:
+            return PetihtError("BAD_REQUEST", message, extra={"field": field})
+
+        username, email = body.get("username"), body.get("email")
+        if not isinstance(username, str) or not USERNAME_RE.match(username.strip()):
+            raise bad("username", "Use 3 to 32 characters: lowercase letters, numbers, _ and .")
+        if not isinstance(email, str) or not email.strip() or len(email.strip()) > 200 or "@" not in email:
+            raise bad("email", "Enter your email address.")
+        if not isinstance(password, str) or not 6 <= len(password) <= 500:
+            raise bad("password", "Use a password of at least 6 characters.")
+        if not isinstance(password_confirm, str) or password_confirm != password:
+            raise bad("passwordConfirm", "The two passwords are not the same.")
+        names: dict[str, str] = {}
+        for field, key in (("firstName", "first_name"), ("lastName", "last_name")):
+            v = body.get(field) or ""
+            if not isinstance(v, str) or len(v.strip()) > 60:
+                raise bad(field, "Use 60 characters or fewer.")
+            names[key] = v.strip()
+        if body.get("terms") is not True:
+            raise bad("terms", "Agree to the Petiht Terms and Privacy Policy to create an account.")
+        return {"username": username.strip(), "email": email.strip(), "password": password,
+                "password_confirm": password_confirm, **names, "privacy_agree": "on", **device_fields()}
+
+    @staticmethod
+    def _signup_error(e: PetihtError, secrets: tuple[Any, ...]) -> PetihtError:
+        message = e.message
+        for s in secrets:
+            if isinstance(s, str) and len(s) >= 4:
+                message = message.replace(s, "[hidden]")
+        code = str((e.extra or {}).get("error_code") or "")
+        if e.code in ("PETIHT_UNREACHABLE", "PETIHT_TIMEOUT", "NOT_CONFIGURED", "BAD_BASE_URL"):
+            return e
+        if code == "NOT_FOUND" or e.status in (401, 404) or e.code == "NOT_SIGNED_IN":
+            return PetihtError("SIGNUP_UNAVAILABLE", UNAVAILABLE, e.status, {"field": "form"})
+        if code in RATE_CODES or e.status == 429:
+            return PetihtError("RATE_LIMITED", message, e.status, {"field": "form", "reason": code or "rate_limited"})
+        return PetihtError("SIGNUP_REFUSED", message, e.status, {"field": FIELD_FOR.get(code, "form"), "reason": code or "refused"})
+
+    def _pending_client(self) -> PetihtClient:
+        token = self.store.credentials().get("pendingToken")
+        if not token:
+            raise PetihtError("BAD_REQUEST", "Create your account first, or sign in.", extra={"field": "form"})
+        return self._make_client(signed=False, token=token)
+
+    @staticmethod
+    def _activation_error(e: PetihtError, field: str) -> PetihtError:
+        if e.code in ("PETIHT_UNREACHABLE", "PETIHT_TIMEOUT"):
+            return e
+        if e.status == 429 or str((e.extra or {}).get("error_code") or "") in RATE_CODES:
+            return PetihtError("RATE_LIMITED", e.message, e.status, {"field": "form"})
+        if e.status in (401, 404) or e.code == "NOT_SIGNED_IN":
+            return PetihtError("SIGNUP_UNAVAILABLE", UNAVAILABLE, e.status, {"field": "form"})
+        return PetihtError("ACTIVATION_REFUSED", e.message, e.status, {"field": field})
+
+    def activate(self, code: Any) -> dict[str, Any]:
+        if not isinstance(code, str) or not CODE_RE.match(code.strip()):
+            raise PetihtError("BAD_REQUEST", "Enter the code from the email.", extra={"field": "code"})
+        client = self._pending_client()
+        try:
+            client.post("auth/activation", {"code": code.strip()}, timeout=30)
+        except PetihtError as e:
+            raise self._activation_error(e, "code") from None
+        c = self.store.credentials()
+        self.store.update_credentials(token=c.get("pendingToken"), username=c.get("pendingUser"), userId=c.get("pendingUserId"),
+                                      pendingToken=None, pendingUser=None, pendingUserId=None)
+        return {**self.status(), "welcome": True}
+
+    def resend_activation(self) -> dict[str, Any]:
+        client = self._pending_client()
+        try:
+            client.post("auth/activation_resend", {}, timeout=30)
+        except PetihtError as e:
+            raise self._activation_error(e, "form") from None
+        return {**self.status(), "resent": True}
+
     def sign_out(self) -> dict[str, Any]:
         c = self.store.credentials()
-        if c.get("token"):
+        if c.get("token") or c.get("pendingToken"):
             try:
-                # Ends the session on Petiht too; the local token is deleted whatever happens.
-                self._make_client().post("auth/signout", {}, timeout=10)
+                # Ends the session on Petiht too (also a new account's, before its activation); the local token goes whatever happens.
+                client = self._make_client() if c.get("token") else self._make_client(signed=False, token=c["pendingToken"])
+                client.post("auth/signout", {}, timeout=10)
             except PetihtError:
                 pass
-        self.store.update_credentials(token=None, username=None, userId=None)
+        self.store.update_credentials(token=None, username=None, userId=None, pendingToken=None, pendingUser=None, pendingUserId=None)
         self._pending = None
         return self.status()

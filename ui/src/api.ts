@@ -21,6 +21,25 @@ export interface Status {
   language: Lang
   twoFactorPending: { method: string } | null
   twoFactor?: { method: string; message: string }
+  /** A local demo Petiht (loopback address): the page shows the DEMO banner. */
+  demo?: boolean
+  /** A new account waits for the code Petiht emailed. */
+  activationPending?: boolean
+  /** Answers of sign-up and activation. */
+  activation?: { needed: boolean }
+  welcome?: boolean
+  resent?: boolean
+}
+
+/** What the Create account form sends (spec registration). */
+export interface SignUpForm {
+  username: string
+  email: string
+  password: string
+  passwordConfirm: string
+  firstName: string
+  lastName: string
+  terms: boolean
 }
 
 export interface RouteResult {
@@ -399,6 +418,9 @@ export function studioApi(api: AppApi) {
     signIn: (usernameEmail: string, password: string) => post<Status>('/signin', { usernameEmail, password }),
     twoFactor: (code: string) => post<Status>('/signin/two-factor', { code }),
     signOut: () => post<Status>('/signout', {}),
+    signUp: (f: SignUpForm) => post<Status>('/signup', f),
+    activate: (code: string) => post<Status>('/signup/activate', { code }),
+    resendActivation: () => post<Status>('/signup/resend', {}),
     credits: () => get<{ videoCredits: number | null; username: string | null }>('/credits'),
     route: (text: string) => post<RouteResult>('/route', { text }),
     addPhoto: async (file: File) => post<Photo>('/photos', { name: file.name, dataBase64: await fileToBase64(file) }),

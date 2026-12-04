@@ -17,7 +17,7 @@ def test_status_before_setup(data_dir):
     s = Studio(data_dir)
     st = s.account.status()
     assert st == {"configured": True, "mode": "account", "signedIn": False, "username": None, "baseUrl": "https://petiht.com/apis/studio",
-                  "language": "en", "twoFactorPending": None}
+                  "language": "en", "twoFactorPending": None, "demo": False, "activationPending": False}
     with pytest.raises(PetihtError) as e:
         s.credits()
     assert e.value.code == "NOT_SIGNED_IN"

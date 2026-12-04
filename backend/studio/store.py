@@ -171,7 +171,8 @@ class DataStore:
         return c if isinstance(c, dict) else {}
 
     def update_credentials(self, **changes: Any) -> None:
-        allowed = {"apiKey", "apiSecret", "token", "username", "userId"}
+        # pending*: a new account waiting for its activation code (security rule 17).
+        allowed = {"apiKey", "apiSecret", "token", "username", "userId", "pendingToken", "pendingUser", "pendingUserId"}
         assert set(changes) <= allowed, set(changes) - allowed
         with _lock:
             c = self.credentials()

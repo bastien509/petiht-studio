@@ -22,6 +22,13 @@ These are not trade-offs. A change that breaks one of them is wrong even if ever
 13. **Kiro Crew interfaces:** only documented or published ones (CLI help, `app.json` fields, the app SDK types, the gateway routes apps are given tokens for). The app secret (`KIROCREW_PROXY_SECRET`) is only ever sent to the gateway origin Kiro Crew injected, after checking `KIROCREW_GATEWAY_ORIGIN_PROOF`, and only on loopback. Missing interfaces are written in the journal with the closest supported way.
 14. **Shared pages (Artifacts, exported HTML) contain only what the user picked**: chosen photos, titles, captions. No prompts the user did not choose to include, no Petiht URLs that need a sign-in, no account data.
 
+## Rules for creating a Petiht account (spec `.kiro/specs/registration/`)
+15. **The sign-up password and its confirmation follow the sign-in rule**: local variables of `sign_up` only, blanked in the request body after the call and deleted, never stored, logged, echoed or put in error text (Petiht's messages are scrubbed of both before they reach the page). The page clears both fields as it sends.
+16. **Validate on the backend before calling Petiht**: username `^[a-z0-9_.]{3,32}$`, email at most 200 characters with an `@`, password 6 to 500 characters, the two passwords equal, names at most 60 characters, terms exactly `true`; otherwise `BAD_REQUEST` with the field, and Petiht is not called.
+17. **Only the token, username and user id are kept**, in the masked `data/credentials/`, as for sign-in. While an account waits for its activation code, that token is kept as `pendingToken` (with the username and id), is never sent to the page, and is forgotten (and its Petiht session ended) on sign-out or "Back to sign in".
+18. **Client-side cooldown**: the submit button is disabled until the answer comes back, and for 2 seconds after an error (sign-up, activation and resend).
+19. **Demo mode** is a loopback API address only (a local demo Petiht): the page shows a DEMO banner and nothing goes to petiht.com.
+
 ## Also
 - Validate input at the trust boundary (body size caps, types, enums for durations, ratios and resolutions, image type by magic bytes, path containment for files served from `data/`).
 - MCP paid tools (`petiht_restore_photo`, `petiht_make_video`) refuse to start without `confirm_price` equal to the price Petiht just returned.

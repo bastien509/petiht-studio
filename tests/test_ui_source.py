@@ -184,11 +184,26 @@ def test_every_key_the_page_uses_exists():
         assert f"err.{code}" in en
 
 
+# The only petiht.com addresses the page may name: the Terms and the Privacy Policy, as links the user
+# opens in the browser from the Create account form (spec registration RG1.2). Never fetched by the page.
+BROWSER_LINKS = ("https://petiht.com/static/terms", "https://petiht.com/static/privacy")
+
+
 def test_page_never_names_petiht_com_as_a_fetch_target():
     for p in SRC.rglob("*.ts*"):
         text = p.read_text(encoding="utf-8")
-        assert "petiht.com" not in text.replace("https on petiht.com", "").replace("petiht.com/apis/php", ""), p.name
+        rest = text.replace("https on petiht.com", "").replace("petiht.com/apis/php", "")
+        if p.name == "signup.tsx":
+            for url in BROWSER_LINKS:
+                rest = rest.replace(url, "")
+        assert "petiht.com" not in rest, p.name
         assert not re.search(r"fetch\(\s*['\"`]https?://", text), p.name
+    # The two links are plain browser links: opened in a new tab, without the page's referrer, never passed to the API.
+    su = (SRC / "signup.tsx").read_text(encoding="utf-8")
+    assert su.count("TERMS_URL") == 2 and su.count("PRIVACY_URL") == 2
+    for name in ("TERMS_URL", "PRIVACY_URL"):
+        assert re.search(r'<a href=\{' + name + r'\} target="_blank" rel="noopener noreferrer"', su), name
+    assert "studio.raw" not in su and "fetch(" not in su
 
 
 def test_password_is_cleared_from_the_page_after_sending():

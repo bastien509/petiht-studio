@@ -5,7 +5,7 @@
  * in pytest (tests/test_router.py).
  */
 import { createRoot } from 'react-dom/client'
-import { StudioError, type Archive, type ArchiveItem, type Creation, type Draft, type Room, type RoomOutline, type Job, type Plan, type PlanItem, type PlanQuote, type Schedule, type ScheduleInput, type ScheduleRun, type StudioApi } from '../src/api'
+import { StudioError, type Archive, type SignUpForm, type Status, type ArchiveItem, type Creation, type Draft, type Room, type RoomOutline, type Job, type Plan, type PlanItem, type PlanQuote, type Schedule, type ScheduleInput, type ScheduleRun, type StudioApi } from '../src/api'
 import StudioPage from '../src/StudioPage'
 
 // Stand-in pictures (sky, sun, hills) for media in the harness; each item gets its own sky.
@@ -248,6 +248,28 @@ const roomApi = {
   seasonPageUrl: async () => 'data:text/html,<p>season</p>',
 }
 
+// Create a Petiht account (spec registration): Sign out lands on a local demo Petiht; "manmanjo" is taken;
+// the new account needs the emailed code 482910. window.__signup records what the page sent (passwords as "set").
+const surec = ((window as unknown as { __signup: Record<string, unknown[]> }).__signup = { signup: [], activate: [], resend: [] } as Record<string, unknown[]>)
+let current: Status = status as Status
+const signupApi = {
+  signOut: async () => (current = { ...(status as Status), signedIn: false, username: null, demo: true, activationPending: false }),
+  signUp: async (f: SignUpForm) => {
+    surec.signup!.push({ ...f, password: f.password ? 'set' : '', passwordConfirm: f.passwordConfirm ? 'set' : '' })
+    await new Promise((r) => setTimeout(r, 300))
+    if (f.username === 'manmanjo') throw new StudioError('SIGNUP_REFUSED', 'Sorry, it looks like manmanjo belongs to an existing account', { field: 'username', reason: 'username_taken' })
+    current = { ...current, activationPending: true }
+    return { ...current, activation: { needed: true } }
+  },
+  activate: async (code: string) => {
+    surec.activate!.push(code)
+    if (code !== '482910') throw new StudioError('ACTIVATION_REFUSED', 'Invalid verification code', { field: 'code' })
+    current = { ...(status as Status), signedIn: true, username: 'tijan.lakay', demo: true, activationPending: false }
+    return { ...current, welcome: true }
+  },
+  resendActivation: async () => (surec.resend!.push(1), { ...current, resent: true }),
+}
+
 const route = async (text: string) => {
   const s = text.toLowerCase()
   if (/^every monday/.test(s)) return { tool: 'schedules', hints: { days: ['mon'], time: '08:00' }, matched: [] } as Awaited<ReturnType<StudioApi['route']>>
@@ -257,7 +279,8 @@ const route = async (text: string) => {
 }
 
 const fake = {
-  status: async () => status,
+  status: async () => current,
+  ...signupApi,
   credits: async () => ({ videoCredits: 479, username: 'manmanjo' }),
   jobs: async () => ({ jobs }),
   brandkit: async () => ({ brandkit: { name: 'Boutik Lakay', slogan: 'Bèl kalite', style: 'bright', colors: ['#00209F', '#F5C518'], hasLogo: false }, suffix: 'Brand: Boutik Lakay.' }),
@@ -295,7 +318,7 @@ const fake = {
   tnSeriesGet: async () => ({ series: SERIES, characters: CAST, episodes: EPISODES }),
   tnEpisodeNew: async () => ({ episode: EPISODES[1] }),
   tnEpisodeSave: async () => ({ episode: EPISODES[1] }),
-  saveSettings: never, forgetKeys: never, signIn: never, twoFactor: never, signOut: never,
+  saveSettings: never, forgetKeys: never, signIn: never, twoFactor: never,
   keepCopy: never, deleteLocal: never, saveBrandkit: never, logoUrl: never,
   tnSeriesSave: never, tnSeriesDelete: never, tnCharacterSave: never, tnCharacterDelete: never,
   ...contentCrew,

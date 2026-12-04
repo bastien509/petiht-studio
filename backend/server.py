@@ -90,6 +90,8 @@ STATUS_FOR = {
     "CHECK_PETIHT": 409, "NOT_POSTABLE": 422, "BUSY": 409,
     # Scheduled drops (rule 11)
     "CAP_TOO_LOW": 422, "SCHEDULE_LIMIT": 422, "OVER_CAP": 409,
+    # Create a Petiht account
+    "SIGNUP_REFUSED": 422, "ACTIVATION_REFUSED": 422, "RATE_LIMITED": 429, "SIGNUP_UNAVAILABLE": 409,
 }
 
 
@@ -148,6 +150,10 @@ ROUTES: list[tuple[str, str, Handler, int]] = [
     ("POST", r"/api/settings/forget-keys", lambda st, b, p, q: st.account.forget_keys(), MAX_JSON),
     ("POST", r"/api/signin", lambda st, b, p, q: st.account.sign_in(_s(b, "usernameEmail"), _s(b, "password")), MAX_JSON),
     ("POST", r"/api/signin/two-factor", lambda st, b, p, q: st.account.two_factor(_s(b, "code")), MAX_JSON),
+    # Create a Petiht account (spec registration; security rules 15-17).
+    ("POST", r"/api/signup", lambda st, b, p, q: st.account.sign_up(b), MAX_JSON),
+    ("POST", r"/api/signup/activate", lambda st, b, p, q: st.account.activate(b.get("code")), MAX_JSON),
+    ("POST", r"/api/signup/resend", lambda st, b, p, q: st.account.resend_activation(), MAX_JSON),
     ("POST", r"/api/signout", lambda st, b, p, q: st.account.sign_out(), MAX_JSON),
     ("GET", r"/api/credits", lambda st, b, p, q: st.credits(), 0),
     ("POST", r"/api/route", lambda st, b, p, q: st.route(b.get("text")), MAX_JSON),

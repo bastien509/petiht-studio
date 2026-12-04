@@ -84,6 +84,13 @@ class FakePetiht:
     can_publish: bool = True
     # episode-write answers with a title and scene made from the idea (off: the fixed "Lakay Grann" answer)
     write_varies: bool = False
+    # sign-up (includes/class-user.php sign_up): new accounts need the emailed code first
+    activation_required: bool = False
+    activation_code: str = "482910"
+    # answer sign-up like today's Petiht Studio bridge, which does not offer it (404 NOT_FOUND)
+    bridge_signup_closed: bool = False
+    # accounts allowed per IP before "max_accounts" (429); 0 = no limit
+    max_accounts: int = 0
 
     def __post_init__(self) -> None:
         self.requests: list[Rec] = []
@@ -102,6 +109,8 @@ class FakePetiht:
         self.chars: dict[int, dict] = {}
         self.episodes: dict[int, dict] = {}
         self.runs: dict[int, dict] = {}
+        self.signups: list[dict] = []  # accounts made: {user_id, username, email, token, activated}
+        self.activation_emails: list[str] = []  # codes "emailed" (sign-up and resend)
         self.skills = [
             {
                 "slug": "studio-portrait",
@@ -138,8 +147,8 @@ class FakePetiht:
         self._httpd: ThreadingHTTPServer | None = None
 
     # -- lifecycle -----------------------------------------------------------
-    def start(self) -> None:
-        self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), _make_handler(self))
+    def start(self, port: int = 0) -> None:
+        self._httpd = ThreadingHTTPServer(("127.0.0.1", port), _make_handler(self))
         self._httpd.daemon_threads = True
         threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
 
@@ -260,7 +269,8 @@ def _make_handler(f: FakePetiht):
             if not hmac.compare_digest(want, h.get("x-signature", "")):
                 f.header_failures.append(f"{path}: x-signature")
                 raise _err(401, "The API key is invalid")
-            if not path.startswith("auth/signin") and not path.startswith("auth/two_factor") and h.get("x-auth-token") not in f.tokens:
+            public = path.startswith(("auth/signin", "auth/two_factor", "auth/signup"))
+            if not public and h.get("x-auth-token") not in f.tokens:
                 f.header_failures.append(f"{path}: x-auth-token")
                 raise _err(401, "You are not logged in")
             return True
@@ -320,6 +330,8 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
         tok = secrets.token_hex(16)
         f.tokens.add(tok)
         raise _ok({"token": tok, "user": _user(f)})
+    if path in ("auth/signup", "auth/activation", "auth/activation_resend") and method == "POST":
+        _signup(f, path, h, body)
     if path == "auth/signout" and method == "POST":
         f.tokens.discard(h.get("x-auth-token"))
         raise _ok()
@@ -528,6 +540,68 @@ def route(f: FakePetiht, method: str, path: str, q: dict, h: dict, raw: bytes, b
     # ---- skills ----
     if path.startswith("ai/skills/"):
         _skills(f, method, path[len("ai/skills/"):], q, h, body)
+
+
+RESERVED = {"admin", "petiht", "support"}
+
+
+def _auth_err(status: int, message: str, code: str, **extra: Any) -> _Reply:
+    """An AuthException as apis/php/index.php sends it: message, error_code and extra."""
+    return _err(status, message, error_code=code, **extra)
+
+
+def _signup(f: FakePetiht, path: str, h: dict, b: dict) -> None:
+    if f.bridge_signup_closed:
+        raise _auth_err(404, "This endpoint is not available to Petiht Studio.", "NOT_FOUND")
+    if path == "auth/signup":
+        uname = str(b.get("username", "")).strip()
+        email = str(b.get("email", "")).strip()
+        pw = b.get("password")
+        if not re.fullmatch(r"[a-z0-9_.]{3,}", uname):
+            raise _auth_err(400, "Please enter a valid username (a-z0-9_.) with minimum 3 characters long", "username_invalid")
+        if uname in RESERVED:
+            raise _auth_err(400, f"You can't use {uname} as username", "username_reserved")
+        taken = {f.username, *(a["username"] for a in f.signups)}
+        if uname in taken:
+            raise _auth_err(400, f"Sorry, it looks like {uname} belongs to an existing account", "username_taken")
+        if not email:
+            raise _auth_err(400, "Please enter your email address", "email_required")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise _auth_err(400, "Please enter a valid email address", "email_invalid")
+        if email in {"manmanjo@example.com", *(a["email"] for a in f.signups)}:
+            raise _auth_err(400, f"Sorry, it looks like {email} belongs to an existing account", "email_taken")
+        if f.max_accounts and len(f.signups) >= f.max_accounts:
+            raise _auth_err(429, "You have reached the maximum number of account for your IP", "max_accounts")
+        if not isinstance(pw, str) or len(pw) < 6:
+            raise _auth_err(400, "Your password must be at least 6 characters long. Please try another", "password_too_short")
+        if len(pw) > 64:
+            raise _auth_err(400, "Your password must be less than 64 characters long. Please try another", "password_too_long")
+        if "password_confirm" in b and str(b["password_confirm"]) != pw:
+            raise _auth_err(400, "Your passwords do not match", "password_mismatch")
+        uid = 1000 + len(f.signups)
+        tok = secrets.token_hex(16)
+        f.tokens.add(tok)
+        acc = {"user_id": uid, "username": uname, "email": email, "token": tok, "activated": not f.activation_required,
+               "first_name": str(b.get("first_name") or uname), "last_name": str(b.get("last_name") or "")}
+        f.signups.append(acc)
+        if f.activation_required:
+            f.activation_emails.append(f.activation_code)
+        raise _ok({"token": tok, "user": {"user_id": str(uid), "user_name": uname, "user_email": email,
+                                          "user_firstname": acc["first_name"], "user_lastname": acc["last_name"],
+                                          "user_activated": "1" if acc["activated"] else "0"}})
+    acc = next((a for a in f.signups if a["token"] == h.get("x-auth-token")), None)
+    if acc is None:
+        raise _err(401, "You are not logged in")
+    if path == "auth/activation":
+        if acc["activated"]:
+            raise _ok()
+        if str(b.get("code", "")) != f.activation_code:
+            raise _err(400, "Invalid verification code")
+        acc["activated"] = True
+        raise _ok()
+    f.activation_code = str(int(f.activation_code) + 1)
+    f.activation_emails.append(f.activation_code)
+    raise _ok()
 
 
 def _ppv_status(f: FakePetiht, gid: int, g: dict) -> dict:

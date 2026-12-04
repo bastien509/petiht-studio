@@ -14,6 +14,7 @@ import { DraftsSection, PlanPanel } from './content'
 import { SchedulesPanel } from './schedules'
 import { ArchivePanel } from './archive'
 import { RoomPanel } from './room'
+import { ActivationForm, SignUpForm } from './signup'
 import { Gallery } from './gallery'
 import { errorText, LANG_NAMES, LANGS, translator, type MessageKey, type T } from './i18n'
 import { BrandKitPanel, RestorePanel, SkillsPanel, type Ctx } from './panels'
@@ -182,6 +183,11 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
           </div>
         </div>
         <div className="ps-head-tools">
+          {status?.demo && (
+            <span className="ps-pill ps-demo" data-testid="demo-banner" title={t('demo.hint')}>
+              <strong>{t('demo.label')}</strong> <span className="ps-hide-sm">{t('demo.local')}</span>
+            </span>
+          )}
           {status?.signedIn && (
             <span className="ps-pill ps-credits" data-testid="credits-badge" aria-label={t('header.creditsLabel', { n: balance == null ? '…' : credits(balance) })} style={{ background: C.yellow, color: C.onYellow, borderColor: C.yellow }}>
               <span className="ps-pill-ico" style={{ background: C.onYellow, color: C.yellow }} aria-hidden>
@@ -375,6 +381,7 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }: { t: T; s
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [twoFactor, setTwoFactor] = useState<string | null>(status.twoFactorPending?.method ?? null)
+  const [creating, setCreating] = useState(false)
   const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const run = async (f: () => Promise<Status>, ok?: string) => {
@@ -411,10 +418,15 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }: { t: T; s
           {status.signedIn ? (
             <>
               <p>{t('header.signedInAs', { name: status.username ?? '' })}</p>
+              {status.welcome && <div style={{ marginBottom: 10 }} data-testid="signup-welcome"><Notice tone="ok">{t('signup.welcome', { name: status.username ?? '' })}</Notice></div>}
               <button type="button" className="ps-btn" disabled={busy} onClick={() => void run(() => studio.signOut(), t('settings.signedOut'))}>
                 <LogOut size={16} aria-hidden /> {t('settings.signOut')}
               </button>
             </>
+          ) : status.activationPending ? (
+            <ActivationForm t={t} studio={studio} onStatus={(s) => { setCreating(false); onStatus(s) }} />
+          ) : creating ? (
+            <SignUpForm t={t} studio={studio} onStatus={onStatus} onSignIn={() => setCreating(false)} />
           ) : twoFactor ? (
             <form onSubmit={(e) => { e.preventDefault(); void run(() => studio.twoFactor(code), t('settings.signedIn')) }}>
               <Field label={t('settings.code')} hint={t('settings.twoFactorAsk', { method: twoFactor })}>
@@ -440,6 +452,12 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }: { t: T; s
                 {t('settings.signIn')}
               </button>
               {!status.configured && <p style={{ color: C.muted, fontSize: 13 }}>{t('setup.needKeys')}</p>}
+              <p style={{ marginBottom: 0 }}>
+                {t('signup.noAccount')}{' '}
+                <button type="button" className="ps-link" data-testid="to-signup" disabled={!status.configured} onClick={() => { setMsg(null); setCreating(true) }}>
+                  {t('signup.link')}
+                </button>
+              </p>
             </form>
           )}
           <div style={{ marginTop: 16 }}>

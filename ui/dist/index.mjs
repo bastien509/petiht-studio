@@ -1,6 +1,6 @@
 import { activeLocale, useAppApi, useChatLauncher } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Bot, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, ListChecks, Loader2, LogIn, LogOut, Maximize2, Pause, PenLine, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Square, Trash2, UserRound, Users, Wand2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Bot, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clapperboard, Cloud, Coins, Copy, Crown, Download, ExternalLink, Film, FolderOpen, HardDrive, Image, ImagePlus, ListChecks, Loader2, LogIn, LogOut, MailCheck, Maximize2, Pause, PenLine, Pencil, Play, Plus, RefreshCw, RotateCw, Save, Send, Settings, Sparkles, Square, Trash2, UserPlus, UserRound, Users, Wand2, X, Zap } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
 var API_BASE = "/apps/petiht-studio/api";
@@ -85,6 +85,9 @@ function studioApi(api) {
 		}),
 		twoFactor: (code) => post("/signin/two-factor", { code }),
 		signOut: () => post("/signout", {}),
+		signUp: (f) => post("/signup", f),
+		activate: (code) => post("/signup/activate", { code }),
+		resendActivation: () => post("/signup/resend", {}),
 		credits: () => get("/credits"),
 		route: (text) => post("/route", { text }),
 		addPhoto: async (file) => post("/photos", {
@@ -766,7 +769,47 @@ var en_default = {
 	"drafts.titleHw": "Haunted Content Vault ({n} to post)",
 	"drafts.viewAll": "View all ({n})",
 	"drafts.fewer": "Show fewer",
-	"hw.tombstone": "Create beyond the ordinary"
+	"hw.tombstone": "Create beyond the ordinary",
+	"signup.noAccount": "New to Petiht?",
+	"signup.link": "Create a Petiht account",
+	"signup.title": "Create a Petiht account",
+	"signup.intro": "One account for the Petiht app and Petiht Studio. Free to create; credits are bought on Petiht.",
+	"signup.username": "Username",
+	"signup.usernameHint": "3 to 32 characters: lowercase letters, numbers, _ and .",
+	"signup.email": "Email",
+	"signup.passwordHint": "At least 6 characters. Sent once to Petiht; Petiht Studio never stores it.",
+	"signup.passwordConfirm": "Confirm password",
+	"signup.firstName": "First name (optional)",
+	"signup.lastName": "Last name (optional)",
+	"signup.agree1": "I agree to the Petiht",
+	"signup.terms": "Terms",
+	"signup.and": "and",
+	"signup.privacy": "Privacy Policy",
+	"signup.create": "Create my account",
+	"signup.creating": "Creating your account…",
+	"signup.haveAccount": "Already have an account?",
+	"signup.welcome": "Welcome to Petiht, @{name}! Your credits are in the top bar.",
+	"signup.activateTitle": "Enter the code we emailed you",
+	"signup.code": "Code from the email",
+	"signup.codeHint": "Petiht sent a code to the email you gave. Check your spam folder too.",
+	"signup.resend": "Resend code",
+	"signup.resent": "A new code is on its way.",
+	"signup.back": "Back to sign in",
+	"signup.bad.username": "Use 3 to 32 characters: lowercase letters, numbers, _ and .",
+	"signup.bad.email": "Enter a valid email address.",
+	"signup.bad.password": "Use a password of at least 6 characters.",
+	"signup.bad.passwordConfirm": "The two passwords are not the same.",
+	"signup.bad.terms": "Agree to the Terms and Privacy Policy to create an account.",
+	"signup.bad.firstName": "Use 60 characters or fewer.",
+	"signup.bad.lastName": "Use 60 characters or fewer.",
+	"signup.bad.code": "Enter the code from the email.",
+	"err.SIGNUP_UNAVAILABLE": "Creating a Petiht account from Petiht Studio is not open yet. Create it in the Petiht app or on petiht.com, then sign in here.",
+	"err.SIGNUP_REFUSED": "Petiht could not create the account. Check the form and try again.",
+	"err.ACTIVATION_REFUSED": "That code did not work. Check the email and try again.",
+	"err.RATE_LIMITED": "Too many tries. Wait a minute and try again.",
+	"demo.label": "DEMO",
+	"demo.local": "local Petiht",
+	"demo.hint": "Connected to a Petiht on this computer, not petiht.com."
 };
 var fr_default = {
 	"app.title": "Petiht Studio",
@@ -1334,7 +1377,47 @@ var fr_default = {
 	"drafts.titleHw": "Le Coffre hanté ({n} à publier)",
 	"drafts.viewAll": "Tout voir ({n})",
 	"drafts.fewer": "En voir moins",
-	"hw.tombstone": "Créez au-delà de l'ordinaire"
+	"hw.tombstone": "Créez au-delà de l'ordinaire",
+	"signup.noAccount": "Nouveau sur Petiht ?",
+	"signup.link": "Créer un compte Petiht",
+	"signup.title": "Créer un compte Petiht",
+	"signup.intro": "Un seul compte pour l'app Petiht et Petiht Studio. La création est gratuite ; les crédits s'achètent sur Petiht.",
+	"signup.username": "Nom d'utilisateur",
+	"signup.usernameHint": "3 à 32 caractères : lettres minuscules, chiffres, _ et .",
+	"signup.email": "E-mail",
+	"signup.passwordHint": "Au moins 6 caractères. Envoyé une fois à Petiht ; Petiht Studio ne le garde jamais.",
+	"signup.passwordConfirm": "Confirmer le mot de passe",
+	"signup.firstName": "Prénom (facultatif)",
+	"signup.lastName": "Nom (facultatif)",
+	"signup.agree1": "J'accepte les",
+	"signup.terms": "Conditions",
+	"signup.and": "et la",
+	"signup.privacy": "Politique de confidentialité de Petiht",
+	"signup.create": "Créer mon compte",
+	"signup.creating": "Création du compte…",
+	"signup.haveAccount": "Vous avez déjà un compte ?",
+	"signup.welcome": "Bienvenue sur Petiht, @{name} ! Vos crédits sont dans la barre du haut.",
+	"signup.activateTitle": "Saisissez le code reçu par e-mail",
+	"signup.code": "Code de l'e-mail",
+	"signup.codeHint": "Petiht a envoyé un code à votre adresse. Regardez aussi les indésirables.",
+	"signup.resend": "Renvoyer le code",
+	"signup.resent": "Un nouveau code est en route.",
+	"signup.back": "Retour à la connexion",
+	"signup.bad.username": "3 à 32 caractères : lettres minuscules, chiffres, _ et .",
+	"signup.bad.email": "Saisissez une adresse e-mail valide.",
+	"signup.bad.password": "Choisissez un mot de passe d'au moins 6 caractères.",
+	"signup.bad.passwordConfirm": "Les deux mots de passe ne sont pas identiques.",
+	"signup.bad.terms": "Acceptez les Conditions et la Politique de confidentialité pour créer un compte.",
+	"signup.bad.firstName": "60 caractères au plus.",
+	"signup.bad.lastName": "60 caractères au plus.",
+	"signup.bad.code": "Saisissez le code de l'e-mail.",
+	"err.SIGNUP_UNAVAILABLE": "La création d'un compte Petiht depuis Petiht Studio n'est pas encore ouverte. Créez-le dans l'app Petiht ou sur petiht.com, puis connectez-vous ici.",
+	"err.SIGNUP_REFUSED": "Petiht n'a pas pu créer le compte. Vérifiez le formulaire et réessayez.",
+	"err.ACTIVATION_REFUSED": "Ce code ne marche pas. Vérifiez l'e-mail et réessayez.",
+	"err.RATE_LIMITED": "Trop d'essais. Attendez une minute et réessayez.",
+	"demo.label": "DÉMO",
+	"demo.local": "Petiht local",
+	"demo.hint": "Connecté à un Petiht sur cet ordinateur, pas à petiht.com."
 };
 var ht_default = {
 	"app.title": "Petiht Studio",
@@ -1902,7 +1985,47 @@ var ht_default = {
 	"drafts.titleHw": "Kòf Ante a ({n} pou poste)",
 	"drafts.viewAll": "Wè tout ({n})",
 	"drafts.fewer": "Wè mwens",
-	"hw.tombstone": "Kreye pi lwen pase òdinè"
+	"hw.tombstone": "Kreye pi lwen pase òdinè",
+	"signup.noAccount": "Ou nouvo sou Petiht?",
+	"signup.link": "Kreye yon kont Petiht",
+	"signup.title": "Kreye yon kont Petiht",
+	"signup.intro": "Yon sèl kont pou app Petiht la ak Petiht Studio. Kreye l gratis; kredi yo achte sou Petiht.",
+	"signup.username": "Non itilizatè",
+	"signup.usernameHint": "3 a 32 karaktè: lèt miniskil, chif, _ ak .",
+	"signup.email": "Imèl",
+	"signup.passwordHint": "Omwen 6 karaktè. Li ale yon sèl fwa bay Petiht; Petiht Studio pa janm kenbe l.",
+	"signup.passwordConfirm": "Konfime modpas la",
+	"signup.firstName": "Prenon (si ou vle)",
+	"signup.lastName": "Non fanmi (si ou vle)",
+	"signup.agree1": "Mwen dakò ak",
+	"signup.terms": "Kondisyon yo",
+	"signup.and": "ak",
+	"signup.privacy": "Règ vi prive Petiht",
+	"signup.create": "Kreye kont mwen",
+	"signup.creating": "Ap kreye kont ou…",
+	"signup.haveAccount": "Ou gen yon kont deja?",
+	"signup.welcome": "Byenvini sou Petiht, @{name}! Kredi ou yo nan ba anwo a.",
+	"signup.activateTitle": "Antre kòd nou voye nan imèl ou",
+	"signup.code": "Kòd ki nan imèl la",
+	"signup.codeHint": "Petiht voye yon kòd nan imèl ou bay la. Gade nan spam yo tou.",
+	"signup.resend": "Voye kòd la ankò",
+	"signup.resent": "Yon nouvo kòd ap vini.",
+	"signup.back": "Tounen nan koneksyon",
+	"signup.bad.username": "3 a 32 karaktè: lèt miniskil, chif, _ ak .",
+	"signup.bad.email": "Antre yon bon adrès imèl.",
+	"signup.bad.password": "Chwazi yon modpas ki gen omwen 6 karaktè.",
+	"signup.bad.passwordConfirm": "De modpas yo pa menm.",
+	"signup.bad.terms": "Dakò ak Kondisyon yo ak Règ vi prive a pou kreye yon kont.",
+	"signup.bad.firstName": "60 karaktè pou pi plis.",
+	"signup.bad.lastName": "60 karaktè pou pi plis.",
+	"signup.bad.code": "Antre kòd ki nan imèl la.",
+	"err.SIGNUP_UNAVAILABLE": "Kreye yon kont Petiht nan Petiht Studio poko louvri. Kreye l nan app Petiht la oswa sou petiht.com, epi konekte isit la.",
+	"err.SIGNUP_REFUSED": "Petiht pa t ka kreye kont lan. Tcheke fòm nan epi eseye ankò.",
+	"err.ACTIVATION_REFUSED": "Kòd sa a pa mache. Tcheke imèl la epi eseye ankò.",
+	"err.RATE_LIMITED": "Twòp esè. Tann yon minit epi eseye ankò.",
+	"demo.label": "DEMO",
+	"demo.local": "Petiht lokal",
+	"demo.hint": "Konekte ak yon Petiht sou òdinatè sa a, pa petiht.com."
 };
 // src/i18n.ts
 /**
@@ -2026,6 +2149,7 @@ var STYLE_SHEET = `
 .ps-head-logo { width: 48px; height: 48px; border-radius: 999px; flex: none; box-shadow: 0 0 0 2px ${C.yellow}; }
 .ps-head-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .ps-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 6px; border-radius: 999px; border: 1px solid ${C.border}; background: ${C.panel2}; color: ${C.text}; }
+.ps-demo { background: ${C.light} !important; color: ${C.onLight} !important; border: 2px dashed ${C.blue} !important; letter-spacing: .5px; }
 .ps-pill-ico { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; flex: none; }
 .ps-icon-btn { width: 40px; height: 40px; padding: 0; justify-content: center; }
 @media (max-width: 560px) { .ps-head { padding: 12px 14px; } .ps-head-tools { width: 100%; justify-content: flex-start; } .ps-hide-sm { display: none; } }
@@ -8050,6 +8174,433 @@ function SeasonPage({ t, studio, r }) {
 		]
 	});
 }
+// src/signup.tsx
+/**
+* Create a Petiht account (spec registration): the form, the activation step, field messages
+* and the cooldown (security rule 18). Both passwords leave the page in one request and the
+* fields are cleared as it is sent (rule 15).
+*/
+var TERMS_URL = "https://petiht.com/static/terms";
+var PRIVACY_URL = "https://petiht.com/static/privacy";
+var COOLDOWN_MS = 2e3;
+var USERNAME_RE = /^[a-z0-9_.]{3,32}$/;
+/** Refusals shown with Petiht's own message (RG3.1, RG3.2, RG3.4). */
+var PETIHTS_WORDS = [
+	"SIGNUP_REFUSED",
+	"ACTIVATION_REFUSED",
+	"RATE_LIMITED"
+];
+/** Busy while the request runs; then, after an error, 2 more seconds (rule 18). */
+function useCooldown() {
+	const [busy, setBusy] = useState(false);
+	const [cooling, setCooling] = useState(false);
+	const timer = useRef();
+	useEffect(() => () => clearTimeout(timer.current), []);
+	const run = async (f) => {
+		if (busy || cooling) return;
+		setBusy(true);
+		let failed = false;
+		try {
+			await f();
+		} catch {
+			failed = true;
+		} finally {
+			setBusy(false);
+			if (failed) {
+				setCooling(true);
+				timer.current = setTimeout(() => setCooling(false), COOLDOWN_MS);
+			}
+		}
+	};
+	return {
+		busy,
+		waiting: busy || cooling,
+		run
+	};
+}
+/** A refusal for the field it is about: Petiht's words for Petiht's refusals, the page's words for ours. */
+function fieldErrors(t, e) {
+	const err = toStudioError(e);
+	const field = typeof err.extra.field === "string" ? err.extra.field : "form";
+	if (PETIHTS_WORDS.includes(err.code) && err.message) return { [field]: err.message };
+	if (err.code === "BAD_REQUEST") {
+		const key = `signup.bad.${field}`;
+		const own = t(key);
+		if (own !== key) return { [field]: own };
+	}
+	return { [field]: errorText(t, err.code, err.message) };
+}
+function Under({ id, text }) {
+	if (!text) return null;
+	return /* @__PURE__ */ jsx("div", {
+		id,
+		role: "alert",
+		"data-testid": `err-${id}`,
+		style: {
+			color: C.yellow,
+			fontSize: 13,
+			margin: "-6px 0 10px",
+			fontWeight: 600
+		},
+		children: text
+	});
+}
+function SignUpForm({ t, studio, onStatus, onSignIn }) {
+	const [f, setF] = useState({
+		username: "",
+		email: "",
+		password: "",
+		passwordConfirm: "",
+		firstName: "",
+		lastName: "",
+		terms: false
+	});
+	const [errors, setErrors] = useState({});
+	const { busy, waiting, run } = useCooldown();
+	const set = (p) => {
+		setF((x) => ({
+			...x,
+			...p
+		}));
+		setErrors((e) => {
+			const n = { ...e };
+			for (const k of Object.keys(p)) delete n[k];
+			delete n.form;
+			return n;
+		});
+	};
+	const local = () => {
+		const e = {};
+		if (!USERNAME_RE.test(f.username.trim())) e.username = t("signup.bad.username");
+		if (!f.email.trim() || !f.email.includes("@") || f.email.trim().length > 200) e.email = t("signup.bad.email");
+		if (f.password.length < 6 || f.password.length > 500) e.password = t("signup.bad.password");
+		if (f.passwordConfirm !== f.password) e.passwordConfirm = t("signup.bad.passwordConfirm");
+		if (!f.terms) e.terms = t("signup.bad.terms");
+		return e;
+	};
+	const submit = () => run(async () => {
+		const e = local();
+		if (Object.keys(e).length) {
+			setErrors(e);
+			throw new Error("form");
+		}
+		const sent = {
+			...f,
+			username: f.username.trim(),
+			email: f.email.trim()
+		};
+		setF((x) => ({
+			...x,
+			password: "",
+			passwordConfirm: ""
+		}));
+		try {
+			onStatus(await studio.signUp(sent));
+		} catch (err) {
+			setErrors(fieldErrors(t, err));
+			throw err;
+		}
+	});
+	const input = (field, label, extra) => /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(Field, {
+		label,
+		hint: extra.hint,
+		children: (id, h) => /* @__PURE__ */ jsx("input", {
+			id,
+			"aria-describedby": [h, errors[field] ? `su-${field}` : ""].filter(Boolean).join(" ") || void 0,
+			"aria-invalid": !!errors[field],
+			className: "ps-input",
+			type: extra.type ?? "text",
+			autoComplete: extra.autoComplete,
+			maxLength: extra.maxLength,
+			value: f[field],
+			"data-testid": `su-${field}`,
+			onChange: (e) => set({ [field]: e.target.value })
+		})
+	}), /* @__PURE__ */ jsx(Under, {
+		id: `su-${field}`,
+		text: errors[field]
+	})] });
+	return /* @__PURE__ */ jsxs("form", {
+		"data-testid": "signup-form",
+		noValidate: true,
+		onSubmit: (e) => {
+			e.preventDefault();
+			submit();
+		},
+		children: [
+			/* @__PURE__ */ jsxs("h3", {
+				style: {
+					marginTop: 0,
+					fontSize: 15
+				},
+				children: [
+					/* @__PURE__ */ jsx(UserPlus, {
+						size: 16,
+						color: C.yellow,
+						"aria-hidden": true,
+						style: { verticalAlign: -3 }
+					}),
+					" ",
+					t("signup.title")
+				]
+			}),
+			/* @__PURE__ */ jsx("p", {
+				style: {
+					color: C.muted,
+					marginTop: 0,
+					fontSize: 13
+				},
+				children: t("signup.intro")
+			}),
+			input("username", t("signup.username"), {
+				autoComplete: "username",
+				hint: t("signup.usernameHint"),
+				maxLength: 32
+			}),
+			input("email", t("signup.email"), {
+				type: "email",
+				autoComplete: "email",
+				maxLength: 200
+			}),
+			input("password", t("settings.password"), {
+				type: "password",
+				autoComplete: "new-password",
+				hint: t("signup.passwordHint"),
+				maxLength: 500
+			}),
+			input("passwordConfirm", t("signup.passwordConfirm"), {
+				type: "password",
+				autoComplete: "new-password",
+				maxLength: 500
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "grid",
+					gap: 0,
+					gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+					columnGap: 10
+				},
+				children: [/* @__PURE__ */ jsx("div", { children: input("firstName", t("signup.firstName"), {
+					autoComplete: "given-name",
+					maxLength: 60
+				}) }), /* @__PURE__ */ jsx("div", { children: input("lastName", t("signup.lastName"), {
+					autoComplete: "family-name",
+					maxLength: 60
+				}) })]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 10,
+					alignItems: "flex-start",
+					margin: "4px 0 10px"
+				},
+				children: [/* @__PURE__ */ jsx("input", {
+					id: "ps-su-terms",
+					type: "checkbox",
+					required: true,
+					checked: f.terms,
+					"data-testid": "su-terms",
+					"aria-invalid": !!errors.terms,
+					"aria-describedby": errors.terms ? "su-terms" : void 0,
+					onChange: (e) => set({ terms: e.target.checked }),
+					style: {
+						width: 20,
+						height: 20,
+						marginTop: 2,
+						accentColor: C.yellow,
+						flex: "none"
+					}
+				}), /* @__PURE__ */ jsxs("label", {
+					htmlFor: "ps-su-terms",
+					children: [
+						t("signup.agree1"),
+						" ",
+						/* @__PURE__ */ jsxs("a", {
+							href: TERMS_URL,
+							target: "_blank",
+							rel: "noopener noreferrer",
+							className: "ps-link",
+							"data-testid": "su-terms-link",
+							children: [t("signup.terms"), /* @__PURE__ */ jsx(ExternalLink, {
+								size: 12,
+								"aria-hidden": true
+							})]
+						}),
+						" ",
+						t("signup.and"),
+						" ",
+						/* @__PURE__ */ jsxs("a", {
+							href: PRIVACY_URL,
+							target: "_blank",
+							rel: "noopener noreferrer",
+							className: "ps-link",
+							"data-testid": "su-privacy-link",
+							children: [t("signup.privacy"), /* @__PURE__ */ jsx(ExternalLink, {
+								size: 12,
+								"aria-hidden": true
+							})]
+						})
+					]
+				})]
+			}),
+			/* @__PURE__ */ jsx(Under, {
+				id: "su-terms",
+				text: errors.terms
+			}),
+			errors.form && /* @__PURE__ */ jsx("div", {
+				style: { marginBottom: 10 },
+				"data-testid": "err-su-form",
+				children: /* @__PURE__ */ jsx(Notice, {
+					tone: "warn",
+					children: errors.form
+				})
+			}),
+			/* @__PURE__ */ jsxs("button", {
+				type: "submit",
+				className: "ps-btn",
+				"data-testid": "su-submit",
+				disabled: waiting,
+				"aria-busy": busy,
+				children: [
+					busy ? /* @__PURE__ */ jsx(Spinner, { label: t("signup.creating") }) : /* @__PURE__ */ jsx(UserPlus, {
+						size: 16,
+						"aria-hidden": true
+					}),
+					" ",
+					t("signup.create")
+				]
+			}),
+			/* @__PURE__ */ jsxs("p", {
+				style: { marginBottom: 0 },
+				children: [
+					t("signup.haveAccount"),
+					" ",
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-link",
+						"data-testid": "su-to-signin",
+						onClick: onSignIn,
+						children: t("settings.signIn")
+					})
+				]
+			})
+		]
+	});
+}
+function ActivationForm({ t, studio, onStatus }) {
+	const [code, setCode] = useState("");
+	const [errors, setErrors] = useState({});
+	const [sent, setSent] = useState(false);
+	const { busy, waiting, run } = useCooldown();
+	const act = (f, after) => run(async () => {
+		setErrors({});
+		try {
+			const s = await f();
+			after?.(s);
+			onStatus(s);
+		} catch (e) {
+			setErrors(fieldErrors(t, e));
+			throw e;
+		}
+	});
+	return /* @__PURE__ */ jsxs("form", {
+		"data-testid": "activation-form",
+		noValidate: true,
+		onSubmit: (e) => {
+			e.preventDefault();
+			act(() => studio.activate(code));
+		},
+		children: [
+			/* @__PURE__ */ jsxs("h3", {
+				style: {
+					marginTop: 0,
+					fontSize: 15
+				},
+				children: [
+					/* @__PURE__ */ jsx(MailCheck, {
+						size: 16,
+						color: C.yellow,
+						"aria-hidden": true,
+						style: { verticalAlign: -3 }
+					}),
+					" ",
+					t("signup.activateTitle")
+				]
+			}),
+			/* @__PURE__ */ jsx(Field, {
+				label: t("signup.code"),
+				hint: t("signup.codeHint"),
+				children: (id, h) => /* @__PURE__ */ jsx("input", {
+					id,
+					"aria-describedby": [h, errors.code ? "su-code" : ""].filter(Boolean).join(" "),
+					"aria-invalid": !!errors.code,
+					className: "ps-input",
+					inputMode: "numeric",
+					autoComplete: "one-time-code",
+					maxLength: 12,
+					value: code,
+					"data-testid": "su-code",
+					onChange: (e) => {
+						setCode(e.target.value);
+						setErrors({});
+					}
+				})
+			}),
+			/* @__PURE__ */ jsx(Under, {
+				id: "su-code",
+				text: errors.code
+			}),
+			errors.form && /* @__PURE__ */ jsx("div", {
+				style: { marginBottom: 10 },
+				children: /* @__PURE__ */ jsx(Notice, {
+					tone: "warn",
+					children: errors.form
+				})
+			}),
+			sent && !errors.form && /* @__PURE__ */ jsx("div", {
+				style: { marginBottom: 10 },
+				children: /* @__PURE__ */ jsx(Notice, {
+					tone: "ok",
+					children: t("signup.resent")
+				})
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					flexWrap: "wrap"
+				},
+				children: [
+					/* @__PURE__ */ jsx("button", {
+						type: "submit",
+						className: "ps-btn",
+						"data-testid": "su-activate",
+						disabled: waiting || !code.trim(),
+						"aria-busy": busy,
+						children: t("settings.verify")
+					}),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						"data-testid": "su-resend",
+						disabled: waiting,
+						onClick: () => void act(() => studio.resendActivation(), () => setSent(true)),
+						children: t("signup.resend")
+					}),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "ps-btn",
+						"data-testid": "su-back",
+						disabled: busy,
+						onClick: () => void act(() => studio.signOut()),
+						children: t("signup.back")
+					})
+				]
+			})
+		]
+	});
+}
 // src/panels.tsx
 /** The tool panels. Every paid panel uses MakeFlow: Petiht's price, then Confirm, then the job. */
 var words = (s) => s.trim() ? s.trim().split(/\s+/).length : 0;
@@ -10807,6 +11358,19 @@ function StudioPage({ studio, initialLang = "en", initialTool = null, pollMs = 2
 					/* @__PURE__ */ jsxs("div", {
 						className: "ps-head-tools",
 						children: [
+							status?.demo && /* @__PURE__ */ jsxs("span", {
+								className: "ps-pill ps-demo",
+								"data-testid": "demo-banner",
+								title: t("demo.hint"),
+								children: [
+									/* @__PURE__ */ jsx("strong", { children: t("demo.label") }),
+									" ",
+									/* @__PURE__ */ jsx("span", {
+										className: "ps-hide-sm",
+										children: t("demo.local")
+									})
+								]
+							}),
 							status?.signedIn && /* @__PURE__ */ jsxs("span", {
 								className: "ps-pill ps-credits",
 								"data-testid": "credits-badge",
@@ -11184,6 +11748,7 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
 	const [password, setPassword] = useState("");
 	const [code, setCode] = useState("");
 	const [twoFactor, setTwoFactor] = useState(status.twoFactorPending?.method ?? null);
+	const [creating, setCreating] = useState(false);
 	const [msg, setMsg] = useState(null);
 	const [busy, setBusy] = useState(false);
 	const run = async (f, ok) => {
@@ -11265,20 +11830,43 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
 					},
 					children: t("settings.accountHint")
 				}),
-				status.signedIn ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("p", { children: t("header.signedInAs", { name: status.username ?? "" }) }), /* @__PURE__ */ jsxs("button", {
-					type: "button",
-					className: "ps-btn",
-					disabled: busy,
-					onClick: () => void run(() => studio.signOut(), t("settings.signedOut")),
-					children: [
-						/* @__PURE__ */ jsx(LogOut, {
-							size: 16,
-							"aria-hidden": true
-						}),
-						" ",
-						t("settings.signOut")
-					]
-				})] }) : twoFactor ? /* @__PURE__ */ jsxs("form", {
+				status.signedIn ? /* @__PURE__ */ jsxs(Fragment, { children: [
+					/* @__PURE__ */ jsx("p", { children: t("header.signedInAs", { name: status.username ?? "" }) }),
+					status.welcome && /* @__PURE__ */ jsx("div", {
+						style: { marginBottom: 10 },
+						"data-testid": "signup-welcome",
+						children: /* @__PURE__ */ jsx(Notice, {
+							tone: "ok",
+							children: t("signup.welcome", { name: status.username ?? "" })
+						})
+					}),
+					/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						className: "ps-btn",
+						disabled: busy,
+						onClick: () => void run(() => studio.signOut(), t("settings.signedOut")),
+						children: [
+							/* @__PURE__ */ jsx(LogOut, {
+								size: 16,
+								"aria-hidden": true
+							}),
+							" ",
+							t("settings.signOut")
+						]
+					})
+				] }) : status.activationPending ? /* @__PURE__ */ jsx(ActivationForm, {
+					t,
+					studio,
+					onStatus: (s) => {
+						setCreating(false);
+						onStatus(s);
+					}
+				}) : creating ? /* @__PURE__ */ jsx(SignUpForm, {
+					t,
+					studio,
+					onStatus,
+					onSignIn: () => setCreating(false)
+				}) : twoFactor ? /* @__PURE__ */ jsxs("form", {
 					onSubmit: (e) => {
 						e.preventDefault();
 						run(() => studio.twoFactor(code), t("settings.signedIn"));
@@ -11354,6 +11942,24 @@ function SettingsPanel({ t, studio, status, lang, onStatus, onClose }) {
 								fontSize: 13
 							},
 							children: t("setup.needKeys")
+						}),
+						/* @__PURE__ */ jsxs("p", {
+							style: { marginBottom: 0 },
+							children: [
+								t("signup.noAccount"),
+								" ",
+								/* @__PURE__ */ jsx("button", {
+									type: "button",
+									className: "ps-link",
+									"data-testid": "to-signup",
+									disabled: !status.configured,
+									onClick: () => {
+										setMsg(null);
+										setCreating(true);
+									},
+									children: t("signup.link")
+								})
+							]
 						})
 					]
 				}),

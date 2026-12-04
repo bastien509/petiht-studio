@@ -693,6 +693,71 @@ try {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
   check(rm === 'none,none', `with reduced motion, no particles and no bats (${rm})`)
   if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="command-bar"]', 'stub-host-halloween-bar.png')
+
+  // 20. Create a Petiht account (spec registration): link, form, terms links, field messages, cooldown, activation, welcome, DEMO.
+  const typeInto = async (testid, text) => {
+    await evaluate(`(() => { const i = document.querySelector('[data-testid="${testid}"]'); i.focus(); i.select && i.select() })()`)
+    await send('Input.insertText', { text })
+  }
+  await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0; document.querySelector('[data-testid="settings-btn"]').click()`)
+  await waitFor(`!!document.getElementById('ps-settings')`)
+  await evaluate(`[...document.querySelectorAll('#ps-settings button')].find((b) => b.textContent.trim() === 'Sign out').click()`)
+  const su0 = await waitFor(`(() => { const l = document.querySelector('[data-testid="to-signup"]'); return l && { link: l.textContent.trim(), demo: document.querySelector('[data-testid="demo-banner"]')?.textContent } })()`)
+  check(!!su0 && su0.link === 'Create a Petiht account' && su0.demo?.startsWith('DEMO'), `signed out: "Create a Petiht account" under Sign in, DEMO banner for the local Petiht (${JSON.stringify(su0)})`)
+  await evaluate(`document.querySelector('[data-testid="to-signup"]').click()`)
+  const su1 = await waitFor(`(() => { const f = document.querySelector('[data-testid="signup-form"]'); if (!f) return null
+    const a = (id) => { const x = f.querySelector('[data-testid="' + id + '"]'); return { href: x.href, target: x.target, rel: x.rel } }
+    return { fields: [...f.querySelectorAll('input')].map((i) => i.dataset.testid + ':' + i.type + ':' + (i.labels[0]?.textContent.trim() || '')),
+      terms: a('su-terms-link'), privacy: a('su-privacy-link'), back: f.querySelector('[data-testid="su-to-signin"]').closest('p').textContent.trim() } })()`)
+  check(!!su1 && su1.fields.join('|') === 'su-username:text:Username|su-email:email:Email|su-password:password:Password|su-passwordConfirm:password:Confirm password|su-firstName:text:First name (optional)|su-lastName:text:Last name (optional)|su-terms:checkbox:I agree to the Petiht Terms and Privacy Policy',
+    `the form: username, email, password, confirm, optional names, terms checkbox (${su1?.fields.join(', ')})`)
+  check(!!su1 && su1.terms.href === 'https://petiht.com/static/terms' && su1.privacy.href === 'https://petiht.com/static/privacy' && su1.terms.target === '_blank' && su1.privacy.rel.includes('noopener'),
+    `the Terms and Privacy links open petiht.com in the browser (${JSON.stringify(su1 && [su1.terms, su1.privacy])})`)
+  check(!!su1 && su1.back === 'Already have an account? Sign in', `"Already have an account? Sign in" (${su1?.back})`)
+  await evaluate(`document.querySelector('[data-testid="su-submit"]').click()`)
+  const su2 = await waitFor(`(() => { const e = (id) => document.querySelector('[data-testid="err-' + id + '"]')?.textContent; return e('su-username') && { u: e('su-username'), p: e('su-password'), t: e('su-terms') } })()`)
+  check(!!su2 && su2.u.startsWith('Use 3 to 32') && !!su2.p && su2.t.startsWith('Agree to the Terms') && (await evaluate(`window.__signup.signup.length`)) === 0,
+    `an empty form shows what to fix next to each field and sends nothing (${JSON.stringify(su2)})`)
+  await sleep(2200)
+  await typeInto('su-username', 'manmanjo')
+  await typeInto('su-email', 'tijan@example.com')
+  await typeInto('su-password', 'Kreyol-Nouvo-2026!')
+  await typeInto('su-passwordConfirm', 'Kreyol-Nouvo-2026!')
+  await evaluate(`document.querySelector('[data-testid="su-terms"]').click()`)
+  await evaluate(`document.querySelector('[data-testid="su-submit"]').click()`)
+  const su3busy = await evaluate(`document.querySelector('[data-testid="su-submit"]').disabled`)
+  const su3 = await waitFor(`(() => { const e = document.querySelector('[data-testid="err-su-username"]'); return e && e.textContent.includes('belongs') && { msg: e.textContent, disabled: document.querySelector('[data-testid="su-submit"]').disabled,
+    pw: document.querySelector('[data-testid="su-password"]').value, pw2: document.querySelector('[data-testid="su-passwordConfirm"]').value,
+    invalid: document.querySelector('[data-testid="su-username"]').getAttribute('aria-invalid') } })()`)
+  check(su3busy === true, 'the button is disabled while Petiht answers')
+  check(!!su3 && su3.msg === 'Sorry, it looks like manmanjo belongs to an existing account' && su3.invalid === 'true', `Petiht's own message next to the username (${su3?.msg})`)
+  check(!!su3 && su3.pw === '' && su3.pw2 === '', 'both password fields are cleared as the form is sent')
+  check(!!su3 && su3.disabled === true, 'after an error the button waits before the next try')
+  const su3sent = await evaluate(`JSON.stringify(window.__signup.signup[0])`)
+  check(su3sent === '{"username":"manmanjo","email":"tijan@example.com","password":"set","passwordConfirm":"set","firstName":"","lastName":"","terms":true}', `the page sends the form once (${su3sent})`)
+  const cooled = await waitFor(`!document.querySelector('[data-testid="su-submit"]').disabled`, 40)
+  check(!!cooled, 'the button is usable again about 2 seconds later')
+  const SU = await evaluate(audit('[data-testid="signup-form"]'))
+  check(SU.low.length + SU.purples.length + SU.unnamed.length === 0, `create account form: contrast, no purple, every control named (${JSON.stringify(SU).slice(0, 160)})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('#ps-settings', 'stub-host-signup.png')
+  await typeInto('su-username', 'tijan.lakay')
+  await typeInto('su-password', 'Kreyol-Nouvo-2026!')
+  await typeInto('su-passwordConfirm', 'Kreyol-Nouvo-2026!')
+  await evaluate(`document.querySelector('[data-testid="su-submit"]').click()`)
+  const su4 = await waitFor(`(() => { const f = document.querySelector('[data-testid="activation-form"]'); return f && f.querySelector('h3').textContent.trim() })()`)
+  check(su4 === 'Enter the code we emailed you', `activation needed: the code step ("${su4}")`)
+  await typeInto('su-code', '111111')
+  await evaluate(`document.querySelector('[data-testid="su-activate"]').click()`)
+  const su5 = await waitFor(`document.querySelector('[data-testid="err-su-code"]')?.textContent`)
+  check(su5 === 'Invalid verification code', `a wrong code: Petiht's message next to the code field (${su5})`)
+  await sleep(2200)
+  await evaluate(`document.querySelector('[data-testid="su-resend"]').click()`)
+  const su6 = await waitFor(`window.__signup.resend.length === 1 && document.querySelector('[data-testid="activation-form"]').textContent.includes('A new code is on its way')`)
+  check(!!su6, 'Resend code asks Petiht for a new code')
+  await typeInto('su-code', '482910')
+  await evaluate(`document.querySelector('[data-testid="su-activate"]').click()`)
+  const su7 = await waitFor(`(() => { const w = document.querySelector('[data-testid="signup-welcome"]'); const b = document.querySelector('[data-testid="credits-badge"]'); return w && b && { welcome: w.textContent, credits: b.textContent } })()`)
+  check(!!su7 && su7.welcome.startsWith('Welcome to Petiht, @tijan.lakay!') && su7.credits.includes('479'), `signed in: the welcome message and the credit balance (${JSON.stringify(su7)})`)
 } catch (e) {
   console.log(`FAIL ${e.message}`)
   failed = true
