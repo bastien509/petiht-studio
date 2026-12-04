@@ -1,5 +1,18 @@
 # Petiht Studio · a Kiro Crew app
 
+## Latest work (built with Kiro), newest first
+
+| Date | What | Details |
+|---|---|---|
+| 3 Dec 2026 | **Halloween look**: ghosts and candle embers drifting over the page, a Halloween icon set drawn in the app (potion, ghost, bat, cauldron, witch hat, jack-o'-lantern, moon, candle, spell book, wand), bats in the header, a cobweb on the command bar. Decorative only, off with reduced motion, Haiti palette (no purple). | [spec](.kiro/specs/halloween-theme/) · [journal step 24](docs/kiro-journal.md) · `ui/src/halloween.tsx` |
+| 3 Dec 2026 | **Telenovela Writers' Room**: series bible, 10 outlines, continuity check, free writing, one total for the season, three agents (writer, director, Kreyòl coach), season page. | [spec](.kiro/specs/writers-room/) · journal steps 22-23 |
+| 3 Dec 2026 | **Family Archive**: a whole folder with one total, a resumable batch that never pays twice, albums, before/after slider, family memory video, share page. | [spec](.kiro/specs/family-archive/) · journal steps 20-21 |
+| 3 Dec 2026 | **Scheduled drops**: schedules with Petiht's price and caps per run and per week, on Kiro Crew's scheduler, bell notes to the phone. | [spec](.kiro/specs/scheduled-drops/) · journal steps 18-19 |
+| 3 Dec 2026 | **Content Crew**: a week plan with one confirmed total, post drafts posted only after your preview, the Content Crew agent. | [spec](.kiro/specs/content-crew/) · journal steps 13-17 |
+
+![The Halloween look on the command bar](docs/img/stub-host-halloween-bar.png)
+
+
 ## From the founder
 
 > **My users asked me for a desktop app. Building one from scratch would have cost me months and money I don't have. Kiro Crew gave it to them.**
