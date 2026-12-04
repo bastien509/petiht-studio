@@ -8,7 +8,7 @@
  * Checked in a real browser by test/layout.test.mjs.
  */
 import { BookOpen, Brush, CalendarClock, CalendarDays, Clapperboard, Images, Coins, Film, LogIn, LogOut, Settings, Sparkles, Wand2, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { toStudioError, type Job, type Lang, type RouteResult, type Status, type StudioApi, type Tool } from './api'
 import { DraftsSection, PlanPanel } from './content'
 import { SchedulesPanel } from './schedules'
@@ -21,9 +21,13 @@ import { VideoPanel } from './story'
 import { TelenovelaPanel } from './telenovela'
 import { LOGO_SRC } from './logo'
 import { C, STYLE_SHEET } from './theme'
+import {
+  BatIcon, CandleIcon, CauldronIcon, Cobweb, GhostIcon, GhostParticles, HALLOWEEN, HeaderBats, MoonStarIcon, PotionIcon,
+  PumpkinIcon, SpellBookIcon, WandIcon, WitchHatIcon,
+} from './halloween'
 import { credits, Field, Notice, SECTION, Spinner } from './ui'
 
-const PAGE_STYLE = { display: 'flex', flexDirection: 'column', flex: '1 1 0%', minHeight: 0, background: C.page } as const
+const PAGE_STYLE = { display: 'flex', flexDirection: 'column', flex: '1 1 0%', minHeight: 0, backgroundColor: C.page } as const
 const SCROLL_STYLE = {
   flex: '1 1 0%',
   minHeight: 0,
@@ -36,16 +40,19 @@ const SCROLL_STYLE = {
   padding: '16px 24px 32px',
 } as const
 
-const TOOLS: { id: Tool; icon: typeof Wand2; key: MessageKey }[] = [
-  { id: 'restore', icon: Wand2, key: 'tool.restore' },
-  { id: 'video', icon: Film, key: 'tool.video' },
-  { id: 'telenovela', icon: Clapperboard, key: 'tool.telenovela' },
-  { id: 'skills', icon: Sparkles, key: 'tool.skills' },
-  { id: 'brandkit', icon: Brush, key: 'tool.brandkit' },
-  { id: 'plan', icon: CalendarDays, key: 'tool.plan' },
-  { id: 'schedules', icon: CalendarClock, key: 'tool.schedules' },
-  { id: 'archive', icon: Images, key: 'tool.archive' },
-  { id: 'room', icon: BookOpen, key: 'tool.room' },
+// Lucide (everyday) and the Halloween set (halloween.tsx) both take these props.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ChipIcon = ComponentType<any>
+const TOOLS: { id: Tool; icon: ChipIcon; key: MessageKey }[] = [
+  { id: 'restore', icon: HALLOWEEN ? PotionIcon : Wand2, key: 'tool.restore' },
+  { id: 'video', icon: HALLOWEEN ? GhostIcon : Film, key: 'tool.video' },
+  { id: 'telenovela', icon: HALLOWEEN ? BatIcon : Clapperboard, key: 'tool.telenovela' },
+  { id: 'skills', icon: HALLOWEEN ? CauldronIcon : Sparkles, key: 'tool.skills' },
+  { id: 'brandkit', icon: HALLOWEEN ? WitchHatIcon : Brush, key: 'tool.brandkit' },
+  { id: 'plan', icon: HALLOWEEN ? PumpkinIcon : CalendarDays, key: 'tool.plan' },
+  { id: 'schedules', icon: HALLOWEEN ? MoonStarIcon : CalendarClock, key: 'tool.schedules' },
+  { id: 'archive', icon: HALLOWEEN ? CandleIcon : Images, key: 'tool.archive' },
+  { id: 'room', icon: HALLOWEEN ? SpellBookIcon : BookOpen, key: 'tool.room' },
 ]
 
 export interface PageProps {
@@ -156,9 +163,11 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
   const picked = route?.tool ? t(TOOLS.find((x) => x.id === route.tool)!.key) : null
 
   return (
-    <div lang={lang} className="ps-root" style={PAGE_STYLE}>
+    <div lang={lang} className={HALLOWEEN ? 'ps-root ps-hw' : 'ps-root'} style={PAGE_STYLE}>
       <style>{STYLE_SHEET}</style>
+      {HALLOWEEN && <GhostParticles />}
       <header className="ps-head" data-testid="ps-header">
+        {HALLOWEEN && <HeaderBats />}
         <div className="ps-head-brand">
           <img src={LOGO_SRC} alt="" className="ps-head-logo" data-testid="ps-logo" />
           <div style={{ minWidth: 0 }}>
@@ -241,7 +250,8 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
           </section>
         )}
 
-        <section aria-labelledby="ps-bar-label" style={{ ...SECTION, padding: 16 }} data-testid="command-bar">
+        <section aria-labelledby="ps-bar-label" style={{ ...SECTION, padding: 16, position: 'relative', isolation: 'isolate' }} data-testid="command-bar">
+          {HALLOWEEN && <Cobweb />}
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -253,7 +263,11 @@ export default function StudioPage({ studio, initialLang = 'en', initialTool = n
               {t('bar.label')}
             </label>
             <div style={{ position: 'relative', flex: '1 1 320px', minWidth: 0 }}>
-              <Sparkles size={20} color={C.yellow} aria-hidden style={{ position: 'absolute', left: 12, top: 12 }} />
+              {HALLOWEEN ? (
+                <WandIcon size={20} color={C.yellow} aria-hidden style={{ position: 'absolute', left: 12, top: 13 }} data-testid="bar-icon" />
+              ) : (
+                <Sparkles size={20} color={C.yellow} aria-hidden style={{ position: 'absolute', left: 12, top: 12 }} />
+              )}
               <input
                 id="ps-bar"
                 className="ps-input"

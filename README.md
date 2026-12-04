@@ -86,6 +86,7 @@ Small creators, shops and families in Haiti and the diaspora already use **Petih
 | **Gallery** | Local copies plus your Petiht gallery, newest first, filters, previews, a large viewer, download, open folder. |
 | **Agents (MCP)** | 17 tools for Kiro Crew agents (below). Paid tools need `confirm_price` or `confirm_total` equal to what Petiht returned. |
 | **Three languages** | English (default), Kreyòl, French. |
+| **Halloween look** | Slow ghosts and candle embers drifting over the page, a Halloween icon set drawn in the app (potion, ghost, bat, cauldron, witch hat, jack-o'-lantern, moon, memorial candle, spell book, wand), bats in the header, a cobweb on the command bar. Decorative only: hidden from screen readers, never in the way of a click, off when the system asks for reduced motion, and still the Haiti palette. `HALLOWEEN = false` in `ui/src/halloween.tsx` brings back the everyday look. |
 
 ## Credits belong to Petiht
 
@@ -205,10 +206,10 @@ A paid tool called without its confirmation spends nothing and returns Petiht's 
 
 | Suite | Result (3 Dec 2026, this machine) |
 |---|---|
-| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test) | **355 passed** |
-| `pytest tests -q -m "not browser"` (the save hook's command) | **354 passed**, 1 deselected |
-| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 356 kB, host modules only |
-| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **122 checks**: layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page) |
+| `pytest tests -q` (Python 3.12.10 venv, Pillow 13.0.0, tzdata 2026.6, includes the real-browser test) | **356 passed**, 7 failed: the no-purple check on the real dashboard screenshots `docs/img/app-*.png` (Kiro Crew's own interface around the page has purple; they fail the same way without the Halloween change) |
+| `pytest tests -q -m "not browser"` (the save hook's command) | the same, without the browser test |
+| `ui`: `npm run typecheck`, `npm run build` | clean; `dist/index.mjs` 371 kB, host modules only |
+| `ui`: `node test/layout.test.mjs` (headless Chrome) | passed, **129 checks** (with the Halloween particles on screen): layout, colours, contrast ≥ 4.5:1, no purple, names, focus, the earlier pages, and for round 3: plan cards and one total, post preview (Post only after the preview), schedules (price, caps, Pause, Run now, Delete), the archive (a real folder, one total, retry, albums, before/after slider with the keyboard, memory video, share page), the Writers' Room (agents' chat, continuity, write all, one total for the season, season page), and the Halloween look (particles hidden from screen readers, never taking a click, gone with reduced motion; the icon set; no purple) |
 | `tools/smoke_run.py` on Kiro Crew's bundled Python 3.12.16 | passed |
 | The petiht.com bridge (`community2/tests_local/studio_bridge_test.php`, two local PHP servers, a fake API that checks the signature) | **18 checks passed**; live smoke test: allow-list (404), sign-in required (401), signature accepted by Petiht |
 | Kiro Crew's own checks | `AppManifest.validate`: no errors; `kirocrew agent validate`: 0 problems for 4 agents; cron script scanner: accepted |

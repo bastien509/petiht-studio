@@ -100,4 +100,24 @@ export const STYLE_SHEET = `
 .ps-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(15,18,22,.82); color: ${C.text}; border: 1px solid ${C.border}; }
 .ps-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) { .ps-tile .ps-actions { transition: none; } }
+/* Halloween look (spec halloween-theme), only under .ps-hw. Candle-yellow glow and ghost white, the Haiti palette only. */
+.ps-hw { position: relative; }
+.ps-hw .ps-head { background: radial-gradient(ellipse 420px 90px at 12% 0%, rgba(245,197,24,.16), transparent 70%), linear-gradient(180deg, ${C.panel} 0%, ${C.page} 100%); }
+.ps-hw .ps-head-logo { box-shadow: 0 0 0 2px ${C.yellow}, 0 0 18px 2px rgba(245,197,24,.45); }
+.ps-hw .ps-chip[aria-checked="true"] { box-shadow: 0 0 14px 1px rgba(245,197,24,.45); }
+.ps-hw .ps-chip:hover svg { animation: ps-wiggle .5s ease-in-out; }
+.ps-spooky { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; container-type: size; }
+.ps-rise { position: absolute; top: 100%; display: block; opacity: 0; animation-name: ps-rise; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform, opacity; }
+.ps-sway { display: block; animation-name: ps-sway; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+.ps-ember { border-radius: 999px; background: ${C.yellow}; box-shadow: 0 0 6px 1px rgba(245,197,24,.7); }
+.ps-bats { position: absolute; top: 6px; left: min(44%, 440px); display: flex; gap: 26px; pointer-events: none; animation: ps-drift 7s ease-in-out infinite alternate; }
+.ps-bat { transform-origin: center; animation: ps-flap .42s ease-in-out infinite alternate; }
+.ps-bat-b { width: 24px; margin-top: 14px; animation-delay: -.2s; }
+.ps-web { position: absolute; top: 0; right: 0; z-index: -1; pointer-events: none; border-top-right-radius: 14px; }
+@keyframes ps-rise { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: var(--ps-o); } 85% { opacity: var(--ps-o); } 100% { transform: translateY(calc(-100cqh - 130%)); opacity: 0; } }
+@keyframes ps-sway { from { transform: translateX(calc(var(--ps-sway) * -1)) rotate(var(--ps-tilt)); } to { transform: translateX(var(--ps-sway)) rotate(calc(var(--ps-tilt) * -1)); } }
+@keyframes ps-flap { from { transform: scaleY(1); } to { transform: scaleY(.4); } }
+@keyframes ps-drift { from { transform: translate(0, 0); } to { transform: translate(60px, 6px); } }
+@keyframes ps-wiggle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 65% { transform: rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .ps-spooky, .ps-bats { display: none; } .ps-hw .ps-chip:hover svg { animation: none; } }
 `

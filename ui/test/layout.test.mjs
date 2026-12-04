@@ -660,6 +660,38 @@ try {
   const wr_page = await waitFor(`window.__room.page.length === 1 && JSON.stringify(window.__room.page[0])`)
   const wr_pageNote = await waitFor(`document.querySelector('[data-testid="room-page"]').textContent.includes("Saved in Kiro Crew's Artifacts") && !!document.querySelector('[data-testid="room-page-download"]')`)
   check(wr_page === '{"id":"rm-0000000000000001","title":"Lakay Grann","parts":["bible","outlines"]}' && !!wr_pageNote, `the season page holds the picked parts only, saved as an artifact (${wr_page})`)
+
+  // 19. Halloween look (spec halloween-theme): ghost particles, the icon set, decorations; decorative only.
+  await evaluate(`document.querySelector('[data-testid="ps-scroll"]').scrollTop = 0`)
+  const HW = await evaluate(`(() => { ${PAGE_HELPERS}
+    const layer = document.querySelector('[data-testid="ghost-particles"]'); const cs = getComputedStyle(layer)
+    const rises = [...layer.querySelectorAll('.ps-rise')]
+    const icons = [...document.querySelectorAll('.ps-chip svg')].map((s) => s.dataset.icon)
+    const sel = [...document.querySelectorAll('.ps-chip')].find((c) => c.getAttribute('aria-checked') === 'true')
+    const bats = document.querySelector('[data-testid="header-bats"]'), web = document.querySelector('[data-testid="cobweb"]')
+    const fills = [...layer.querySelectorAll('path, circle, ellipse, .ps-ember')].map((e) => getComputedStyle(e)).flatMap((s) => [s.fill, s.backgroundColor])
+    return { hidden: layer.getAttribute('aria-hidden'), pe: cs.pointerEvents, z: cs.zIndex, headZ: getComputedStyle(document.querySelector('[data-testid="ps-header"]')).zIndex,
+      ghosts: rises.filter((r) => r.dataset.kind === 'ghost').length, embers: rises.filter((r) => r.dataset.kind === 'ember').length,
+      anim: getComputedStyle(rises[0]).animationName, icons: icons.join(','), bar: document.querySelector('[data-testid="bar-icon"]')?.dataset.icon,
+      glow: sel ? getComputedStyle(sel).boxShadow : '', decor: [bats?.getAttribute('aria-hidden'), web?.getAttribute('aria-hidden'), getComputedStyle(bats).pointerEvents, getComputedStyle(web).pointerEvents].join(','),
+      purple: fills.filter((f) => purple(rgb(f || ''))).length }
+  })()`)
+  check(HW.hidden === 'true' && HW.pe === 'none' && HW.ghosts === 12 && HW.embers === 10 && HW.anim === 'ps-rise', `ghost particles: 12 ghosts and 10 embers rising, aria-hidden, no pointer events (${JSON.stringify({ hidden: HW.hidden, pe: HW.pe, g: HW.ghosts, e: HW.embers, anim: HW.anim })})`)
+  check(Number(HW.z) < Number(HW.headZ), `the particles pass under the sticky header (z ${HW.z} < ${HW.headZ})`)
+  check(HW.icons === 'potion,ghost,bat,cauldron,witch-hat,pumpkin,moon-star,candle,spell-book' && HW.bar === 'wand', `every chip and the command bar use the Halloween icon set (${HW.icons}; bar ${HW.bar})`)
+  check(HW.glow.includes('rgba(245, 197, 24'), `the selected chip has a candle-yellow glow (${HW.glow})`)
+  check(HW.decor === 'true,true,none,none' && HW.purple === 0, `bats and cobweb are decorative; no purple in the particles (${HW.decor}, ${HW.purple} purple)`)
+  // Clicks and hover still reach the page under the ghosts: what is under each chip's centre is the chip.
+  const hit = await evaluate(`(() => { const layer = document.querySelector('[data-testid="ghost-particles"]'); const rect = (el) => el.getBoundingClientRect()
+    const chips = [...document.querySelectorAll('.ps-chip')]; const ok = chips.filter((c) => { const r = rect(c); return c.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }).length
+    const mk = document.querySelector('[data-testid="bar-make"]'); const r = rect(mk)
+    return { chips: chips.length, ok, make: mk.contains(document.elementFromPoint(r.x + r.width - 6, r.y + 6)), layerHit: [...chips].some((c) => { const b = rect(c); return layer.contains(document.elementFromPoint(b.x + 4, b.y + 4)) }) } })()`)
+  check(hit.ok === hit.chips && hit.make && !hit.layerHit, `ghosts and the cobweb never take a click (${JSON.stringify(hit)})`)
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+  const rm = await evaluate(`[getComputedStyle(document.querySelector('[data-testid="ghost-particles"]')).display, getComputedStyle(document.querySelector('[data-testid="header-bats"]')).display].join(',')`)
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
+  check(rm === 'none,none', `with reduced motion, no particles and no bats (${rm})`)
+  if (process.env.PS_SHOT_DIR) await shotOf('[data-testid="command-bar"]', 'stub-host-halloween-bar.png')
 } catch (e) {
   console.log(`FAIL ${e.message}`)
   failed = true
